@@ -14,6 +14,26 @@ Run `ng generate component component-name` to generate a new component. You can 
 
 Run `ng build` to build the project. The build artifacts will be stored in the `dist/` directory.
 
+### Connecting to the backend
+
+Services call relative `/api/...` URLs. `src/app/core/auth.interceptor.ts` rewrites
+them to the backend configured in `src/environments/environment.ts`, which is
+generated at build time by `scripts/generate-env.mjs` (npm `prebuild` hook).
+
+- **Development:** leave `API_BASE_URL` empty. `proxy.conf.json` forwards `/api`
+  to `http://localhost:8080` when using `ng serve`.
+- **Production:** build and deploy with the backend base URL:
+
+```bash
+API_BASE_URL=https://saas-constructora-backend.onrender.com npm run build
+npx wrangler deploy
+```
+
+The backend must allow this frontend origin in `APP_CORS_ALLOWED_ORIGINS`.
+The Google client-id is still fetched at runtime from
+`GET /api/auth/google/client-id`, and the frontend origin must be registered as
+an *Authorized JavaScript origin* in Google Cloud Console.
+
 ## Running unit tests
 
 Run `ng test` to execute the unit tests via [Karma](https://karma-runner.github.io).
