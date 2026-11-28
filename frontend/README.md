@@ -17,17 +17,15 @@ Run `ng build` to build the project. The build artifacts will be stored in the `
 ### Connecting to the backend
 
 Services call relative `/api/...` URLs. `src/app/core/auth.interceptor.ts` rewrites
-them to the backend configured in `src/environments/environment.ts`, which is
-generated at build time by `scripts/generate-env.mjs` (npm `prebuild` hook).
+them using `src/app/core/api-url.ts`, which reads `environment.apiBaseUrl`.
 
-- **Development:** leave `API_BASE_URL` empty. `proxy.conf.json` forwards `/api`
-  to `http://localhost:8080` when using `ng serve`.
-- **Production:** build and deploy with the backend base URL:
-
-```bash
-API_BASE_URL=https://saas-constructora-backend.onrender.com npm run build
-npx wrangler deploy
-```
+- **Development:** `environment.ts` has an empty base, so `ng serve` resolves
+  `/api` through `proxy.conf.json` to `http://localhost:8080`.
+- **Production:** `environment.prod.ts` sets
+  `https://saas-constructora-backend.onrender.com/api`. `angular.json` applies it
+  automatically via `fileReplacements` in the `production` configuration, which
+  is the default for `ng build` / `npm run build`. **No Cloudflare variables are
+  needed** — just push and let the connected build run.
 
 The backend must allow this frontend origin in `APP_CORS_ALLOWED_ORIGINS`.
 The Google client-id is still fetched at runtime from

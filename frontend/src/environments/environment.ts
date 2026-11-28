@@ -1,5 +1,8 @@
-/* AUTO-GENERADO por scripts/generate-env.mjs.
- * El frontend no usa variables de entorno: la configuración pública se obtiene
- * del backend en tiempo de ejecución. No editar a mano.
+/**
+ * Configuración pública de desarrollo.
+ * En producción se sustituye por `environment.prod.ts` mediante `fileReplacements`.
+ * Vacío para que `ng serve` resuelva `/api` con proxy.conf.json.
  */
-export const environment = {} as const;
+export const environment = {
+  apiBaseUrl: ''
+} as const;
