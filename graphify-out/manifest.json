@@ -222,15 +222,15 @@
     "semantic_hash": ""
   },
   "frontend/src/app/auth/accept-invitation.component.spec.ts": {
-    "mtime": 1795910588.9055135,
-    "seen": 1795910643.5673091,
-    "ast_hash": "5e224291e5b55b8528ac2c706533d860",
+    "mtime": 1795910097.0234904,
+    "seen": 1795910422.6551466,
+    "ast_hash": "d0fa2201a3ebb59de79e05d616c3e097",
     "semantic_hash": ""
   },
   "frontend/src/app/auth/accept-invitation.component.ts": {
-    "mtime": 1795910588.9055135,
-    "seen": 1795910643.5673118,
-    "ast_hash": "2fae4ad7ed0139178b9b7083b0d4067b",
+    "mtime": 1795910097.0234904,
+    "seen": 1795910422.6551485,
+    "ast_hash": "fff66aae2aad6b5d44fef712e37ee2f2",
     "semantic_hash": ""
   },
   "frontend/src/app/auth/invitation.model.ts": {
