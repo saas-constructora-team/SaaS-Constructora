@@ -1,15 +1,30 @@
 /**
- * Client ID OAuth 2.0 de Google (HU-01).
+ * Configuración pública de Google Identity Services (HU-01).
  *
- * Viene del archivo .env (clave GOOGLE_CLIENT_ID) vía
- * src/environments/environment.ts, que genera scripts/generate-env.mjs
- * antes de cada `npm start`/`npm run build`. Es el mismo valor que usa
- * el backend y que debe estar autorizado con el origen de esta
- * aplicación (p. ej. http://localhost:4200) en Google Cloud Console.
- *
- * Mientras esté vacío, el botón "Continuar con Google" queda deshabilitado
- * y el resto del inicio de sesión funciona con normalidad.
+ * El client-id NO se lee de variables de entorno ni se empaqueta en el bundle:
+ * se obtiene en tiempo de ejecución del backend mediante
+ * GET /api/auth/google/client-id. El valor es público (aparece en la consola
+ * de Google y en el propio ID token), por lo que no supone un secreto.
  */
-import { environment } from '../../environments/environment';
+import { inject, Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable, map } from 'rxjs';
 
-export const GOOGLE_CLIENT_ID = environment.googleClientId ?? '';
+/** Respuesta del endpoint público del backend. */
+interface GoogleClientIdResponse {
+  clientId: string;
+}
+
+@Injectable({ providedIn: 'root' })
+export class GoogleClientIdService {
+  private readonly http = inject(HttpClient);
+
+  /**
+   * Obtiene el client-id de Google desde el backend. Devuelve cadena vacía si
+   * el servidor no lo tiene configurado (el componente oculta el botón).
+   */
+  getClientId(): Observable<string> {
+    return this.http.get<GoogleClientIdResponse>('/api/auth/google/client-id')
+      .pipe(map(response => response.clientId ?? ''));
+  }
+}

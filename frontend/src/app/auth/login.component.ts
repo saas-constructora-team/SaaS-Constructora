@@ -12,7 +12,7 @@ import {
   signal
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { GOOGLE_CLIENT_ID } from './auth.config';
+import { GoogleClientIdService } from './auth.config';
 import { GoogleIdentityApi } from './auth.model';
 import { AuthService, authErrorMessage } from './auth.service';
 
@@ -96,7 +96,7 @@ const GOOGLE_RETRY_MS = 250;
       </button>
 
       @if (googleState() === 'unconfigured') {
-        <p class="auth-hint">Configura GOOGLE_CLIENT_ID en el archivo .env para habilitar el acceso con Google.</p>
+        <p class="auth-hint">El acceso con Google no está configurado en el servidor.</p>
       } @else if (googleState() === 'unavailable') {
         <p class="auth-hint">No se pudo cargar Google. Revisa tu conexión e inténtalo de nuevo.</p>
       }
@@ -112,6 +112,7 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService);
   private readonly zone = inject(NgZone);
+  private readonly googleConfig = inject(GoogleClientIdService);
 
   @Output() readonly forgot = new EventEmitter<void>();
   @Output() readonly register = new EventEmitter<void>();
@@ -132,7 +133,10 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
   });
 
   ngAfterViewInit(): void {
-    this.initGoogle(0);
+    this.googleConfig.getClientId().subscribe({
+      next: (clientId) => this.initGoogle(clientId, 0),
+      error: () => this.googleState.set('unavailable')
+    });
   }
 
   ngOnDestroy(): void {
@@ -182,14 +186,15 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
 
   /**
    * Carga Google Identity Services (script agregado en index.html) y renderiza
-   * el botón oficial dentro del contenedor. Si no hay client-id configurado o
-   * el script no llega a cargar, se deja el botón de respaldo deshabilitado.
+   * el botón oficial dentro del contenedor. El client-id se recibe del backend
+   * en tiempo de ejecución (sin variables de entorno en el frontend). Si está
+   * vacío o el script no llega a cargar, se deja el botón de respaldo deshabilitado.
    */
-  private initGoogle(attempt: number): void {
+  private initGoogle(clientId: string, attempt: number): void {
     if (this.destroyed) {
       return;
     }
-    if (!GOOGLE_CLIENT_ID) {
+    if (!clientId) {
       this.googleState.set('unconfigured');
       return;
     }
@@ -197,7 +202,7 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
     const api = (globalThis as { google?: GoogleIdentityApi }).google?.accounts?.id;
     if (api) {
       api.initialize({
-        client_id: GOOGLE_CLIENT_ID,
+        client_id: clientId,
         callback: (response) => this.zone.run(() => this.onGoogleCredential(response.credential))
       });
       this.googleState.set('ready');
@@ -219,6 +224,6 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
       this.googleState.set('unavailable');
       return;
     }
-    this.googleTimer = setTimeout(() => this.initGoogle(attempt + 1), GOOGLE_RETRY_MS);
+    this.googleTimer = setTimeout(() => this.initGoogle(clientId, attempt + 1), GOOGLE_RETRY_MS);
   }
 }

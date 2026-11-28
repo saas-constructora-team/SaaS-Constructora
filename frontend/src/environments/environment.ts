@@ -1,6 +1,5 @@
-/* AUTO-GENERADO por scripts/generate-env.mjs desde /home/santiago/Documentos/Universidad/Software como Servicio/SaaS-Constructora/frontend/.env.
- * No editar a mano: los cambios se sobreescriben en cada npm start/build/watch.
+/* AUTO-GENERADO por scripts/generate-env.mjs.
+ * El frontend no usa variables de entorno: la configuración pública se obtiene
+ * del backend en tiempo de ejecución. No editar a mano.
  */
-export const environment = {
-  googleClientId: "40468898476-lqrag5pjpe4bnb1tu98hpmskttudb8nb.apps.googleusercontent.com",
-} as const;
+export const environment = {} as const;
