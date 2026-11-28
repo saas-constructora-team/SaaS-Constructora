@@ -1,6 +1,7 @@
 import { inject, Injectable, NgZone } from '@angular/core';
 import { AuthService } from '../auth/auth.service';
 import { ProjectChangeEvent } from '../projects/project.model';
+import { environment } from '../../environments/environment';
 
 interface ProjectChangeSubscriber {
   onEvent: (event: ProjectChangeEvent) => void;
@@ -81,7 +82,10 @@ export class RealtimeService {
     this.controller = controller;
 
     try {
-      const response = await fetch('/api/projects/events', {
+      // `fetch` no pasa por los interceptores de HttpClient: la base del
+      // backend se aplica aquí explícitamente.
+      const eventsUrl = `${environment.apiBaseUrl}/api/projects/events`;
+      const response = await fetch(eventsUrl, {
         headers: { Accept: 'text/event-stream', Authorization: `Bearer ${token}` },
         signal: controller.signal
       });
