@@ -1,7 +1,8 @@
-/* AUTO-GENERADO por scripts/generate-env.mjs. No editar a mano.
- * La configuración pública se define en tiempo de build; el client-id de
- * Google se obtiene del backend en tiempo de ejecución.
+/**
+ * Configuración pública de desarrollo.
+ * En producción se sustituye por `environment.prod.ts` mediante `fileReplacements`.
+ * Vacío para que `ng serve` resuelva `/api` con proxy.conf.json.
  */
 export const environment = {
-  apiBaseUrl: ""
+  apiBaseUrl: ''
 } as const;

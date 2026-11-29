@@ -1,5 +1,5 @@
 import { HttpContextToken, HttpInterceptorFn } from '@angular/common/http';
-import { environment } from '../../environments/environment';
+import { apiUrl } from './api-url';
 
 export const SKIP_AUTH = new HttpContextToken<boolean>(() => false);
 
@@ -7,29 +7,21 @@ const SESSION_KEY = 'constructora.session';
 
 /**
  * Reescribe las URLs relativas `/api/...` a la base del backend definida en
- * tiempo de build, y adjunta el JWT de la sesión. Así basta un único punto de
- * configuración, incluso para los servicios que tienen la ruta escrita
- * directamente. En desarrollo `apiBaseUrl` es vacío y `ng serve` aplica
- * proxy.conf.json. El tenant lo deriva el servidor desde el token.
+ * `environment.ts` / `environment.prod.ts`, y adjunta el JWT de la sesión.
+ * Así basta un único punto de configuración, incluso para los servicios que
+ * tienen la ruta escrita directamente. En desarrollo la base es vacía y
+ * `ng serve` aplica proxy.conf.json. El tenant lo deriva el servidor del token.
  */
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
-  const url = req.url.startsWith('/api') && environment.apiBaseUrl
-    ? `${environment.apiBaseUrl}${req.url}`
-    : req.url;
-
-  const isApiRequest =
-    url.startsWith('/api') ||
-    (environment.apiBaseUrl.length > 0 &&
-      url.startsWith(`${environment.apiBaseUrl}/api`));
-  if (!isApiRequest) {
+  if (!req.url.startsWith('/api')) {
     return next(req);
   }
 
   const token = req.context.get(SKIP_AUTH) ? null : readAccessToken();
   return next(
     token
-      ? req.clone({ url, setHeaders: { Authorization: `Bearer ${token}` } })
-      : req.clone({ url })
+      ? req.clone({ url: apiUrl(req.url), setHeaders: { Authorization: `Bearer ${token}` } })
+      : req.clone({ url: apiUrl(req.url) })
   );
 };
 
