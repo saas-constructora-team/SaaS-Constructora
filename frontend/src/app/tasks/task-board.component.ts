@@ -18,6 +18,7 @@ import {
   UpdateStageColorsRequest
 } from '../projects/project.model';
 import { ProjectService, projectErrorMessage } from '../projects/project.service';
+import { STAGE_COLORS, stageColorToken as resolveStageColorToken, stageNameKey } from '../projects/stage-colors';
 import {
   AreaDetails,
   AreaTipo,
@@ -53,12 +54,6 @@ interface ProjectOption {
 interface StageOption {
   key: string;
   label: string;
-}
-
-interface StageColorOption {
-  value: StageColor;
-  label: string;
-  token: string;
 }
 
 /** Borrador de los 19 campos específicos del área, tal como los acepta la API. */
@@ -115,14 +110,6 @@ const DISCIPLINAS: Disciplina[] = [
 const TIPOS_DOCUMENTO: TipoDocumentoContable[] = [
   'FACTURA', 'ACTA_CORTE_OBRA', 'ANTICIPO', 'CUENTA_COBRO'
 ];
-const STAGE_COLORS: StageColorOption[] = [
-  { value: 'SAGE', label: 'Salvia', token: '--sage-chart-sage' },
-  { value: 'LAVENDER', label: 'Lavanda', token: '--sage-chart-lavender' },
-  { value: 'SAND', label: 'Arena', token: '--sage-chart-sand' },
-  { value: 'TOSCA', label: 'Tosca', token: '--sage-chart-tosca' },
-  { value: 'ACCENT', label: 'Verde bosque', token: '--sage-accent' }
-];
-
 function emptyDetails(): AreaDetailsDraft {
   return {
     frenteObra: '',
@@ -220,8 +207,6 @@ function inputChecked(event: Event): boolean {
       <header class="topbar">
         <div class="topbar-copy">
           <p class="brand">Proyectos · Seguimiento</p>
-          <h1 class="page-title">Tablero de tareas</h1>
-          <p class="page-subtitle">Cada tarea, su etapa y el proyecto al que pertenece.</p>
         </div>
         <div class="topbar-actions">
           <button type="button" class="sage-button sage-button--primary" (click)="openAdd(emptyColumn)">
@@ -933,7 +918,7 @@ export class TaskBoardComponent implements OnInit, OnDestroy {
   }
 
   stageColorToken(color: StageColor): string {
-    return STAGE_COLORS.find(option => option.value === color)?.token ?? '--sage-chart-sage';
+    return resolveStageColorToken(color);
   }
 
   toggleColorPicker(column: BoardColumn): void {
@@ -1246,7 +1231,7 @@ export class TaskBoardComponent implements OnInit, OnDestroy {
   }
 
   private stageKey(name: string): string {
-    return name.trim().toLowerCase();
+    return stageNameKey(name);
   }
 
   private load(): void {

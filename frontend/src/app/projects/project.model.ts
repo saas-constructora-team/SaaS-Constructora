@@ -1,12 +1,5 @@
 export type ProjectType = 'RESIDENTIAL' | 'COMMERCIAL' | 'INDUSTRIAL' | 'MIXED';
 
-export type BudgetRange =
-  | 'UNDER_50M'
-  | 'FROM_50M_TO_100M'
-  | 'FROM_100M_TO_250M'
-  | 'FROM_250M_TO_500M'
-  | 'OVER_500M';
-
 export type LotOwnership = 'OWNED' | 'IN_PURCHASE' | 'RENTED';
 
 export interface Project {
@@ -23,7 +16,8 @@ export interface Project {
   occupantCount: number | null;
   requiredSpaces: string | null;
   styleReferences: string | null;
-  budgetRange: BudgetRange | null;
+  /** Presupuesto estimado expresado en miles de pesos. */
+  estimatedBudgetThousands: number | null;
   estimatedStartDate: string | null;
   estimatedDeliveryDate: string | null;
   lotOwnership: LotOwnership | null;
@@ -49,7 +43,8 @@ export interface CreateProjectRequest {
   occupantCount: number | null;
   requiredSpaces: string | null;
   styleReferences: string | null;
-  budgetRange: BudgetRange | null;
+  /** Presupuesto estimado expresado en miles de pesos. */
+  estimatedBudgetThousands: number | null;
   estimatedStartDate: string | null;
   estimatedDeliveryDate: string | null;
   lotOwnership: LotOwnership | null;
@@ -100,6 +95,11 @@ export interface StageColorUpdate {
 /** Cambia el color de varias etapas en una sola transacción. */
 export interface UpdateStageColorsRequest {
   stages: StageColorUpdate[];
+}
+
+/** Orden completo de las etapas de un proyecto, de primera a última. */
+export interface ReorderStagesRequest {
+  stageIds: string[];
 }
 
 /** Avance compartido del proyecto, persistido en el backend. */

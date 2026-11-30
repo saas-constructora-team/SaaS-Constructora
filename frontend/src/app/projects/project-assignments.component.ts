@@ -15,13 +15,13 @@ import { UserService } from '../users/user.service';
   standalone: true,
   imports: [CommonModule],
   template: `
-    <section class="panel">
+    <section class="sage-panel">
       <header class="panel-header">
         <div>
           <h2 class="panel-title">Personal asignado</h2>
           <p class="panel-subtitle">{{ projectName }}</p>
         </div>
-        <button class="btn btn-ghost" type="button" (click)="closed.emit()">Cerrar</button>
+        <button class="sage-button sage-button--ghost" type="button" (click)="closed.emit()">Cerrar</button>
       </header>
 
       @if (error()) {
@@ -32,10 +32,10 @@ import { UserService } from '../users/user.service';
         <p class="muted">Cargando personal…</p>
       } @else {
         <div class="assign-row">
-          <label class="form-label" for="assignment-user">Asignar usuario</label>
+          <label class="field-label" for="assignment-user">Asignar usuario</label>
           <div class="assign-controls">
             <select
-              class="form-input"
+              class="sage-input"
               id="assignment-user"
               [value]="selectedUserId()"
               [disabled]="saving() || availableUsers().length === 0"
@@ -49,7 +49,7 @@ import { UserService } from '../users/user.service';
               }
             </select>
             <button
-              class="btn btn-primary"
+              class="sage-button sage-button--primary"
               type="button"
               [disabled]="!selectedUserId() || saving()"
               (click)="assign()"
@@ -72,7 +72,7 @@ import { UserService } from '../users/user.service';
                   </p>
                 </div>
                 <button
-                  class="btn btn-danger-ghost"
+                  class="sage-button sage-button--danger"
                   type="button"
                   [disabled]="saving()"
                   (click)="unassign(assignment.userId)"

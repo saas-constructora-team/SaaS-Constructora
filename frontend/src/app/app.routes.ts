@@ -24,6 +24,11 @@ export const routes: Routes = [
       { path: 'dashboard', pathMatch: 'full', redirectTo: 'proyectos' },
       { path: 'proyectos', component: ProjectListComponent, resolve: { role: routeRole } },
       {
+        path: 'proyecto/:projectRef',
+        loadComponent: () => import('./projects/project-detail.component')
+          .then(module => module.ProjectDetailComponent)
+      },
+      {
         path: 'tablero',
         loadComponent: () => import('./tasks/task-board.component')
           .then(module => module.TaskBoardComponent)

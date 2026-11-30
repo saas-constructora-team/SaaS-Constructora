@@ -1,158 +1,353 @@
-import { InviteWorkerFormComponent } from './invite-worker-form.component';
 import { CommonModule } from '@angular/common';
+import { CdkMenuModule } from '@angular/cdk/menu';
+import { FormsModule } from '@angular/forms';
+import {
+  LucideCheck,
+  LucideChevronDown,
+  LucideFolder,
+  LucideSearch,
+  LucideShieldCheck,
+  LucideUserPlus,
+  LucideX
+} from '@lucide/angular';
 import { Component, Input, inject, OnInit, signal, computed, DestroyRef } from '@angular/core';
-import { UserSummary } from './user.model';
+import { Project, ProjectAssignment } from '../projects/project.model';
+import { ProjectService } from '../projects/project.service';
+import { UserDirectoryRecord } from './user.model';
+import { InviteWorkerFormComponent } from './invite-worker-form.component';
 import { UserService } from './user.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { catchError, forkJoin, map, of, switchMap } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
 import { PermissionService } from '../core/permission.service';
 import { LoginResponse } from '../auth/auth.model';
 import { AuthService } from '../auth/auth.service';
 
-type PermissionAction = 'promote' | 'demote' | 'grantPersonnel' | 'revokePersonnel'
+type PermissionAction = 'promote' | 'demote'
+  | 'grantPersonnel' | 'revokePersonnel'
+  | 'grantAssignmentCandidates' | 'revokeAssignmentCandidates'
+  | 'grantTaskCreation' | 'revokeTaskCreation'
   | 'grantSiteLog' | 'revokeSiteLog';
+
+type BooleanPermissionField = 'canCreatePersonnel' | 'canViewAssignmentCandidates'
+  | 'canCreateTasks' | 'canManageSiteLog';
+
+interface PermissionOption {
+  action: PermissionAction;
+  label: string;
+  enabled: boolean;
+  granted: boolean;
+}
+
+const BOOLEAN_PERMISSIONS: Record<string, BooleanPermissionField> = {
+  grantPersonnel: 'canCreatePersonnel',
+  revokePersonnel: 'canCreatePersonnel',
+  grantAssignmentCandidates: 'canViewAssignmentCandidates',
+  revokeAssignmentCandidates: 'canViewAssignmentCandidates',
+  grantTaskCreation: 'canCreateTasks',
+  revokeTaskCreation: 'canCreateTasks',
+  grantSiteLog: 'canManageSiteLog',
+  revokeSiteLog: 'canManageSiteLog'
+};
+
+function normalize(value: string | null | undefined): string {
+  return (value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+}
 
 @Component({
   selector: 'app-user-management',
   standalone: true,
-  imports: [CommonModule, InviteWorkerFormComponent],
-  template: `
-    <div class="page-shell">
-      <header class="topbar">
-        <div>
-          <p class="brand">Constructora</p>
-          <h1 class="page-title">Usuarios y Roles</h1>
-          <p class="page-subtitle">
-            Lista de usuarios de la empresa con sus roles y permisos asignados.
-          </p>
-        </div>
-
-        <div class="topbar-actions">
-          <span class="user-chip">
-            {{ session?.user?.fullName ?? 'Usuario' }} · {{ role }}
-          </span>
-          @if (canViewUsers() && permissions.capabilities().managePersonnel === 'granted') {
-            <button class="btn btn-primary" type="button" [disabled]="saving()" (click)="showInvitation.set(!showInvitation())"
-              [attr.aria-expanded]="showInvitation()">Invitar trabajador</button>
-          }
-          <button class="btn btn-ghost" type="button" (click)="logout()">Cerrar sesión</button>
-        </div>
-      </header>
-
-      @if (showInvitation() && canViewUsers() && permissions.capabilities().managePersonnel === 'granted') {
-        <app-invite-worker-form (closed)="showInvitation.set(false)" />
-      }
-      @if (notice()) {
-        <div class="alert alert-success" role="status">{{ notice() }}</div>
-      }
-
-      @if (error()) {
-        <div class="alert alert-error" role="alert">{{ error() }}</div>
-      }
-
-      @if (!canViewUsers()) {
-        <p class="muted" role="status">No tienes autorización para administrar usuarios.</p>
-      } @else if (loading()) {
-        <p class="muted">Cargando usuarios…</p>
-      } @else if (users().length === 0) {
-        <section class="empty-state">
-          <h2 class="panel-title">No hay usuarios en la empresa</h2>
-          <p class="muted">
-            Aún no hay usuarios registrados en esta empresa.
-          </p>
-        </section>
-      } @else {
-        @if (saving()) {
-          <p class="muted" role="status">Actualizando permisos…</p>
-        }
-        <div class="table-card" tabindex="0" role="region" aria-label="Usuarios de la constructora" [attr.aria-busy]="saving()">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Usuario</th>
-                <th>Correo Electrónico</th>
-                <th>Rol</th>
-                <th>Activo</th>
-                <th scope="col">Gestión de personal</th>
-                <th scope="col">Gestión de bitácora</th>
-                <th scope="col">Acciones</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (user of users(); track user.id) {
-                <tr>
-                  <td class="cell-strong">{{ user.fullName }}</td>
-                  <td>{{ user.email }}</td>
-                  <td>
-                    <span class="role-badge" [class]="getRoleClass(user.role)">
-                      {{ user.role }}
-                    </span>
-                  </td>
-                  <td>
-                    @if (user.active) {
-                      <span class="status-active">Activo</span>
-                    } @else {
-                      <span class="status-inactive">Inactivo</span>
-                    }
-                  </td>
-                  <td>
-                    <span class="permission-tag">
-                      {{ user.canCreatePersonnel === true ? 'Permitida' : user.canCreatePersonnel === false ? 'No permitida' : 'No determinada' }}
-                    </span>
-                    @if (user.role === 'ADMIN') {
-                      <p class="muted">Incluida en el rol ADMIN.</p>
-                    }
-                  </td>
-                  <td>
-                    <span class="permission-tag">
-                      {{ user.canManageSiteLog === true ? 'Permitida' : user.canManageSiteLog === false ? 'No permitida' : 'No determinada' }}
-                    </span>
-                    @if (user.role === 'ADMIN') {
-                      <p class="muted">Incluida en el rol ADMIN.</p>
-                    }
-                  </td>
-                  <td>
-                    @if (canManagePermissions()) {
-                      <div class="user-permission-actions" [attr.aria-label]="'Permisos de ' + user.fullName">
-                        <button class="btn btn-ghost" type="button" [disabled]="saving() || !user.active"
-                          (click)="changePermission(user, user.role === 'ADMIN' ? 'demote' : 'promote')">
-                          {{ user.role === 'ADMIN' ? 'Cambiar a MEMBER' : 'Convertir en ADMIN' }}
-                        </button>
-                        @if (user.role !== 'ADMIN' && user.canCreatePersonnel !== undefined) {
-                          <button class="btn btn-ghost" type="button" [disabled]="saving() || !user.active"
-                            (click)="changePermission(user, user.canCreatePersonnel ? 'revokePersonnel' : 'grantPersonnel')">
-                            {{ user.canCreatePersonnel ? 'Revocar gestión de personal' : 'Permitir gestión de personal' }}
-                          </button>
-                        }
-                        @if (user.role !== 'ADMIN' && user.canManageSiteLog !== undefined) {
-                          <button class="btn btn-ghost" type="button" [disabled]="saving() || !user.active"
-                            (click)="changePermission(user, user.canManageSiteLog ? 'revokeSiteLog' : 'grantSiteLog')">
-                            {{ user.canManageSiteLog ? 'Revocar gestión de bitácora' : 'Permitir gestión de bitácora' }}
-                          </button>
-                        }
-                      </div>
-                    }
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      }
-    </div>
-  `,
+  imports: [
+    CommonModule,
+    FormsModule,
+    CdkMenuModule,
+    InviteWorkerFormComponent,
+    LucideUserPlus,
+    LucideSearch,
+    LucideChevronDown,
+    LucideX,
+    LucideShieldCheck,
+    LucideCheck,
+    LucideFolder
+  ],
+  templateUrl: './user-management.component.html',
   styles: [`
-    .table-card { overflow-x: auto; }
-    .user-permission-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
-    .user-permission-actions .btn { white-space: normal; }
+    :host { display: block; }
+
+    .topbar-copy { min-width: 0; }
+    .user-chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 6px 14px;
+      border-radius: var(--sage-radius-pill);
+      color: var(--sage-accent-strong);
+      background: var(--sage-accent-soft);
+      font: 500 12px/20px var(--sage-font-meta);
+      letter-spacing: 0;
+    }
+    .sage-button svg { flex: 0 0 auto; }
+
+    .alert { margin: 0; }
+    .alert-success {
+      border: 1px solid var(--sage-chart-sage);
+      color: var(--sage-status-positive);
+      background: var(--sage-accent-soft);
+    }
+
+    .info-card {
+      box-sizing: border-box;
+      width: 100%;
+      padding: 28px;
+      border: 1px solid var(--sage-separator);
+      border-radius: var(--sage-radius-card);
+      background: var(--sage-surface);
+    }
+    .table-card { padding: 0; overflow-x: auto; }
+    .empty-state { padding: 48px 28px; text-align: center; }
+    .state-panel {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      padding: 48px 28px;
+      text-align: center;
+    }
+    .state-spinner {
+      width: 24px;
+      height: 24px;
+      border: 2px solid var(--sage-separator);
+      border-top-color: var(--sage-accent);
+      border-radius: 50%;
+      animation: sage-spin 800ms linear infinite;
+    }
+    @keyframes sage-spin { to { transform: rotate(360deg); } }
+    .card-title {
+      margin: 0 0 8px;
+      color: var(--sage-text-primary);
+      font: 500 20px/1.4 var(--sage-font-display);
+      letter-spacing: 0;
+    }
+    .save-indicator {
+      align-self: flex-start;
+      padding: 6px 12px;
+      border-radius: var(--sage-radius-compact);
+      background: var(--sage-tooltip);
+      font: 500 12px/20px var(--sage-font-meta);
+    }
+
+    .directory-toolbar { align-items: flex-end; }
+    .project-filter { min-width: 220px; max-width: 280px; }
+    .toolbar-summary {
+      display: flex;
+      flex: 0 0 auto;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 8px;
+      margin-left: auto;
+    }
+    .result-count {
+      color: var(--sage-text-secondary);
+      font: 500 14px/24px var(--sage-font-display);
+      font-variant-numeric: tabular-nums;
+    }
+    .toolbar-summary .sage-button { min-height: 40px; padding: 0 16px; }
+
+    .data-table { width: 100%; min-width: 1040px; border-collapse: collapse; }
+    .data-table th {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--sage-separator);
+      color: var(--sage-text-secondary);
+      background: var(--sage-accent-soft);
+      font: 500 12px/20px var(--sage-font-meta);
+      letter-spacing: 0;
+      text-align: left;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .data-table td {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--sage-separator);
+      color: var(--sage-text-primary);
+      font: 500 14px/24px var(--sage-font-display);
+      letter-spacing: 0;
+      vertical-align: middle;
+    }
+    .data-table tbody tr:last-child td { border-bottom: 0; }
+    .data-table tbody tr { transition: background-color 160ms ease; }
+    .data-table tbody tr:hover { background: var(--sage-surface-accent); }
+    .cell-strong { font-weight: 600; }
+    .user-cell { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
+    .user-avatar {
+      display: grid;
+      width: 32px;
+      height: 32px;
+      flex: 0 0 32px;
+      place-items: center;
+      border-radius: 50%;
+      color: var(--sage-accent-strong);
+      background: var(--sage-accent-soft);
+      font: 600 12px/1 var(--sage-font-numeric);
+    }
+    .user-handle,
+    .user-id {
+      display: block;
+      color: var(--sage-text-secondary);
+      font: 500 12px/18px var(--sage-font-meta);
+      letter-spacing: 0;
+    }
+    .user-id { font-variant-numeric: tabular-nums; }
+    .user-email { color: var(--sage-text-secondary); }
+    .cell-note { margin-top: 4px; font-size: 12px; line-height: 20px; }
+
+    .role-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 12px;
+      border: 1px solid var(--sage-separator);
+      border-radius: var(--sage-radius-pill);
+      color: var(--sage-text-secondary);
+      background: var(--sage-surface-warm);
+      font: 500 12px/20px var(--sage-font-numeric);
+      letter-spacing: 0.005em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .role-badge.admin {
+      border-color: var(--sage-chart-sage);
+      color: var(--sage-accent-strong);
+      background: var(--sage-accent-soft);
+    }
+    .role-badge.member {
+      border-color: var(--sage-chart-tosca);
+      color: var(--sage-text-chart);
+      background: var(--sage-tooltip);
+    }
+
+    .status-active,
+    .status-inactive {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font: 500 14px/1.4 var(--sage-font-display);
+      white-space: nowrap;
+    }
+    .status-active { color: var(--sage-status-positive); }
+    .status-inactive { color: var(--sage-status-negative); }
+    .status-active::before,
+    .status-inactive::before {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+      content: "";
+    }
+
+    .project-list { display: flex; flex-wrap: wrap; gap: 6px; max-width: 280px; }
+    button.project-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin: 0;
+      padding: 3px 10px;
+      border: 0;
+      cursor: pointer;
+      transition: background-color 160ms ease, color 160ms ease;
+    }
+    button.project-chip:hover:not(:disabled) { color: var(--sage-text-primary); background: var(--sage-chart-sage); }
+    button.project-chip:focus-visible { outline: 2px solid var(--sage-accent); outline-offset: 2px; }
+
+    .permission-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: var(--sage-radius-compact);
+      color: var(--sage-text-secondary);
+      background: var(--sage-surface-warm);
+      font: 500 12px/20px var(--sage-font-meta);
+      white-space: nowrap;
+    }
+    .user-permission-actions { min-width: 220px; }
+    .permission-trigger {
+      display: flex;
+      width: 100%;
+      min-height: 40px;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border: 1px solid var(--sage-separator);
+      border-radius: var(--sage-radius-compact);
+      color: var(--sage-text-primary);
+      background: var(--sage-surface);
+      font: 500 13px/20px var(--sage-font-display);
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 160ms ease, border-color 160ms ease;
+    }
+    .permission-trigger:hover:not(:disabled) {
+      border-color: var(--sage-accent);
+      background: var(--sage-accent-soft);
+    }
+    .permission-trigger:focus-visible { outline: 2px solid var(--sage-accent); outline-offset: 2px; }
+    .permission-trigger:disabled { opacity: 0.55; cursor: not-allowed; }
+    .permission-trigger__label {
+      flex: 1 1 auto;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .permission-trigger svg { flex: 0 0 auto; color: var(--sage-text-secondary); }
+
+    .permission-menu {
+      box-sizing: border-box;
+      min-width: 268px;
+      padding: 8px;
+      border: 1px solid var(--sage-separator);
+      border-radius: var(--sage-radius-compact);
+      background: var(--sage-surface);
+      box-shadow: 0 8px 24px rgba(32, 31, 35, 0.12);
+    }
+    .permission-menu__item {
+      display: flex;
+      width: 100%;
+      min-height: 40px;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px;
+      border: 0;
+      border-radius: var(--sage-radius-compact);
+      color: var(--sage-text-primary);
+      background: transparent;
+      font: 500 14px/1.4 var(--sage-font-display);
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 160ms ease;
+    }
+    .permission-menu__item:hover:not(:disabled),
+    .permission-menu__item:focus-visible { background: var(--sage-accent-soft); outline: none; }
+    .permission-menu__item:disabled { opacity: 0.5; cursor: not-allowed; }
+    .permission-menu__item svg { flex: 0 0 auto; color: transparent; }
+    .permission-menu__check--active { color: var(--sage-accent-strong) !important; }
+
+    @media (max-width: 900px) {
+      .data-table { min-width: 860px; }
+    }
+    @media (max-width: 720px) {
+      .user-chip { display: none; }
+      .info-card { padding: 20px; }
+      .table-card { padding: 0; }
+      .project-filter { max-width: none; }
+      .toolbar-summary { margin-left: 0; }
+      .permission-trigger__label { max-width: 160px; }
+    }
   `]
 })
 export class UserManagementComponent implements OnInit {
   private readonly userService = inject(UserService);
+  private readonly projectService = inject(ProjectService);
   private readonly destroyRef = inject(DestroyRef);
   readonly auth = inject(AuthService);
   readonly permissions = inject(PermissionService);
-  private readonly snapshot = signal<{ session: LoginResponse; users: UserSummary[] } | null>(null);
+  private readonly snapshot = signal<{ session: LoginResponse; users: UserDirectoryRecord[] } | null>(null);
   private readonly blockedSession = signal<LoginResponse | null>(null);
   readonly users = computed(() => {
     const data = this.snapshot();
@@ -162,6 +357,38 @@ export class UserManagementComponent implements OnInit {
     && this.blockedSession() !== this.auth.session());
   readonly canManagePermissions = computed(() => this.canViewUsers()
     && this.permissions.capabilities().managePermissions === 'granted');
+
+  readonly projects = signal<Project[]>([]);
+  readonly assignments = signal<ProjectAssignment[]>([]);
+  readonly searchQuery = signal('');
+  readonly projectFilter = signal('all');
+
+  private readonly projectsById = computed(() => new Map(this.projects().map(project => [project.id, project])));
+  readonly projectsByUser = computed(() => {
+    const index = new Map<string, Project[]>();
+    const projects = this.projectsById();
+    for (const assignment of this.assignments()) {
+      const project = projects.get(assignment.projectId);
+      if (!project) continue;
+      const assigned = index.get(assignment.userId) ?? [];
+      if (!assigned.some(item => item.id === project.id)) assigned.push(project);
+      index.set(assignment.userId, assigned);
+    }
+    return index;
+  });
+  readonly hasActiveFilters = computed(() => !!normalize(this.searchQuery()) || this.projectFilter() !== 'all');
+  readonly filteredUsers = computed(() => {
+    const query = normalize(this.searchQuery());
+    const filter = this.projectFilter();
+    const byUser = this.projectsByUser();
+    return this.users().filter(user => {
+      const assigned = byUser.get(user.id) ?? [];
+      if (filter === 'none' && assigned.length > 0) return false;
+      if (filter !== 'all' && filter !== 'none' && !assigned.some(project => project.id === filter)) return false;
+      return !query || this.searchableText(user, assigned).includes(query);
+    });
+  });
+
   readonly showInvitation = signal(false);
   readonly loading = signal(false);
   readonly saving = signal(false);
@@ -172,29 +399,81 @@ export class UserManagementComponent implements OnInit {
 
   get session() { return this.auth.session(); }
 
-  ngOnInit(): void { this.loadUsers(); }
+  ngOnInit(): void {
+    this.loadUsers();
+    this.loadProjects();
+  }
 
   getRoleClass(role: string): string { return role.toLowerCase(); }
 
-  logout(): void { this.auth.logout(); }
+  initials(fullName: string): string {
+    return fullName.trim().split(/\s+/).slice(0, 2).map(part => part.charAt(0)).join('').toUpperCase();
+  }
 
-  changePermission(user: UserSummary, action: PermissionAction): void {
+  projectsForUser(userId: string): Project[] { return this.projectsByUser().get(userId) ?? []; }
+
+  filterByProject(projectId: string): void { this.projectFilter.set(projectId); }
+
+  clearFilters(): void {
+    this.searchQuery.set('');
+    this.projectFilter.set('all');
+  }
+
+  permissionSummary(user: UserDirectoryRecord): string {
+    if (user.role === 'ADMIN') return 'Acceso ADMIN · todos los permisos';
+    const granted: string[] = [];
+    if (user.canCreatePersonnel) granted.push('Personal');
+    if (user.canViewAssignmentCandidates) granted.push('Candidatos');
+    if (user.canCreateTasks) granted.push('Tareas');
+    if (user.canManageSiteLog) granted.push('Bitácora');
+    if (granted.length === 0) return 'Sin permisos adicionales';
+    return granted.length <= 2 ? granted.join(' · ') : `${granted.length} permisos activos`;
+  }
+
+  permissionOptions(user: UserDirectoryRecord): PermissionOption[] {
+    if (user.role === 'ADMIN' || !user.active) {
+      return user.role === 'ADMIN' && user.active
+        ? [{ action: 'demote', label: 'Cambiar a MEMBER', enabled: this.canManagePermissions(), granted: false }]
+        : [];
+    }
+    const options: PermissionOption[] = [
+      { action: 'promote', label: 'Convertir en ADMIN', enabled: true, granted: false },
+      this.toggleOption('personal', user.canCreatePersonnel, 'grantPersonnel', 'revokePersonnel'),
+      this.toggleOption('consulta de candidatos', user.canViewAssignmentCandidates,
+        'grantAssignmentCandidates', 'revokeAssignmentCandidates'),
+      this.toggleOption('creación de tareas', user.canCreateTasks, 'grantTaskCreation', 'revokeTaskCreation'),
+      this.toggleOption('gestión de bitácora', user.canManageSiteLog, 'grantSiteLog', 'revokeSiteLog')
+    ];
+    return options.map(option => ({
+      ...option,
+      enabled: option.enabled && this.canManagePermissions() && !this.saving()
+    }));
+  }
+
+  changePermission(user: UserDirectoryRecord, action: PermissionAction): void {
     const session = this.auth.session();
     if (!session || !this.canManagePermissions() || this.saving() || this.loading()) return;
     const current = this.users().find(item => item.id === user.id);
     if (!current?.active) return;
     if ((action === 'promote' && current.role === 'ADMIN')
-      || (action === 'demote' && current.role !== 'ADMIN')
-      || ((action === 'grantPersonnel' || action === 'revokePersonnel')
-        && (current.role === 'ADMIN' || typeof current.canCreatePersonnel !== 'boolean'))
-      || ((action === 'grantSiteLog' || action === 'revokeSiteLog')
-        && (current.role === 'ADMIN' || typeof current.canManageSiteLog !== 'boolean'))) return;
+      || (action === 'demote' && current.role !== 'ADMIN')) return;
+
+    const field = BOOLEAN_PERMISSIONS[action];
+    if (field) {
+      if (current.role === 'ADMIN' || typeof current[field] !== 'boolean') return;
+      const alreadyGranted = current[field] === true;
+      if ((action.startsWith('grant') && alreadyGranted) || (action.startsWith('revoke') && !alreadyGranted)) return;
+    }
 
     const descriptions: Record<PermissionAction, string> = {
       promote: 'convertir en ADMIN, con acceso a la administración de la constructora, a',
       demote: 'cambiar a MEMBER, retirando el rol de administrador, a',
       grantPersonnel: 'permitir gestionar personal a',
       revokePersonnel: 'revocar la gestión de personal de',
+      grantAssignmentCandidates: 'permitir consultar candidatos a asignación a',
+      revokeAssignmentCandidates: 'revocar la consulta de candidatos a asignación de',
+      grantTaskCreation: 'permitir crear tareas a',
+      revokeTaskCreation: 'revocar la creación de tareas de',
       grantSiteLog: 'permitir gestionar la bitácora a',
       revokeSiteLog: 'revocar la gestión de la bitácora de'
     };
@@ -206,11 +485,15 @@ export class UserManagementComponent implements OnInit {
     this.saving.set(true);
     this.error.set(null);
     this.notice.set(null);
-    const requests = {
+    const requests: Record<PermissionAction, () => import('rxjs').Observable<UserDirectoryRecord>> = {
       promote: () => this.userService.enablePermissions(current.id),
       demote: () => this.userService.disablePermissions(current.id),
       grantPersonnel: () => this.userService.enablePersonnelCreation(current.id),
       revokePersonnel: () => this.userService.disablePersonnelCreation(current.id),
+      grantAssignmentCandidates: () => this.userService.enableAssignmentCandidatesView(current.id),
+      revokeAssignmentCandidates: () => this.userService.disableAssignmentCandidatesView(current.id),
+      grantTaskCreation: () => this.userService.enableTaskCreation(current.id),
+      revokeTaskCreation: () => this.userService.disableTaskCreation(current.id),
       grantSiteLog: () => this.userService.enableSiteLogManagement(current.id),
       revokeSiteLog: () => this.userService.disableSiteLogManagement(current.id)
     };
@@ -234,6 +517,34 @@ export class UserManagementComponent implements OnInit {
     });
   }
 
+  private toggleOption(
+    label: string,
+    value: boolean | undefined,
+    grant: PermissionAction,
+    revoke: PermissionAction
+  ): PermissionOption {
+    return {
+      action: value === true ? revoke : grant,
+      label: `${value === true ? 'Revocar' : 'Permitir'} ${label}`,
+      enabled: typeof value === 'boolean',
+      granted: value === true
+    };
+  }
+
+  private searchableText(user: UserDirectoryRecord, projects: Project[]): string {
+    return normalize([
+      user.fullName,
+      user.email,
+      user.username,
+      user.id,
+      user.role,
+      user.active ? 'activo' : 'inactivo',
+      user.role === 'ADMIN' ? 'admin administrador todos los permisos' : '',
+      this.permissionSummary(user),
+      ...projects.flatMap(project => [`proyecto ${project.name}`, project.name])
+    ].join(' '));
+  }
+
   private loadUsers(): void {
     const session = this.auth.session();
     if (!session || !this.canViewUsers()) return;
@@ -255,6 +566,25 @@ export class UserManagementComponent implements OnInit {
         this.loading.set(false);
         if (this.auth.session() === session) this.handleError(error, session);
       }
+    });
+  }
+
+  private loadProjects(): void {
+    const session = this.auth.session();
+    if (!session || !this.canViewUsers()) return;
+    this.projectService.list().pipe(
+      switchMap(projects => {
+        if (this.auth.session() !== session) return of([] as ProjectAssignment[]);
+        this.projects.set(projects);
+        if (projects.length === 0) return of([] as ProjectAssignment[]);
+        return forkJoin(projects.map(project => this.projectService.listAssignments(project.id).pipe(
+          catchError(() => of([] as ProjectAssignment[]))
+        ))).pipe(map(lists => lists.flat()));
+      }),
+      catchError(() => of([] as ProjectAssignment[])),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(assignments => {
+      if (this.auth.session() === session) this.assignments.set(assignments);
     });
   }
 

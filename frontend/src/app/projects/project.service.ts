@@ -9,6 +9,7 @@ import {
   ProjectProgress,
   ProjectStage,
   ProjectStageRequest,
+  ReorderStagesRequest,
   UpdateProjectRequest,
   UpdateStageColorsRequest
 } from './project.model';
@@ -66,6 +67,12 @@ export class ProjectService {
       `${this.apiUrl}/${projectId}/stages/${stageId}`,
       req
     );
+  }
+
+  /** Guarda en una sola transacción el orden completo de las etapas. */
+  reorderStages(projectId: string, stageIds: string[]): Observable<void> {
+    const req: ReorderStagesRequest = { stageIds };
+    return this.http.put<void>(`${this.apiUrl}/${projectId}/stages/order`, req);
   }
 
   /** Guarda en una sola transacción el color de todas las etapas indicadas. */

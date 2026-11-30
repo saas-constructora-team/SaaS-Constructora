@@ -1,4 +1,5 @@
 import { CommonModule } from '@angular/common';
+import { LucideChevronDown, LucideSend, LucideX } from '@lucide/angular';
 import { Component, DestroyRef, EventEmitter, Output, computed, inject, signal } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -9,12 +10,24 @@ import { PermissionService } from '../core/permission.service';
 import { ProjectService } from '../projects/project.service';
 
 @Component({
-  selector: 'app-invite-worker-form', standalone: true, imports: [CommonModule, ReactiveFormsModule],
+  selector: 'app-invite-worker-form', standalone: true,
+  imports: [CommonModule, ReactiveFormsModule, LucideChevronDown, LucideSend, LucideX],
   template: `
-    <section class="panel" aria-labelledby="invite-title">
-      <h2 id="invite-title" class="panel-title">Invitar trabajador</h2>
-      @if (!allowed()) { <p role="alert">No tienes autorización para enviar esta invitación.</p> }
-      @else {
+    <section class="invite-card" aria-labelledby="invite-title">
+      <header class="invite-header">
+        <div class="invite-header-copy">
+          <p class="brand">Constructora · Nueva vinculación</p>
+          <h2 id="invite-title" class="invite-title">Invitar trabajador</h2>
+          <p class="invite-subtitle">Registra los datos y envía la invitación para unirse a la constructora.</p>
+        </div>
+        <button type="button" class="invite-close" aria-label="Cerrar formulario" (click)="closed.emit()">
+          <svg lucideX [size]="20" [strokeWidth]="1.8" aria-hidden="true"></svg>
+        </button>
+      </header>
+
+      @if (!allowed()) {
+        <div class="alert alert-error" role="alert">No tienes autorización para enviar esta invitación.</div>
+      } @else {
         @if (error()) { <div class="alert alert-error" role="alert">{{ error() }}</div> }
         @if (success()) { <div class="alert alert-success" role="status">{{ success() }}</div> }
         <form [formGroup]="form" (ngSubmit)="submit()" novalidate [attr.aria-busy]="saving()">
@@ -22,55 +35,191 @@ import { ProjectService } from '../projects/project.service';
             <legend>Datos del trabajador</legend>
             <div class="invite-grid">
               @for (field of fields; track field.key) {
-                <div class="auth-field">
-                  <label class="form-label" [for]="'invite-' + field.key">{{ field.label }}</label>
-                  <input class="form-input" [id]="'invite-' + field.key" [type]="field.type" [formControlName]="field.key"
+                <label class="board-field" [for]="'invite-' + field.key">
+                  <span class="field-label">{{ field.label }}</span>
+                  <input class="sage-input" [id]="'invite-' + field.key" [type]="field.type" [formControlName]="field.key"
                     [attr.aria-invalid]="invalid(field.key)" [attr.aria-describedby]="invalid(field.key) ? 'invite-error-' + field.key : null">
                   @if (invalid(field.key)) {
-                    <span class="auth-field-error" [id]="'invite-error-' + field.key">{{ fieldError(field.key) }}</span>
+                    <span class="field-error" [id]="'invite-error-' + field.key">{{ fieldError(field.key) }}</span>
                   }
-                </div>
+                </label>
               }
-              <div class="auth-field">
-                <label class="form-label" for="invite-documentType">Tipo de documento</label>
-                <select id="invite-documentType" class="form-input" formControlName="documentType">
-                  @for (option of documents; track option.value) { <option [value]="option.value">{{ option.label }}</option> }
-                </select>
-              </div>
+              <label class="board-field" for="invite-documentType">
+                <span class="field-label">Tipo de documento</span>
+                <span class="select-wrap">
+                  <svg lucideChevronDown class="select-chevron" [size]="16" [strokeWidth]="1.8" aria-hidden="true"></svg>
+                  <select id="invite-documentType" class="sage-select" formControlName="documentType">
+                    @for (option of documents; track option.value) { <option [value]="option.value">{{ option.label }}</option> }
+                  </select>
+                </span>
+              </label>
             </div>
           </fieldset>
           <fieldset [disabled]="saving() || sent()">
             <legend>Vinculación a la constructora</legend>
             <div class="invite-grid">
-              <div class="auth-field">
-                <label class="form-label" for="invite-role">Rol en la constructora</label>
-                <select id="invite-role" class="form-input" formControlName="role">
-                  <option value="WORKER">Trabajador</option><option value="MEMBER">Miembro</option>
-                </select>
-              </div>
-              <div class="auth-field">
-                <label class="form-label" for="invite-project">Proyecto (opcional)</label>
-                <select id="invite-project" class="form-input" formControlName="projectId" [attr.aria-describedby]="'invite-project-help'">
-                  <option value="">Sin proyecto</option>
-                  @for (project of projects(); track project.id) { <option [value]="project.id">{{ project.name }}</option> }
-                </select>
-                <p id="invite-project-help" class="muted">Esta vinculación no concede acceso al proyecto. La asignación se realiza después de aceptar la invitación.</p>
-                @if (projectError()) { <p class="muted" role="status">{{ projectError() }}</p> }
-              </div>
+              <label class="board-field" for="invite-role">
+                <span class="field-label">Rol en la constructora</span>
+                <span class="select-wrap">
+                  <svg lucideChevronDown class="select-chevron" [size]="16" [strokeWidth]="1.8" aria-hidden="true"></svg>
+                  <select id="invite-role" class="sage-select" formControlName="role">
+                    <option value="WORKER">Trabajador</option><option value="MEMBER">Miembro</option>
+                  </select>
+                </span>
+              </label>
+              <label class="board-field" for="invite-project">
+                <span class="field-label">Proyecto (opcional)</span>
+                <span class="select-wrap">
+                  <svg lucideChevronDown class="select-chevron" [size]="16" [strokeWidth]="1.8" aria-hidden="true"></svg>
+                  <select id="invite-project" class="sage-select" formControlName="projectId" [attr.aria-describedby]="'invite-project-help'">
+                    <option value="">Sin proyecto</option>
+                    @for (project of projects(); track project.id) { <option [value]="project.id">{{ project.name }}</option> }
+                  </select>
+                </span>
+                <span id="invite-project-help" class="invite-help">Esta vinculación no concede acceso al proyecto. La asignación se realiza después de aceptar la invitación.</span>
+                @if (projectError()) { <span class="invite-help" role="status">{{ projectError() }}</span> }
+              </label>
             </div>
           </fieldset>
           <div class="invite-actions">
-            <button class="btn btn-primary" type="submit" [disabled]="saving() || sent()">{{ saving() ? 'Enviando…' : 'Enviar invitación' }}</button>
-            <button class="btn btn-ghost" type="button" [disabled]="saving()" (click)="closed.emit()">Cerrar</button>
+            <button class="sage-button sage-button--primary" type="submit" [disabled]="saving() || sent()">
+              <svg lucideSend [size]="18" [strokeWidth]="1.8" aria-hidden="true"></svg>
+              {{ saving() ? 'Enviando…' : 'Enviar invitación' }}
+            </button>
+            <button class="sage-button sage-button--ghost" type="button" [disabled]="saving()" (click)="closed.emit()">Cerrar</button>
           </div>
         </form>
       }
     </section>`,
-  styles: [`fieldset { border: 0; padding: 0; margin: 1rem 0; min-width: 0; }
-    legend { font-weight: 600; margin-bottom: 1rem; }
-    .invite-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
-    .invite-actions { display: flex; flex-wrap: wrap; gap: .75rem; }
-    @media(max-width: 640px) { .invite-grid { grid-template-columns: 1fr; } }`]
+  styles: [`
+    .invite-card {
+      box-sizing: border-box;
+      width: 100%;
+      padding: 28px;
+      border: 1px solid var(--sage-separator);
+      border-radius: var(--sage-radius-card);
+      background: var(--sage-surface);
+      box-shadow: 0 6px 18px rgba(32, 31, 35, 0.06);
+    }
+    .invite-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .invite-header-copy { min-width: 0; }
+    .brand {
+      margin: 0 0 6px;
+      color: var(--sage-accent);
+      font: 500 12px/normal var(--sage-font-meta);
+      letter-spacing: 0;
+      text-transform: uppercase;
+    }
+    .invite-title {
+      margin: 0;
+      color: var(--sage-text-primary);
+      font: 500 24px/1.3 var(--sage-font-display);
+      letter-spacing: 0;
+    }
+    .invite-subtitle {
+      margin: 6px 0 0;
+      color: var(--sage-text-secondary);
+      font: 400 14px/1.4 var(--sage-font-display);
+      letter-spacing: 0.03em;
+    }
+    .invite-close {
+      display: grid;
+      width: 36px;
+      height: 36px;
+      flex: 0 0 36px;
+      place-items: center;
+      padding: 0;
+      border: 1px solid transparent;
+      border-radius: var(--sage-radius-pill);
+      color: var(--sage-text-secondary);
+      background: transparent;
+      cursor: pointer;
+      transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+    }
+    .invite-close:hover {
+      border-color: var(--sage-chart-sage);
+      color: var(--sage-accent-strong);
+      background: var(--sage-accent-soft);
+    }
+    .invite-close:focus-visible { outline: 2px solid var(--sage-accent); outline-offset: 2px; }
+
+    .alert { margin: 0 0 20px; }
+    .alert-success {
+      border: 1px solid var(--sage-chart-sage);
+      color: var(--sage-status-positive);
+      background: var(--sage-accent-soft);
+    }
+
+    fieldset { min-width: 0; margin: 0 0 24px; padding: 0; border: 0; }
+    legend {
+      padding: 0;
+      margin-bottom: 14px;
+      color: var(--sage-accent-strong);
+      font: 600 14px/1.4 var(--sage-font-display);
+      letter-spacing: 0.03em;
+    }
+    .invite-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 18px; }
+    .board-field { display: flex; min-width: 0; flex-direction: column; gap: 6px; }
+    .field-label {
+      color: var(--sage-text-secondary);
+      font: 500 12px/20px var(--sage-font-display);
+      letter-spacing: 0;
+    }
+    .sage-input,
+    .sage-select {
+      box-sizing: border-box;
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 14px;
+      border: 1px solid var(--sage-separator);
+      border-radius: var(--sage-radius-compact);
+      color: var(--sage-text-primary);
+      background: var(--sage-surface);
+      font: 400 14px/1.4 var(--sage-font-display);
+      letter-spacing: 0.01em;
+      transition: border-color 160ms ease, background-color 160ms ease;
+    }
+    .sage-select { padding-right: 38px; appearance: none; cursor: pointer; }
+    .sage-input:focus-visible,
+    .sage-select:focus-visible {
+      border-color: var(--sage-accent);
+      outline: 2px solid var(--sage-accent);
+      outline-offset: 2px;
+    }
+    .sage-input[aria-invalid="true"] { border-color: var(--sage-status-negative); }
+    fieldset:disabled .sage-input,
+    fieldset:disabled .sage-select { opacity: 0.6; cursor: not-allowed; }
+    .select-wrap { position: relative; display: block; }
+    .select-chevron {
+      position: absolute;
+      top: 50%;
+      right: 14px;
+      color: var(--sage-text-secondary);
+      pointer-events: none;
+      transform: translateY(-50%);
+    }
+    .field-error {
+      color: var(--sage-status-negative);
+      font: 500 12px/20px var(--sage-font-display);
+    }
+    .invite-help {
+      color: var(--sage-text-secondary);
+      font: 500 12px/20px var(--sage-font-meta);
+    }
+    .invite-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
+    .sage-button svg { flex: 0 0 auto; }
+
+    @media (max-width: 720px) {
+      .invite-card { padding: 20px; }
+      .invite-grid { grid-template-columns: 1fr; }
+    }
+  `]
 })
 export class InviteWorkerFormComponent {
   private readonly auth = inject(AuthService);
