@@ -179,7 +179,9 @@ describe('UserManagementComponent', () => {
     expect(confirm).toHaveBeenCalled();
     expect(api.enablePermissions).toHaveBeenCalledOnceWith('2');
     expect(component.users()[1].role).toBe('ADMIN');
-    expect(fixture.nativeElement.querySelectorAll('tbody tr')[1].textContent).toContain('Cambiar a MEMBER');
+    const refreshedRow = fixture.nativeElement.querySelectorAll('tbody tr')[1];
+    expect(refreshedRow.querySelector('.role-badge')?.textContent?.trim()).toBe('ADMIN');
+    expect(refreshedRow.textContent).toContain('Acceso ADMIN · todos los permisos');
     expect(component.notice()).toContain('Permisos actualizados');
   });
 
