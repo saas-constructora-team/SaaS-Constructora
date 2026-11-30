@@ -18,8 +18,6 @@ import { SiteLogService, siteLogErrorMessage } from './site-log.service';
       <header class="topbar">
         <div>
           <p class="brand">Obras · Campo</p>
-          <h1 class="page-title">Bitácora de obra</h1>
-          <p class="page-subtitle">Registra avances y novedades con trazabilidad completa.</p>
         </div>
         <div class="topbar-actions">
           <button class="btn btn-primary" type="button" (click)="openForm()">Nueva entrada</button>

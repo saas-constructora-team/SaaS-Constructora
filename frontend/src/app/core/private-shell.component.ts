@@ -1,12 +1,24 @@
-import { Component, HostListener, inject } from '@angular/core';
+import { Component, HostListener, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '../auth/auth.service';
-import { ActivatedRoute, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { LucideBookOpen, LucideColumns3, LucideLayoutGrid, LucideLogOut, LucideUsers } from '@lucide/angular';
+import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { filter } from 'rxjs';
 import { PermissionService } from './permission.service';
 
 @Component({
   selector: 'app-private-shell',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
+    LucideBookOpen,
+    LucideColumns3,
+    LucideLayoutGrid,
+    LucideLogOut,
+    LucideUsers
+  ],
   template: `
     @if (auth.session(); as session) {
       <div class="app-shell" [class.is-expanded]="sidebarExpanded">
@@ -21,12 +33,7 @@ import { PermissionService } from './permission.service';
                 routerLink="/app/proyectos" routerLinkActive="active" ariaCurrentWhenActive="page"
                 (click)="onNavigate('/app/proyectos')"
               >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <rect x="4" y="4" width="6" height="6" rx="1.5" />
-                  <rect x="14" y="4" width="6" height="6" rx="1.5" />
-                  <rect x="4" y="14" width="6" height="6" rx="1.5" />
-                  <rect x="14" y="14" width="6" height="6" rx="1.5" />
-                </svg>
+                <svg lucideLayoutGrid [size]="22" [strokeWidth]="1.6" aria-hidden="true"></svg>
                 <span class="nav-label">Proyectos</span>
               </a>
               <a
@@ -36,11 +43,7 @@ import { PermissionService } from './permission.service';
                 routerLink="/app/tablero" routerLinkActive="active" ariaCurrentWhenActive="page"
                 (click)="onNavigate('/app/tablero')"
               >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <rect x="3.5" y="4" width="5" height="16" rx="1.5" />
-                  <rect x="9.5" y="4" width="5" height="11" rx="1.5" />
-                  <rect x="15.5" y="4" width="5" height="14" rx="1.5" />
-                </svg>
+                <svg lucideColumns3 [size]="22" [strokeWidth]="1.6" aria-hidden="true"></svg>
                 <span class="nav-label">Tablero</span>
               </a>
               <a
@@ -50,10 +53,7 @@ import { PermissionService } from './permission.service';
                 routerLink="/app/bitacora" routerLinkActive="active" ariaCurrentWhenActive="page"
                 (click)="onNavigate('/app/bitacora')"
               >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M7 3h10a2 2 0 0 1 2 2v16H7a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z" />
-                  <path d="M7 3v18M10 8h6M10 12h6M10 16h4" />
-                </svg>
+                <svg lucideBookOpen [size]="22" [strokeWidth]="1.6" aria-hidden="true"></svg>
                 <span class="nav-label">Bitácora</span>
               </a>
               @if (permissions.capabilities().administerUsers === 'granted') {
@@ -64,11 +64,7 @@ import { PermissionService } from './permission.service';
                 routerLink="/app/usuarios" routerLinkActive="active" ariaCurrentWhenActive="page"
                 (click)="onNavigate('/app/usuarios')"
               >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <circle cx="9" cy="8" r="3" />
-                  <path d="M3.5 19v-1.2a5.5 5.5 0 0 1 11 0V19z" />
-                  <path d="M16 5.3a3 3 0 0 1 0 5.8M17 13.5a5 5 0 0 1 3.5 4.8V19h-4" />
-                </svg>
+                <svg lucideUsers [size]="22" [strokeWidth]="1.6" aria-hidden="true"></svg>
                 <span class="nav-label">Usuarios</span>
               </a>
               }
@@ -97,10 +93,7 @@ import { PermissionService } from './permission.service';
               title="Cerrar sesión"
               (click)="logout()"
             >
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M10 17l5-5-5-5M15 12H3" />
-                <path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" />
-              </svg>
+              <svg lucideLogOut [size]="22" [strokeWidth]="1.6" aria-hidden="true"></svg>
               <span class="nav-label">Cerrar sesión</span>
             </button>
           </div>
@@ -109,25 +102,10 @@ import { PermissionService } from './permission.service';
         <div class="workspace">
           <header class="welcome-header">
             <div>
-              <h1
-                class="welcome-title"
-                [attr.title]="roleLabel(session.user.role)"
-              >
-                Hola, {{ session.user.fullName }}
-              </h1>
-              <p class="welcome-subtitle">
-                @if (router.url.startsWith('/app/usuarios')) {
-                  Administra los usuarios de tu empresa.
-                } @else if (router.url.startsWith('/app/tablero')) {
-                  Consulta las tareas por etapa y proyecto.
-                } @else if (router.url.startsWith('/app/bitacora')) {
-                  Registra avances y novedades de tus proyectos.
-                } @else if (router.url.startsWith('/app/cuenta')) {
-                  Administra tu cuenta y, si eres dueño, la información de la empresa.
-                } @else {
-                  Consulta los proyectos y sus etapas.
-                }
-              </p>
+              <h1 class="welcome-title">{{ sectionTitle() }}</h1>
+              @if (sectionSubtitle()) {
+                <p class="welcome-subtitle">{{ sectionSubtitle() }}</p>
+              }
             </div>
           </header>
 
@@ -151,6 +129,57 @@ export class PrivateShellComponent {
 
   sidebarExpanded = false;
   accountMenuOpen = false;
+  readonly sectionTitle = signal(this.titleFor(this.router.url));
+  readonly sectionSubtitle = signal(this.subtitleFor(this.router.url));
+
+  constructor() {
+    this.router.events.pipe(
+      filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+      takeUntilDestroyed()
+    ).subscribe(event => {
+      this.sectionTitle.set(this.titleFor(event.urlAfterRedirects));
+      this.sectionSubtitle.set(this.subtitleFor(event.urlAfterRedirects));
+    });
+  }
+
+  /** El título de la sección vive aquí; las vistas no repiten el `<h1>`. */
+  private titleFor(url: string): string {
+    if (url.startsWith('/app/tablero')) {
+      return 'Tablero de tareas';
+    }
+    if (url.startsWith('/app/bitacora')) {
+      return 'Bitácora de obra';
+    }
+    if (url.startsWith('/app/usuarios')) {
+      return 'Usuarios y Roles';
+    }
+    if (url.startsWith('/app/cuenta')) {
+      return 'Mi cuenta';
+    }
+    return 'Proyectos de la Empresa';
+  }
+
+  /** Descripción bajo el título: el mismo encabezado en todas las secciones. */
+  private subtitleFor(url: string): string {
+    if (url.startsWith('/app/proyecto/')) {
+      return 'Información, personal asignado y etapas del proyecto.';
+    }
+    if (url.startsWith('/app/tablero')) {
+      return 'Cada tarea, su etapa y el proyecto al que pertenece.';
+    }
+    if (url.startsWith('/app/bitacora')) {
+      return 'Registra avances y novedades con trazabilidad completa.';
+    }
+    if (url.startsWith('/app/usuarios')) {
+      return 'Lista de usuarios de la empresa con sus roles y permisos asignados.';
+    }
+    if (url.startsWith('/app/cuenta')) {
+      return 'Administra tu información personal y, si eres dueño del tenant, los datos visibles de la empresa.';
+    }
+    return this.permissions.tenantRole() === 'ADMIN'
+      ? 'Todos los proyectos vinculados a tu empresa.'
+      : 'Proyectos asignados a ti dentro de tu empresa.';
+  }
 
   onNavigate(path: string): void {
     this.accountMenuOpen = false;
@@ -181,15 +210,6 @@ export class PrivateShellComponent {
       .map(name => name.charAt(0))
       .join('')
       .toUpperCase();
-  }
-
-  roleLabel(role: string): string {
-    switch (role) {
-      case 'ADMIN': return 'Administrador';
-      case 'MEMBER': return 'Miembro';
-      case 'WORKER': return 'Trabajador';
-      default: return role;
-    }
   }
 
   logout(): void {

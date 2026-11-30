@@ -1,4 +1,5 @@
 import { CommonModule } from '@angular/common';
+import { LucideChevronDown } from '@lucide/angular';
 import {
   Component,
   EventEmitter,
@@ -10,7 +11,6 @@ import {
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
-  BudgetRange,
   CreateProjectRequest,
   LotOwnership,
   Project,
@@ -27,7 +27,8 @@ type FieldName =
   | 'estimatedArea'
   | 'occupantCount'
   | 'requiredSpaces'
-  | 'styleReferences';
+  | 'styleReferences'
+  | 'estimatedBudgetThousands';
 
 /**
  * Formulario para crear o editar un proyecto. Si recibe un proyecto,
@@ -36,9 +37,9 @@ type FieldName =
 @Component({
   selector: 'app-project-form',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, LucideChevronDown],
   template: `
-    <section class="panel">
+    <section class="sage-panel">
       <header class="panel-header">
         <div>
           <h2 class="panel-title">{{ isEdit ? 'Editar proyecto' : 'Nuevo proyecto' }}</h2>
@@ -46,7 +47,7 @@ type FieldName =
             {{ isEdit ? 'Actualiza los datos del proyecto.' : 'Registra los datos iniciales del proyecto y del cliente.' }}
           </p>
         </div>
-        <button class="btn btn-ghost" type="button" (click)="cancelled.emit()">Cerrar</button>
+        <button class="sage-button sage-button--ghost" type="button" (click)="cancelled.emit()">Cerrar</button>
       </header>
 
       @if (error()) {
@@ -54,12 +55,17 @@ type FieldName =
       }
 
       <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
-        <h3 class="form-section-title">Datos del proyecto</h3>
+        <details class="form-section" open>
+          <summary class="form-section-summary">
+            Datos del proyecto
+            <svg lucideChevronDown [size]="16" [strokeWidth]="1.8" aria-hidden="true"></svg>
+          </summary>
+          <div class="form-section-body">
         <div class="form-grid">
-          <div class="form-field form-field-wide">
-            <label class="form-label" for="project-name">Nombre del proyecto *</label>
+          <div class="form-field field--wide">
+            <label class="field-label" for="project-name">Nombre del proyecto *</label>
             <input
-              class="form-input"
+              class="sage-input"
               id="project-name"
               type="text"
               formControlName="name"
@@ -72,9 +78,9 @@ type FieldName =
           </div>
 
           <div class="form-field">
-            <label class="form-label" for="project-location">Ubicación</label>
+            <label class="field-label" for="project-location">Ubicación</label>
             <input
-              class="form-input"
+              class="sage-input"
               id="project-location"
               type="text"
               formControlName="location"
@@ -87,8 +93,8 @@ type FieldName =
           </div>
 
           <div class="form-field">
-            <label class="form-label" for="project-lot">Propiedad del lote / inmueble</label>
-            <select class="form-input" id="project-lot" formControlName="lotOwnership">
+            <label class="field-label" for="project-lot">Propiedad del lote / inmueble</label>
+            <select class="sage-input" id="project-lot" formControlName="lotOwnership">
               <option value="">Selecciona una opción</option>
               @for (option of lotOwnerships; track option.value) {
                 <option [value]="option.value">{{ option.label }}</option>
@@ -96,13 +102,20 @@ type FieldName =
             </select>
           </div>
         </div>
+          </div>
+        </details>
 
-        <h3 class="form-section-title">Cliente</h3>
+        <details class="form-section" open>
+          <summary class="form-section-summary">
+            Cliente
+            <svg lucideChevronDown [size]="16" [strokeWidth]="1.8" aria-hidden="true"></svg>
+          </summary>
+          <div class="form-section-body">
         <div class="form-grid">
           <div class="form-field">
-            <label class="form-label" for="project-client">Nombre completo / Razón social</label>
+            <label class="field-label" for="project-client">Nombre completo / Razón social</label>
             <input
-              class="form-input"
+              class="sage-input"
               id="project-client"
               type="text"
               formControlName="clientName"
@@ -115,9 +128,9 @@ type FieldName =
           </div>
 
           <div class="form-field">
-            <label class="form-label" for="project-email">Correo electrónico</label>
+            <label class="field-label" for="project-email">Correo electrónico</label>
             <input
-              class="form-input"
+              class="sage-input"
               id="project-email"
               type="email"
               formControlName="contactEmail"
@@ -130,9 +143,9 @@ type FieldName =
           </div>
 
           <div class="form-field">
-            <label class="form-label" for="project-phone">Teléfono</label>
+            <label class="field-label" for="project-phone">Teléfono</label>
             <input
-              class="form-input"
+              class="sage-input"
               id="project-phone"
               type="tel"
               formControlName="contactPhone"
@@ -144,12 +157,19 @@ type FieldName =
             }
           </div>
         </div>
+          </div>
+        </details>
 
-        <h3 class="form-section-title">Datos de la obra</h3>
+        <details class="form-section" open>
+          <summary class="form-section-summary">
+            Datos de la obra
+            <svg lucideChevronDown [size]="16" [strokeWidth]="1.8" aria-hidden="true"></svg>
+          </summary>
+          <div class="form-section-body">
         <div class="form-grid">
           <div class="form-field">
-            <label class="form-label" for="project-type">Tipo de obra</label>
-            <select class="form-input" id="project-type" formControlName="projectType">
+            <label class="field-label" for="project-type">Tipo de obra</label>
+            <select class="sage-input" id="project-type" formControlName="projectType">
               <option value="">Selecciona una opción</option>
               @for (type of projectTypes; track type.value) {
                 <option [value]="type.value">{{ type.label }}</option>
@@ -158,8 +178,8 @@ type FieldName =
           </div>
 
           <div class="form-field">
-            <label class="form-label" for="project-use">Uso del inmueble</label>
-            <select class="form-input" id="project-use" formControlName="propertyUse">
+            <label class="field-label" for="project-use">Uso del inmueble</label>
+            <select class="sage-input" id="project-use" formControlName="propertyUse">
               <option value="">Selecciona una opción</option>
               @for (type of projectTypes; track type.value) {
                 <option [value]="type.value">{{ type.label }}</option>
@@ -168,9 +188,9 @@ type FieldName =
           </div>
 
           <div class="form-field">
-            <label class="form-label" for="project-area">Área estimada (m², opcional)</label>
+            <label class="field-label" for="project-area">Área estimada (m², opcional)</label>
             <input
-              class="form-input"
+              class="sage-input"
               id="project-area"
               type="number"
               formControlName="estimatedArea"
@@ -184,9 +204,9 @@ type FieldName =
           </div>
 
           <div class="form-field">
-            <label class="form-label" for="project-occupants">Número de usuarios</label>
+            <label class="field-label" for="project-occupants">Número de usuarios</label>
             <input
-              class="form-input"
+              class="sage-input"
               id="project-occupants"
               type="number"
               formControlName="occupantCount"
@@ -199,13 +219,20 @@ type FieldName =
             }
           </div>
         </div>
+          </div>
+        </details>
 
-        <h3 class="form-section-title">Alcance, estilo y presupuesto</h3>
+        <details class="form-section" open>
+          <summary class="form-section-summary">
+            Alcance, estilo y presupuesto
+            <svg lucideChevronDown [size]="16" [strokeWidth]="1.8" aria-hidden="true"></svg>
+          </summary>
+          <div class="form-section-body">
         <div class="form-grid">
-          <div class="form-field form-field-wide">
-            <label class="form-label" for="project-spaces">Espacios indispensables</label>
+          <div class="form-field field--wide">
+            <label class="field-label" for="project-spaces">Espacios indispensables</label>
             <textarea
-              class="form-input"
+              class="sage-input"
               id="project-spaces"
               formControlName="requiredSpaces"
               rows="3"
@@ -217,10 +244,10 @@ type FieldName =
             }
           </div>
 
-          <div class="form-field form-field-wide">
-            <label class="form-label" for="project-style">Estilo o referencias</label>
+          <div class="form-field field--wide">
+            <label class="field-label" for="project-style">Estilo o referencias</label>
             <textarea
-              class="form-input"
+              class="sage-input"
               id="project-style"
               formControlName="styleReferences"
               rows="3"
@@ -233,27 +260,40 @@ type FieldName =
           </div>
 
           <div class="form-field">
-            <label class="form-label" for="project-budget">Presupuesto estimado</label>
-            <select class="form-input" id="project-budget" formControlName="budgetRange">
-              <option value="">Selecciona un rango</option>
-              @for (option of budgetRanges; track option.value) {
-                <option [value]="option.value">{{ option.label }}</option>
-              }
-            </select>
+            <label class="field-label" for="project-budget">Presupuesto estimado (miles de pesos)</label>
+            <input
+              class="sage-input"
+              id="project-budget"
+              type="number"
+              min="0"
+              step="0.01"
+              formControlName="estimatedBudgetThousands"
+              placeholder="Ej.: 50000"
+            >
+            @if (errorFor('estimatedBudgetThousands'); as message) {
+              <span class="form-error">{{ message }}</span>
+            }
           </div>
 
           <div class="form-field">
-            <label class="form-label" for="project-start">Fecha estimada de inicio</label>
-            <input class="form-input" id="project-start" type="date" formControlName="estimatedStartDate">
+            <label class="field-label" for="project-start">Fecha estimada de inicio</label>
+            <input class="sage-input" id="project-start" type="date" formControlName="estimatedStartDate">
           </div>
 
           <div class="form-field">
-            <label class="form-label" for="project-delivery">Fecha estimada de entrega</label>
-            <input class="form-input" id="project-delivery" type="date" formControlName="estimatedDeliveryDate">
+            <label class="field-label" for="project-delivery">Fecha estimada de entrega</label>
+            <input class="sage-input" id="project-delivery" type="date" formControlName="estimatedDeliveryDate">
           </div>
         </div>
+          </div>
+        </details>
 
-        <h3 class="form-section-title">Documentación disponible</h3>
+        <details class="form-section" open>
+          <summary class="form-section-summary">
+            Documentación disponible
+            <svg lucideChevronDown [size]="16" [strokeWidth]="1.8" aria-hidden="true"></svg>
+          </summary>
+          <div class="form-section-body">
         <div class="checkbox-grid">
           <label class="checkbox-item">
             <input type="checkbox" formControlName="hasDeeds"> Escrituras
@@ -268,55 +308,21 @@ type FieldName =
             <input type="checkbox" formControlName="hasSitePhotos"> Fotos del sitio
           </label>
         </div>
+          </div>
+        </details>
 
         <div class="form-actions">
-          <button class="btn btn-ghost" type="button" (click)="cancelled.emit()" [disabled]="saving()">
+          <button class="sage-button sage-button--ghost" type="button" (click)="cancelled.emit()" [disabled]="saving()">
             Cancelar
           </button>
-          <button class="btn btn-primary" type="submit" [disabled]="saving()">
+          <button class="sage-button sage-button--primary" type="submit" [disabled]="saving()">
             {{ saving() ? 'Guardando…' : (isEdit ? 'Guardar cambios' : 'Crear proyecto') }}
           </button>
         </div>
       </form>
     </section>
   `,
-  styles: [`
-    .form-section-title {
-      margin: 1.5rem 0 0.75rem;
-      font-size: 0.95rem;
-      color: #243b53;
-      border-bottom: 1px solid #e3e8ef;
-      padding-bottom: 0.35rem;
-    }
-
-    .form-section-title:first-of-type {
-      margin-top: 0;
-    }
-
-    textarea.form-input {
-      resize: vertical;
-      font-family: inherit;
-    }
-
-    .checkbox-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 0.5rem 1rem;
-    }
-
-    .checkbox-item {
-      display: flex;
-      align-items: center;
-      gap: 0.45rem;
-      font-size: 0.9rem;
-    }
-
-    @media (max-width: 640px) {
-      .checkbox-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-  `]
+  styles: []
 })
 export class ProjectFormComponent implements OnChanges {
   private readonly fb = inject(FormBuilder);
@@ -334,14 +340,6 @@ export class ProjectFormComponent implements OnChanges {
     { value: 'COMMERCIAL', label: 'Comercial (local/oficina)' },
     { value: 'INDUSTRIAL', label: 'Industrial' },
     { value: 'MIXED', label: 'Mixto' }
-  ];
-
-  readonly budgetRanges: ReadonlyArray<{ value: BudgetRange; label: string }> = [
-    { value: 'UNDER_50M', label: 'Menos de $50 millones' },
-    { value: 'FROM_50M_TO_100M', label: '$50 a $100 millones' },
-    { value: 'FROM_100M_TO_250M', label: '$100 a $250 millones' },
-    { value: 'FROM_250M_TO_500M', label: '$250 a $500 millones' },
-    { value: 'OVER_500M', label: 'Más de $500 millones' }
   ];
 
   readonly lotOwnerships: ReadonlyArray<{ value: LotOwnership; label: string }> = [
@@ -365,7 +363,7 @@ export class ProjectFormComponent implements OnChanges {
     ]),
     requiredSpaces: this.fb.nonNullable.control('', [Validators.maxLength(1000)]),
     styleReferences: this.fb.nonNullable.control('', [Validators.maxLength(2000)]),
-    budgetRange: this.fb.nonNullable.control(''),
+    estimatedBudgetThousands: this.fb.control<number | null>(null, [Validators.min(0)]),
     estimatedStartDate: this.fb.nonNullable.control(''),
     estimatedDeliveryDate: this.fb.nonNullable.control(''),
     lotOwnership: this.fb.nonNullable.control(''),
@@ -393,7 +391,7 @@ export class ProjectFormComponent implements OnChanges {
       occupantCount: this.project?.occupantCount ?? null,
       requiredSpaces: this.project?.requiredSpaces ?? '',
       styleReferences: this.project?.styleReferences ?? '',
-      budgetRange: this.project?.budgetRange ?? '',
+      estimatedBudgetThousands: this.project?.estimatedBudgetThousands ?? null,
       estimatedStartDate: this.project?.estimatedStartDate ?? '',
       estimatedDeliveryDate: this.project?.estimatedDeliveryDate ?? '',
       lotOwnership: this.project?.lotOwnership ?? '',
@@ -449,7 +447,7 @@ export class ProjectFormComponent implements OnChanges {
       occupantCount: value.occupantCount,
       requiredSpaces: textOrNull(value.requiredSpaces),
       styleReferences: textOrNull(value.styleReferences),
-      budgetRange: value.budgetRange ? value.budgetRange as BudgetRange : null,
+      estimatedBudgetThousands: value.estimatedBudgetThousands,
       estimatedStartDate: value.estimatedStartDate || null,
       estimatedDeliveryDate: value.estimatedDeliveryDate || null,
       lotOwnership: value.lotOwnership ? value.lotOwnership as LotOwnership : null,

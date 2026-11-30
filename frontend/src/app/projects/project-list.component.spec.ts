@@ -1,5 +1,6 @@
 import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { of } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 import { RealtimeService } from '../core/realtime.service';
@@ -13,6 +14,7 @@ describe('ProjectListComponent', () => {
   let projectService: jasmine.SpyObj<ProjectService>;
   let realtime: jasmine.SpyObj<RealtimeService>;
   let userService: jasmine.SpyObj<UserService>;
+  let router: jasmine.SpyObj<Router>;
 
   const activeFirst: Project = {
     id: 'active-first',
@@ -28,7 +30,7 @@ describe('ProjectListComponent', () => {
     occupantCount: null,
     requiredSpaces: null,
     styleReferences: null,
-    budgetRange: null,
+    estimatedBudgetThousands: null,
     estimatedStartDate: null,
     estimatedDeliveryDate: null,
     lotOwnership: null,
@@ -72,6 +74,7 @@ describe('ProjectListComponent', () => {
     );
     realtime = jasmine.createSpyObj<RealtimeService>('RealtimeService', ['changes']);
     realtime.changes.and.returnValue(() => {});
+    router = jasmine.createSpyObj<Router>('Router', ['navigate']);
     userService = jasmine.createSpyObj<UserService>('UserService', ['list']);
     projectService.list.and.returnValue(of([activeFirst, activeFinal, completed]));
     projectService.listStages.and.callFake(projectId =>
@@ -105,7 +108,8 @@ describe('ProjectListComponent', () => {
         { provide: ProjectService, useValue: projectService },
         { provide: RealtimeService, useValue: realtime },
         { provide: UserService, useValue: userService },
-        { provide: AuthService, useValue: auth }
+        { provide: AuthService, useValue: auth },
+        { provide: Router, useValue: router }
       ]
     }).compileComponents();
 
@@ -142,37 +146,26 @@ describe('ProjectListComponent', () => {
     expect(projectService.listAssignments).toHaveBeenCalledWith(activeFirst.id);
   });
 
-  it('keeps Edit visible and lists the other actions vertically in an accessible menu', () => {
-    fixture.detectChanges();
-    const component = fixture.componentInstance;
-    const openAssignments = spyOn(component, 'openAssignments').and.callThrough();
-    const row = fixture.nativeElement.querySelector('tbody tr') as HTMLTableRowElement;
-    const trigger = row.querySelector('.more-actions-trigger') as HTMLButtonElement;
-    const menu = row.querySelector('.action-menu') as HTMLElement;
-
-    expect(menu.matches(':popover-open')).toBeFalse();
-    const editActions = row.querySelectorAll('.quick-action');
-    expect(editActions.length).toBe(1);
-    expect((editActions[0] as HTMLButtonElement).textContent?.trim()).toBe('Editar');
-
-    trigger.click();
+  it('navega a la vista del proyecto al presionar su celda', () => {
     fixture.detectChanges();
 
-    expect(menu.matches(':popover-open')).toBeTrue();
-    expect(getComputedStyle(menu).display).toBe('flex');
-    expect(getComputedStyle(menu).flexDirection).toBe('column');
-    expect(trigger.getAttribute('aria-haspopup')).toBe('menu');
-    const menuItems = Array.from(menu.querySelectorAll('[role="menuitem"]')) as HTMLButtonElement[];
-    expect(menuItems.map(item => item.textContent?.trim())).toEqual(['Etapas', 'Asignar', 'Eliminar']);
-    const deleteAction = menu.querySelector('[role="menuitem"].action-menu-danger') as HTMLButtonElement;
-    expect(deleteAction.textContent?.trim()).toBe('Eliminar');
+    const cell = fixture.nativeElement.querySelector('tbody tr .project-cell-button') as HTMLButtonElement;
+    cell.click();
 
-    menuItems[1].click();
+    expect(fixture.componentInstance.selectedProjectId()).toBe(activeFirst.id);
+    expect(router.navigate).toHaveBeenCalledWith(['/app/proyecto', 'proyectouno']);
+  });
+
+  it('no muestra la columna de acciones en el listado', () => {
     fixture.detectChanges();
 
-    expect(openAssignments).toHaveBeenCalledWith(activeFirst);
-    expect(component.assigning()).toEqual(activeFirst);
-    expect(menu.matches(':popover-open')).toBeFalse();
+    const headers = Array.from(
+      fixture.nativeElement.querySelectorAll('thead th') as NodeListOf<HTMLTableCellElement>,
+      header => header.textContent?.trim() ?? ''
+    );
+    expect(headers).not.toContain('Acciones');
+    expect(fixture.nativeElement.querySelector('.actions-column')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.action-menu')).toBeNull();
   });
 
   it('renders the current stage as a styled dropdown and stores a selection', () => {
@@ -202,7 +195,7 @@ describe('ProjectListComponent', () => {
     fixture.detectChanges();
     expect(stageMenu.matches(':popover-open')).toBeTrue();
 
-    fixture.nativeElement.querySelector('.page-title').click();
+    fixture.nativeElement.querySelector('.brand').click();
     fixture.detectChanges();
     expect(stageMenu.matches(':popover-open')).toBeFalse();
 

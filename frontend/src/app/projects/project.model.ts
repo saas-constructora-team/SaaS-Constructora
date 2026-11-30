@@ -1,12 +1,5 @@
 export type ProjectType = 'RESIDENTIAL' | 'COMMERCIAL' | 'INDUSTRIAL' | 'MIXED';
 
-export type BudgetRange =
-  | 'UNDER_50M'
-  | 'FROM_50M_TO_100M'
-  | 'FROM_100M_TO_250M'
-  | 'FROM_250M_TO_500M'
-  | 'OVER_500M';
-
 export type LotOwnership = 'OWNED' | 'IN_PURCHASE' | 'RENTED';
 
 export interface Project {
@@ -23,7 +16,8 @@ export interface Project {
   occupantCount: number | null;
   requiredSpaces: string | null;
   styleReferences: string | null;
-  budgetRange: BudgetRange | null;
+  /** Presupuesto estimado expresado en miles de pesos. */
+  estimatedBudgetThousands: number | null;
   estimatedStartDate: string | null;
   estimatedDeliveryDate: string | null;
   lotOwnership: LotOwnership | null;
@@ -49,7 +43,8 @@ export interface CreateProjectRequest {
   occupantCount: number | null;
   requiredSpaces: string | null;
   styleReferences: string | null;
-  budgetRange: BudgetRange | null;
+  /** Presupuesto estimado expresado en miles de pesos. */
+  estimatedBudgetThousands: number | null;
   estimatedStartDate: string | null;
   estimatedDeliveryDate: string | null;
   lotOwnership: LotOwnership | null;
@@ -100,6 +95,31 @@ export interface StageColorUpdate {
 /** Cambia el color de varias etapas en una sola transacción. */
 export interface UpdateStageColorsRequest {
   stages: StageColorUpdate[];
+}
+
+/** Orden completo de las etapas de un proyecto, de primera a última. */
+export interface ReorderStagesRequest {
+  stageIds: string[];
+}
+
+/** Avance compartido del proyecto, persistido en el backend. */
+export interface ProjectProgress {
+  projectId: string;
+  currentStageId: string | null;
+  version: number;
+  updatedAt: string | null;
+  updatedBy: string | null;
+}
+
+/** Aviso SSE: solo metadatos; los datos se vuelven a consultar por la API. */
+export interface ProjectChangeEvent {
+  eventId: string;
+  tenantId: string;
+  projectId: string;
+  section: 'PROJECT' | 'STAGE' | 'PROGRESS' | 'ASSIGNMENT' | 'SITE_LOG' | 'DOCUMENT';
+  entityId: string | null;
+  actorUserId: string | null;
+  occurredAt: string;
 }
 
 /** Avance compartido del proyecto, persistido en el backend. */

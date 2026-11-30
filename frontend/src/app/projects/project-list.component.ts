@@ -1,5 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, HostListener, Input, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
+import { LucideChevronDown, LucidePlus } from '@lucide/angular';
 import { catchError, forkJoin, of } from 'rxjs';
 import { watchProjectChanges } from '../core/project-changes';
 import { RealtimeService } from '../core/realtime.service';
@@ -18,20 +20,19 @@ import { AuthService } from '../auth/auth.service';
 @Component({
   selector: 'app-project-list',
   standalone: true,
-  imports: [CommonModule, ProjectFormComponent, ProjectAssignmentsComponent, ProjectStagesComponent],
+  imports: [
+    CommonModule,
+    LucideChevronDown,
+    LucidePlus,
+    ProjectFormComponent,
+    ProjectAssignmentsComponent,
+    ProjectStagesComponent
+  ],
   template: `
-    <div class="page-shell">
+    <div class="page-shell projects-page">
       <header class="topbar">
         <div>
           <p class="brand">Constructora</p>
-          <h1 class="page-title">Proyectos de la empresa</h1>
-          <p class="page-subtitle">
-            @if (isAdmin) {
-              Todos los proyectos vinculados a tu empresa.
-            } @else {
-              Proyectos asignados a ti dentro de tu empresa.
-            }
-          </p>
         </div>
 
         <div class="topbar-actions">
@@ -39,9 +40,11 @@ import { AuthService } from '../auth/auth.service';
             {{ session()?.user?.fullName ?? 'Usuario' }} · {{ role }}
           </span>
           @if (!formOpen()) {
-            <button class="btn btn-primary" type="button" (click)="openCreate()">Nuevo proyecto</button>
+            <button class="sage-button sage-button--primary" type="button" (click)="openCreate()">
+              <svg lucidePlus [size]="18" [strokeWidth]="1.8" aria-hidden="true"></svg>
+              Nuevo proyecto
+            </button>
           }
-          <button class="btn btn-ghost" type="button" (click)="logout()">Cerrar sesión</button>
         </div>
       </header>
 
@@ -130,13 +133,24 @@ import { AuthService } from '../auth/auth.service';
                   <th>Asignado a</th>
                 }
                 <th>Creado</th>
-                <th class="actions-column">Acciones</th>
               </tr>
             </thead>
             <tbody>
               @for (project of projects(); track project.id) {
-                <tr>
-                  <td class="cell-strong">{{ project.name }}</td>
+                <tr
+                  [class.project-row--selected]="selectedProjectId() === project.id"
+                  (click)="onRowClick($event, project)"
+                >
+                  <td class="cell-strong">
+                    <button
+                      class="project-cell-button"
+                      type="button"
+                      [attr.aria-label]="'Ver detalles de ' + project.name"
+                      (click)="selectProject(project)"
+                    >
+                      {{ project.name }}
+                    </button>
+                  </td>
                   <td>{{ project.clientName || '—' }}</td>
                   <td>{{ project.location || '—' }}</td>
                   <td>
@@ -162,7 +176,7 @@ import { AuthService } from '../auth/auth.service';
                           (click)="toggleStageOptions($event)"
                         >
                           {{ currentStageLabel(project.id) }}
-                          <span class="stage-chevron" aria-hidden="true"></span>
+                          <svg lucideChevronDown [size]="14" [strokeWidth]="1.8" aria-hidden="true"></svg>
                         </button>
                         <div
                           #stageOptions
@@ -209,59 +223,6 @@ import { AuthService } from '../auth/auth.service';
                     </td>
                   }
                   <td>{{ project.createdAt | date: 'dd/MM/yyyy' }}</td>
-                  <td class="actions-column">
-                    <div class="row-actions">
-                      <button class="btn btn-small quick-action" type="button" (click)="openEdit(project)">
-                        Editar
-                      </button>
-                      <div class="row-actions-menu">
-                        <button
-                          class="btn btn-small more-actions-trigger"
-                          type="button"
-                          [attr.aria-label]="'Más acciones para ' + project.name"
-                          aria-haspopup="menu"
-                          [attr.aria-expanded]="actionMenu.matches(':popover-open')"
-                          (click)="toggleActionMenu($event)"
-                        >
-                          <span aria-hidden="true">⋯</span>
-                        </button>
-                        <div
-                          #actionMenu
-                          class="action-menu"
-                          popover="manual"
-                          role="menu"
-                          [attr.aria-label]="'Más acciones para ' + project.name"
-                        >
-                          <button
-                            class="action-menu-item"
-                            type="button"
-                            role="menuitem"
-                            (click)="actionMenu.hidePopover(); openStages(project)"
-                          >
-                            Etapas
-                          </button>
-                          @if (isAdmin) {
-                            <button
-                              class="action-menu-item"
-                              type="button"
-                              role="menuitem"
-                              (click)="actionMenu.hidePopover(); openAssignments(project)"
-                            >
-                              Asignar
-                            </button>
-                          }
-                          <button
-                            class="action-menu-item action-menu-danger"
-                            type="button"
-                            role="menuitem"
-                            (click)="actionMenu.hidePopover(); confirmDelete(project)"
-                          >
-                            Eliminar
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  </td>
                 </tr>
               }
             </tbody>
@@ -270,108 +231,12 @@ import { AuthService } from '../auth/auth.service';
       }
     </div>
   `,
-  styles: [`
-    .stage-picker {
-      position: relative;
-      width: max-content;
-      max-width: 16rem;
-    }
-
-    .stage-trigger {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.45rem;
-      padding: 0.2rem 0.55rem;
-      border: 1px solid #c7cdfb;
-      border-radius: 999px;
-      background: #eef0ff;
-      color: #4c51bf;
-      font: inherit;
-      font-size: 0.75rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .stage-trigger:focus-visible,
-    .stage-option:focus-visible {
-      outline: none;
-      box-shadow: 0 0 0 3px rgba(90, 103, 216, 0.2);
-    }
-
-    .stage-chevron {
-      width: 0.4rem;
-      height: 0.4rem;
-      border-right: 1.5px solid currentColor;
-      border-bottom: 1.5px solid currentColor;
-      transform: translateY(-0.1rem) rotate(45deg);
-    }
-
-    .stage-options {
-      position: fixed;
-      inset: auto;
-      margin: 0;
-      display: grid;
-      width: max-content;
-      max-width: calc(100vw - 1rem);
-      max-height: none;
-      overflow: visible;
-      padding: 0.3rem;
-      border: 1px solid #e3e8ef;
-      border-radius: 8px;
-      background: #fff;
-      color: #1f2933;
-      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12);
-    }
-
-    .stage-options:not(:popover-open) {
-      display: none;
-    }
-
-    .stage-option {
-      padding: 0.5rem 0.6rem;
-      border: 0;
-      border-radius: 5px;
-      background: transparent;
-      color: #1f2933;
-      font: inherit;
-      font-size: 0.8rem;
-      text-align: left;
-      white-space: nowrap;
-      cursor: pointer;
-    }
-
-    .stage-option:hover,
-    .stage-option[aria-selected="true"] {
-      background: #eef0ff;
-      color: #4c51bf;
-    }
-
-    .assigned-users {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.35rem;
-      min-width: 8rem;
-    }
-
-    .assigned-user {
-      padding: 0.2rem 0.5rem;
-      border-radius: 999px;
-      background: #e8eef7;
-      color: #334e68;
-      font-size: 0.75rem;
-      white-space: nowrap;
-    }
-
-    .status-badge.status-completed {
-      background: #e8eef7;
-      color: #334e68;
-    }
-
-  `]
+  styles: []
 })
 export class ProjectListComponent implements OnInit, OnDestroy {
   private readonly projectsService = inject(ProjectService);
   private readonly realtime = inject(RealtimeService);
+  private readonly router = inject(Router);
   private stopWatchingChanges: (() => void) | null = null;
   readonly auth = inject(AuthService);
 
@@ -391,6 +256,7 @@ export class ProjectListComponent implements OnInit, OnDestroy {
   readonly editing = signal<Project | null>(null);
   readonly assigning = signal<Project | null>(null);
   readonly stagesOf = signal<Project | null>(null);
+  readonly selectedProjectId = signal<string | null>(null);
 
   activeProjectsCount(): number {
     return this.projects().filter(project => this.projectStatus(project) === 'ACTIVE').length;
@@ -428,6 +294,30 @@ export class ProjectListComponent implements OnInit, OnDestroy {
     return this.role === 'ADMIN';
   }
 
+  /** Al presionar la celda se sustituye el listado por la vista del proyecto. */
+  selectProject(project: Project): void {
+    this.selectedProjectId.set(project.id);
+    void this.router.navigate(['/app/proyecto', this.projectReference(project)]);
+  }
+
+  /** Permite URLs como /app/proyecto/proyectoUnivalle. */
+  private projectReference(project: Project): string {
+    return project.name
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, '') || project.id;
+  }
+
+  /** La fila es seleccionable, salvo en sus controles interactivos. */
+  onRowClick(event: MouseEvent, project: Project): void {
+    const target = event.target;
+    if (target instanceof Element && target.closest('button, a, input, select, .stage-options, .action-menu')) {
+      return;
+    }
+    this.selectProject(project);
+  }
+
   ngOnInit(): void {
     this.load();
     this.stopWatchingChanges = watchProjectChanges(this.realtime, {
@@ -449,12 +339,14 @@ export class ProjectListComponent implements OnInit, OnDestroy {
 
   openCreate(): void {
     this.notice.set(null);
+    this.selectedProjectId.set(null);
     this.editing.set(null);
     this.formOpen.set(true);
   }
 
   openEdit(project: Project): void {
     this.notice.set(null);
+    this.selectedProjectId.set(project.id);
     this.editing.set(project);
     this.formOpen.set(true);
   }
@@ -472,15 +364,17 @@ export class ProjectListComponent implements OnInit, OnDestroy {
   }
 
   openAssignments(project: Project): void {
+    this.selectedProjectId.set(project.id);
     this.assigning.set(project);
   }
 
   openStages(project: Project): void {
     this.notice.set(null);
+    this.selectedProjectId.set(project.id);
     this.stagesOf.set(project);
   }
 
-  /** Al cerrar el panel, refresca las etapas para reflejar altas o cambios. */
+  /** Al cerrar las etapas, refresca el listado para reflejar altas o cambios. */
   onStagesClosed(): void {
     this.stagesOf.set(null);
     this.loadStages(this.projects());
@@ -629,6 +523,9 @@ export class ProjectListComponent implements OnInit, OnDestroy {
         if (this.stagesOf()?.id === project.id) {
           this.stagesOf.set(null);
         }
+        if (this.selectedProjectId() === project.id) {
+          this.selectedProjectId.set(null);
+        }
         this.notice.set('Proyecto eliminado correctamente.');
         this.load();
       },
@@ -644,10 +541,6 @@ export class ProjectListComponent implements OnInit, OnDestroy {
       return 'Completado';
     }
     return status;
-  }
-
-  logout(): void {
-    this.auth.logout();
   }
 
   private load(): void {

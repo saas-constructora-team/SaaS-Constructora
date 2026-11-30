@@ -42,10 +42,6 @@ import { AccountService } from './account.service';
       <header class="account-header">
         <div class="account-header-copy">
           <p class="account-kicker">Configuración</p>
-          <h1 class="account-title">Mi cuenta</h1>
-          <p class="account-subtitle">
-            Administra tu información personal y, si eres dueño del tenant, los datos visibles de la empresa.
-          </p>
         </div>
         @if (profile(); as p) {
           <div class="account-header-badge" aria-label="Rol actual">
@@ -349,14 +345,6 @@ import { AccountService } from './account.service';
       color: var(--sage-text-primary);
       font: 500 32px/1.15 var(--sage-font-display);
       letter-spacing: 0;
-    }
-
-    .account-subtitle {
-      max-width: 720px;
-      margin: 8px 0 0;
-      color: var(--sage-text-secondary);
-      font: 400 16px/1.5 var(--sage-font-display);
-      letter-spacing: 0.03em;
     }
 
     .account-header-badge,

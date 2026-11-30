@@ -1,80 +1,190 @@
-<div class="page-shell">
+<div class="page-shell board-page">
   <header class="topbar">
-    <div>
-      <p class="brand">Constructora</p>
-      <h1 class="page-title">Usuarios y Roles</h1>
+    <div class="topbar-copy">
+      <p class="brand">Constructora · Dirección de personal</p>
+      <h1 class="page-title">Usuarios y permisos</h1>
       <p class="page-subtitle">
-        Lista de usuarios de la empresa con sus roles y permisos asignados.
+        Busca trabajadores, filtra por proyecto y administra sus credenciales desde la celda de permisos.
       </p>
     </div>
 
     <div class="topbar-actions">
       <span class="user-chip">
-        {{ session()?.user?.fullName ?? 'Usuario' }} · {{ role }}
+        {{ session?.user?.fullName ?? 'Usuario' }} · {{ role }}
       </span>
-      <button class="btn btn-ghost" type="button" (click)="logout()">Cerrar sesión</button>
+      @if (canViewUsers() && permissions.capabilities().managePersonnel === 'granted') {
+        <button class="sage-button sage-button--primary" type="button" [disabled]="saving()"
+          (click)="showInvitation.set(!showInvitation())" [attr.aria-expanded]="showInvitation()">
+          <svg lucideUserPlus [size]="18" [strokeWidth]="1.8" aria-hidden="true"></svg>
+          Invitar trabajador
+        </button>
+      }
     </div>
   </header>
 
+  @if (showInvitation() && canViewUsers() && permissions.capabilities().managePersonnel === 'granted') {
+    <app-invite-worker-form (closed)="showInvitation.set(false)" />
+  }
   @if (notice()) {
     <div class="alert alert-success" role="status">{{ notice() }}</div>
   }
-
   @if (error()) {
     <div class="alert alert-error" role="alert">{{ error() }}</div>
   }
 
-  @if (loading()) {
-    <p class="muted">Cargando usuarios…</p>
-  } @else if (users().length === 0) {
-    <section class="empty-state">
-      <h2 class="panel-title">No hay usuarios en la empresa</h2>
-      <p class="muted">
-        Aún no hay usuarios registrados en esta empresa.
-      </p>
+  @if (!canViewUsers()) {
+    <section class="info-card empty-state" role="status">
+      <h2 class="card-title">Acceso restringido</h2>
+      <p class="muted">No tienes autorización para administrar usuarios.</p>
+    </section>
+  } @else if (loading()) {
+    <section class="info-card state-panel" role="status" aria-busy="true">
+      <span class="state-spinner" aria-hidden="true"></span>
+      <p class="muted">Cargando usuarios y proyectos…</p>
     </section>
   } @else {
-    <div class="table-card">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Usuario</th>
-            <th>Correo Electrónico</th>
-            <th>Rol</th>
-            <th>Activo</th>
-            <th>Permisos</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (user of users(); track user.id) {
+    <section class="board-toolbar directory-toolbar" aria-label="Filtros de usuarios">
+      <label class="board-field board-search">
+        <span class="field-label">Buscar trabajador</span>
+        <span class="search-field">
+          <svg lucideSearch [size]="18" [strokeWidth]="1.8" aria-hidden="true"></svg>
+          <input class="sage-input" type="search" autocomplete="off"
+            [ngModel]="searchQuery()" (ngModelChange)="searchQuery.set($event)"
+            placeholder="Nombre, correo, usuario, ID, rol, permiso o proyecto"
+            aria-label="Buscar trabajador por nombre, correo, usuario, ID, rol, permiso o proyecto" />
+        </span>
+      </label>
+
+      <label class="board-field project-filter">
+        <span class="field-label">Filtrar por proyecto</span>
+        <span class="select-wrap">
+          <select class="sage-select" [ngModel]="projectFilter()" (ngModelChange)="projectFilter.set($event)"
+            aria-label="Filtrar trabajadores por proyecto">
+            <option value="all">Todos los proyectos</option>
+            <option value="none">Sin proyecto asignado</option>
+            @for (project of projects(); track project.id) {
+              <option [value]="project.id">{{ project.name }}</option>
+            }
+          </select>
+          <svg class="select-chevron" lucideChevronDown [size]="16" [strokeWidth]="1.8" aria-hidden="true"></svg>
+        </span>
+      </label>
+
+      <div class="toolbar-summary">
+        <span class="result-count">{{ filteredUsers().length }} de {{ users().length }} trabajadores</span>
+        @if (hasActiveFilters()) {
+          <button class="sage-button sage-button--ghost" type="button" (click)="clearFilters()">
+            <svg lucideX [size]="16" [strokeWidth]="1.8" aria-hidden="true"></svg>
+            Limpiar filtros
+          </button>
+        }
+      </div>
+    </section>
+
+    @if (users().length === 0) {
+      <section class="info-card empty-state">
+        <h2 class="card-title">No hay usuarios en la empresa</h2>
+        <p class="muted">Aún no hay usuarios registrados en esta empresa.</p>
+      </section>
+    } @else if (filteredUsers().length === 0) {
+      <section class="info-card empty-state">
+        <h2 class="card-title">Sin coincidencias</h2>
+        <p class="muted">No hay trabajadores que coincidan con la búsqueda o el proyecto seleccionado.</p>
+        <button class="sage-button sage-button--ghost" type="button" (click)="clearFilters()">Limpiar filtros</button>
+      </section>
+    } @else {
+      @if (saving()) {
+        <p class="muted save-indicator" role="status">Actualizando permisos…</p>
+      }
+      <section class="info-card table-card" tabindex="0" role="region"
+        aria-label="Usuarios de la constructora" [attr.aria-busy]="saving()">
+        <table class="data-table">
+          <thead>
             <tr>
-              <td class="cell-strong">{{ user.fullName }}</td>
-              <td>{{ user.email }}</td>
-              <td>
-                <span class="role-badge" [class]="getRoleClass(user.role)">
-                  {{ user.role }}
-                </span>
-              </td>
-              <td>
-                @if (user.active) {
-                  <span class="status-active">Activo</span>
-                } @else {
-                  <span class="status-inactive">Inactivo</span>
-                }
-              </td>
-              <td>
-                <div class="permissions-list">
-                  @if (user.role === 'ADMIN') {
-                    <span class="permission-tag">Administración Total</span>
-                  } @else if (user.role === 'MEMBER') {
-                    <span class="permission-tag">Listar/Proyecto Editar Asignado</span>
-                  }
-                </div>
-              </td>
+              <th scope="col">Usuario</th>
+              <th scope="col">Correo electrónico</th>
+              <th scope="col">Rol</th>
+              <th scope="col">Estado</th>
+              <th scope="col">Proyectos</th>
+              <th scope="col">Permisos y credenciales</th>
             </tr>
-          }
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody>
+            @for (user of filteredUsers(); track user.id) {
+              <tr>
+                <td class="cell-strong">
+                  <span class="user-cell">
+                    <span class="user-avatar" aria-hidden="true">{{ initials(user.fullName) }}</span>
+                    <span>
+                      {{ user.fullName }}
+                      @if (user.username) {
+                        <span class="user-handle">@{{ user.username }}</span>
+                      }
+                      <span class="user-id">ID {{ user.id }}</span>
+                    </span>
+                  </span>
+                </td>
+                <td class="user-email">{{ user.email }}</td>
+                <td>
+                  <span class="role-badge" [class.admin]="getRoleClass(user.role) === 'admin'"
+                    [class.member]="getRoleClass(user.role) === 'member'">
+                    {{ user.role }}
+                  </span>
+                </td>
+                <td>
+                  @if (user.active) {
+                    <span class="status-active">Activo</span>
+                  } @else {
+                    <span class="status-inactive">Inactivo</span>
+                  }
+                </td>
+                <td class="projects-cell">
+                  @if (projectsForUser(user.id).length > 0) {
+                    <div class="project-list">
+                      @for (project of projectsForUser(user.id); track project.id) {
+                        <button class="project-chip" type="button" [disabled]="!canViewUsers()"
+                          [attr.aria-label]="'Filtrar por el proyecto ' + project.name"
+                          (click)="filterByProject(project.id)">
+                          <svg lucideFolder [size]="13" [strokeWidth]="1.8" aria-hidden="true"></svg>
+                          {{ project.name }}
+                        </button>
+                      }
+                    </div>
+                  } @else {
+                    <span class="muted">Sin proyecto asignado</span>
+                  }
+                </td>
+                <td class="permission-cell">
+                  <div class="user-permission-actions" [attr.aria-label]="'Permisos de ' + user.fullName">
+                    @if (canManagePermissions() && user.active) {
+                      <button class="permission-trigger" type="button" [cdkMenuTriggerFor]="permissionMenu"
+                        [disabled]="saving()" [attr.aria-label]="'Administrar permisos de ' + user.fullName">
+                        <span class="permission-trigger__label">{{ permissionSummary(user) }}</span>
+                        <svg lucideShieldCheck [size]="16" [strokeWidth]="1.8" aria-hidden="true"></svg>
+                        <svg lucideChevronDown [size]="14" [strokeWidth]="1.8" aria-hidden="true"></svg>
+                      </button>
+                      <ng-template #permissionMenu>
+                        <div cdkMenu class="permission-menu" [attr.aria-label]="'Opciones de permisos de ' + user.fullName">
+                          @for (option of permissionOptions(user); track option.action) {
+                            <button cdkMenuItem type="button" class="permission-menu__item"
+                              [disabled]="!option.enabled" (click)="changePermission(user, option.action)">
+                              <svg lucideCheck [size]="15" [strokeWidth]="2" aria-hidden="true"
+                                [class.permission-menu__check--active]="option.granted"></svg>
+                              <span>{{ option.label }}</span>
+                            </button>
+                          }
+                        </div>
+                      </ng-template>
+                    } @else {
+                      <span class="permission-tag">Solo lectura</span>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </section>
+    }
   }
 </div>

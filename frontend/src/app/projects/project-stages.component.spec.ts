@@ -1,7 +1,9 @@
+import { CdkDragDrop } from '@angular/cdk/drag-drop';
+import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { RealtimeService } from '../core/realtime.service';
-import { ProjectChangeEvent } from './project.model';
+import { Project, ProjectChangeEvent, ProjectStage } from './project.model';
 import { ProjectService } from './project.service';
 import { ProjectStagesComponent } from './project-stages.component';
 
@@ -21,7 +23,10 @@ describe('ProjectStagesComponent', () => {
   });
 
   beforeEach(async () => {
-    projectService = jasmine.createSpyObj<ProjectService>('ProjectService', ['listStages']);
+    projectService = jasmine.createSpyObj<ProjectService>('ProjectService', [
+      'list', 'listStages', 'reorderStages', 'updateStageColors'
+    ]);
+    projectService.list.and.returnValue(of([{ id: 'project-1' } as Project]));
     projectService.listStages.and.returnValue(of([]));
     realtime = jasmine.createSpyObj<RealtimeService>('RealtimeService', ['changes']);
     realtime.changes.and.returnValue(() => {});
@@ -37,6 +42,90 @@ describe('ProjectStagesComponent', () => {
     fixture = TestBed.createComponent(ProjectStagesComponent);
     fixture.componentRef.setInput('projectId', 'project-1');
     fixture.detectChanges();
+  });
+
+  it('guarda el color de la etapa con la transacción atómica del tablero', () => {
+    projectService.updateStageColors.and.returnValue(of(undefined));
+    projectService.listStages.and.returnValue(of([{
+      id: 'stage-1',
+      projectId: 'project-1',
+      name: 'Diseño',
+      order: 1,
+      color: 'SAGE',
+      createdAt: ''
+    }]));
+    const stage: ProjectStage = {
+      id: 'stage-1',
+      projectId: 'project-1',
+      name: 'Diseño',
+      order: 1,
+      color: 'SAGE',
+      createdAt: ''
+    };
+    fixture.componentInstance.stages.set([stage]);
+
+    fixture.componentInstance.setStageColor(stage, 'TOSCA');
+
+    expect(projectService.updateStageColors).toHaveBeenCalledWith({
+      stages: [{ projectId: 'project-1', stageId: 'stage-1', color: 'TOSCA' }]
+    });
+  });
+
+  it('mueve una etapa arrastrando y persiste el orden completo', () => {
+    const first: ProjectStage = {
+      id: 'stage-1', projectId: 'project-1', name: 'Diseño',
+      order: 1, color: 'SAGE', createdAt: ''
+    };
+    const second: ProjectStage = {
+      id: 'stage-2', projectId: 'project-1', name: 'Construcción',
+      order: 2, color: 'TOSCA', createdAt: ''
+    };
+    projectService.reorderStages.and.returnValue(of(undefined));
+    projectService.listStages.and.returnValue(of([second, first]));
+    fixture.componentInstance.stages.set([first, second]);
+
+    fixture.componentInstance.onStageDrop({
+      previousIndex: 1,
+      currentIndex: 0
+    } as CdkDragDrop<ProjectStage[]>);
+    fixture.detectChanges();
+
+    expect(projectService.reorderStages).toHaveBeenCalledWith(
+      'project-1', ['stage-2', 'stage-1']
+    );
+    const orders = Array.from(
+      fixture.nativeElement.querySelectorAll('.stage-order') as NodeListOf<HTMLElement>,
+      element => element.textContent?.trim()
+    );
+    expect(orders).toEqual(['1', '2']);
+  });
+
+  it('deshace el reordenamiento si el backend rechaza el cambio', () => {
+    const first: ProjectStage = {
+      id: 'stage-1', projectId: 'project-1', name: 'Diseño',
+      order: 1, color: 'SAGE', createdAt: ''
+    };
+    const second: ProjectStage = {
+      id: 'stage-2', projectId: 'project-1', name: 'Construcción',
+      order: 2, color: 'TOSCA', createdAt: ''
+    };
+    projectService.reorderStages.and.returnValue(throwError(() =>
+      new HttpErrorResponse({
+        status: 409,
+        error: { message: 'Otra persona realizó un cambio antes' }
+      })
+    ));
+    fixture.componentInstance.stages.set([first, second]);
+
+    fixture.componentInstance.onStageDrop({
+      previousIndex: 1,
+      currentIndex: 0
+    } as CdkDragDrop<ProjectStage[]>);
+
+    expect(fixture.componentInstance.stages().map(stage => stage.id)).toEqual([
+      'stage-1', 'stage-2'
+    ]);
+    expect(fixture.componentInstance.error()).toBe('Otra persona realizó un cambio antes');
   });
 
   it('recarga las etapas ante STAGE/PROJECT del proyecto y agrupa los avisos', fakeAsync(() => {
