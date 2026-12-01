@@ -30,7 +30,14 @@ describe('Invitation API and central session storage', () => {
     expect(call.request.headers.get('Authorization')).toBe('Bearer old-token');
     expect(call.request.body.projectId).toBeUndefined();
     call.flush({ workerId: 'worker', membershipId: 'membership', userId: 'worker', email: request.email,
-      status: 'INVITED', invitationExpiresAt: '2027-01-01T12:00:00' });
+      status: 'INVITED', invitationExpiresAt: '2027-01-01T12:00:00', emailSent: true, emailError: null });
+  });
+  it('resends the existing membership using Bearer and a null body', () => {
+    api.resend('membership').subscribe(result => expect(result.emailSent).toBeFalse());
+    const call = http.expectOne('/api/personnel/invitations/membership/resend');
+    expect(call.request.method).toBe('POST'); expect(call.request.body).toBeNull();
+    expect(call.request.headers.get('Authorization')).toBe('Bearer old-token');
+    call.flush({ membershipId: 'membership', emailSent: false, emailError: 'PRIVATE' });
   });
   it('previews publicly even with a previous bearer session', () => {
     api.preview('token').subscribe();

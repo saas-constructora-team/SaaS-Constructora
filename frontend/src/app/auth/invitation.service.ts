@@ -9,6 +9,9 @@ export class InvitationService {
   invite(request: InviteWorkerRequest) {
     return this.http.post<InviteWorkerResponse>('/api/personnel/invite', request);
   }
+  resend(membershipId: string) {
+    return this.http.post<InviteWorkerResponse>(`/api/personnel/invitations/${encodeURIComponent(membershipId)}/resend`, null);
+  }
   preview(token: string) {
     return this.http.get<InvitationPreview>(`/api/auth/invitations/${encodeURIComponent(token)}`,
       { context: new HttpContext().set(SKIP_AUTH, true) });

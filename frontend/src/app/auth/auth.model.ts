@@ -61,9 +61,9 @@ export interface MessageResponse {
 export interface RegisterTenantRequest {
   companyName: string;
   tradeName?: string | null;
-  taxId?: string | null;
+  taxId: string;
   contactPhone?: string | null;
-  address?: string | null;
+  address: string;
   companyEmail?: string | null;
   adminFullName: string;
   adminEmail: string;
