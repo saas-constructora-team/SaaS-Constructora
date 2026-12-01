@@ -1,0 +1,39 @@
+<main class="inventory-page">
+  <header class="page-header">
+    <div><p class="eyebrow">Inventarios por proyecto</p><h1>Selecciona un proyecto</h1>
+      <p class="muted">Consulta el inventario de los proyectos a los que tienes acceso.</p>
+    </div>
+    <span class="badge">Registro de operaciones no disponible</span>
+  </header>
+
+  <section class="panel" aria-labelledby="inventory-projects-title" [attr.aria-busy]="loading()">
+    <header class="section-header"><div><h2 id="inventory-projects-title">Proyectos disponibles</h2>
+      <p class="muted">Selecciona «Ver inventario» para revisar los materiales y movimientos de un proyecto.</p>
+    </div></header>
+    <label class="field project-search" for="inventory-project-search"><span>Buscar proyecto por nombre</span>
+      <input id="inventory-project-search" type="search" [formControl]="search" placeholder="Nombre del proyecto">
+    </label>
+
+    @if (loading()) {
+      <p class="empty" role="status">Cargando proyectos disponibles…</p>
+    } @else if (error()) {
+      <div class="notice" role="alert"><h3>No pudimos consultar los proyectos</h3><p>{{ error() }}</p>
+        <button class="button secondary" type="button" (click)="retry()">Reintentar</button>
+      </div>
+    } @else if (!projects().length) {
+      <p class="empty" role="status">No tienes proyectos disponibles para consultar su inventario.</p>
+    } @else {
+      <p class="muted" role="status">{{ filteredProjects().length }} de {{ projects().length }} proyectos disponibles</p>
+      <ul class="inventory-project-grid" aria-label="Proyectos con acceso a inventario">
+        @for (project of filteredProjects(); track project.id) {
+          <li class="panel inventory-project-card">
+            <h3>{{ project.name }}</h3>
+            <dl><dt>Cliente</dt><dd>{{ project.clientName || 'Sin cliente registrado' }}</dd>
+              <dt>Ubicación</dt><dd>{{ project.location || 'Sin ubicación registrada' }}</dd></dl>
+            <a class="button" [routerLink]="['/app/proyecto', project.id, 'inventario']" [attr.aria-label]="'Ver inventario de ' + project.name">Ver inventario</a>
+          </li>
+        } @empty { <li class="empty">No hay proyectos que coincidan con la búsqueda.</li> }
+      </ul>
+    }
+  </section>
+</main>

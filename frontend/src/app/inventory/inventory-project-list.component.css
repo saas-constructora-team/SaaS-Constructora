@@ -1,0 +1,8 @@
+.project-search { margin: 20px 0; max-width: 560px; }
+.inventory-project-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px; padding: 0; list-style: none; }
+.inventory-project-card { display: flex; flex-direction: column; gap: 16px; }
+.inventory-project-card h3 { margin: 0; font-size: 20px; font-weight: 500; overflow-wrap: anywhere; }
+.inventory-project-card dl { margin: 0; }
+.inventory-project-card dt { font-size: 12px; color: var(--sage-text-secondary); }
+.inventory-project-card dd { margin: 4px 0 16px; overflow-wrap: anywhere; }
+.inventory-project-card a { align-self: flex-start; margin-top: auto; text-decoration: none; }
