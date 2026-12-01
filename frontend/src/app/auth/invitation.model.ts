@@ -20,6 +20,8 @@ export interface InviteWorkerResponse {
   email: string;
   status: string;
   invitationExpiresAt: string;
+  emailSent: boolean;
+  emailError: string | null;
 }
 export interface InvitationPreview {
   companyName: string;
