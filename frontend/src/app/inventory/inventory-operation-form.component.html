@@ -1,0 +1,91 @@
+<dialog #dialog class="inventory-dialog" aria-labelledby="inventory-form-title" aria-describedby="inventory-form-help" (cancel)="close($event)" (keydown)="handleKeydown($event)">
+<section class="panel draft-panel" aria-labelledby="inventory-form-title">
+  <header class="section-header">
+    <div>
+      <p class="eyebrow">Preparación · Sin guardar</p>
+      <h2 id="inventory-form-title" tabindex="-1">{{ mode === 'material' ? 'Registrar material comprado' : mode === 'purchase' ? 'Compra adicional' : 'Consumo de material' }}</h2>
+    </div>
+    <button class="button secondary" type="button" (click)="close()">Cerrar formulario</button>
+  </header>
+  <p class="muted" id="inventory-form-help">Puedes revisar los datos. El registro de operaciones todavía no está disponible y este formulario no guarda cambios.</p>
+  @if (notice()) { <p class="notice" role="status">{{ notice() }}</p> }
+  <form [formGroup]="form" (ngSubmit)="review()" novalidate aria-describedby="inventory-form-help">
+    <div class="form-grid">
+      @if (mode === 'material') {
+        @for (field of ['name', 'description', 'category', 'unit']; track field) {
+          <label class="field" [for]="'inventory-' + field">
+            <span>{{ field === 'name' ? 'Nombre' : field === 'description' ? 'Descripción' : field === 'category' ? 'Categoría' : 'Unidad de medida' }} *</span>
+            <input [id]="'inventory-' + field" [formControlName]="field" type="text" required
+              [attr.aria-invalid]="form.get(field)?.invalid && form.get(field)?.touched"
+              [attr.aria-describedby]="'inventory-error-' + field">
+            @if (form.get(field)?.invalid && form.get(field)?.touched) {
+              <span class="field-error" [id]="'inventory-error-' + field">Este campo es obligatorio.</span>
+            }
+          </label>
+        }
+      } @else {
+        <label class="field wide" for="inventory-material">
+          <span>Material existente *</span>
+          <select id="inventory-material" formControlName="materialId" required [attr.disabled]="materials.length ? null : ''"
+            [attr.aria-invalid]="invalid('materialId')" aria-describedby="inventory-material-error">
+            <option value="">Selecciona un material</option>
+            @for (material of materials; track material.id) { <option [value]="material.id">{{ material.name }} · {{ material.unit }}</option> }
+          </select>
+          @if (!materials.length) { <span class="muted">No hay materiales disponibles para seleccionar.</span> }
+          @if (invalid('materialId')) { <span id="inventory-material-error" class="field-error">Selecciona un material existente.</span> }
+        </label>
+        @if (selectedMaterial(); as material) {
+          <p class="stock wide">Existencias disponibles: <strong>{{ material.quantityAvailable | number:'1.0-4' }} {{ material.unit }}</strong></p>
+        }
+      }
+      <label class="field" for="inventory-quantity">
+        <span>{{ mode === 'consumption' ? 'Cantidad utilizada' : 'Cantidad comprada' }} *</span>
+        <input id="inventory-quantity" type="number" step="any" min="0" formControlName="quantity" required
+          [attr.aria-invalid]="invalid('quantity') || (form.touched && form.hasError('insufficientStock'))" aria-describedby="inventory-quantity-error">
+        @if (invalid('quantity')) { <span id="inventory-quantity-error" class="field-error">{{ message('quantity') }}</span> }
+      </label>
+      @if (mode !== 'consumption') {
+        <label class="field" for="inventory-unit-price">
+          <span>Precio unitario *</span>
+          <input id="inventory-unit-price" type="number" step="any" min="0" formControlName="unitPrice" required
+            [attr.aria-invalid]="invalid('unitPrice')" aria-describedby="inventory-price-error">
+          @if (invalid('unitPrice')) { <span id="inventory-price-error" class="field-error">{{ message('unitPrice') }}</span> }
+        </label>
+        <label class="field" for="inventory-purchase-date">
+          <span>Fecha de compra *</span>
+          <input id="inventory-purchase-date" type="date" formControlName="purchasedOn" required
+            [attr.aria-invalid]="invalid('purchasedOn')" aria-describedby="inventory-date-error">
+          @if (invalid('purchasedOn')) { <span id="inventory-date-error" class="field-error">{{ message('purchasedOn') }}</span> }
+        </label>
+        <div class="cost-preview" aria-live="polite">
+          <span>Costo total informativo</span>
+          <strong>{{ total() === null ? '—' : (total() | number:'1.2-4') }}</strong>
+          <small>Moneda pendiente de confirmar. Este cálculo no descuenta presupuesto.</small>
+        </div>
+      } @else {
+        <label class="field" for="inventory-reason">
+          <span>Motivo del consumo *</span>
+          <textarea id="inventory-reason" formControlName="reason" required [attr.aria-invalid]="invalid('reason')" aria-describedby="inventory-reason-error"></textarea>
+          @if (invalid('reason')) { <span id="inventory-reason-error" class="field-error">{{ message('reason') }}</span> }
+        </label>
+        <p class="muted wide">El consumo disminuye las existencias y no genera un nuevo gasto.</p>
+      }
+      <label class="field wide" for="inventory-notes">
+        <span>Observaciones (opcional)</span>
+        <textarea id="inventory-notes" formControlName="notes"></textarea>
+      </label>
+    </div>
+    @if (form.touched && form.hasError('insufficientStock')) {
+      <p class="field-error" role="alert">La cantidad supera las existencias disponibles. Esta comprobación es informativa; las existencias deben confirmarse al registrar.</p>
+    }
+    @if (form.touched && form.hasError('unavailableMaterial')) { <p class="field-error" role="alert">El material seleccionado ya no está disponible.</p> }
+    @if (form.touched && form.hasError('totalOverflow')) { <p class="field-error" role="alert">El costo excede el rango numérico admitido. Revisa cantidad y precio.</p> }
+    <footer class="actions">
+      <button class="button secondary" type="button" (click)="close()">Cancelar</button>
+      <button class="button secondary" type="submit">Revisar datos</button>
+      <button class="button" type="button" disabled>Guardar no disponible</button>
+    </footer>
+  </form>
+</section>
+
+</dialog>

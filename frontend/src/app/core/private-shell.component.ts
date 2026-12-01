@@ -1,7 +1,7 @@
 import { Component, HostListener, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '../auth/auth.service';
-import { LucideBookOpen, LucideColumns3, LucideLayoutGrid, LucideLogOut, LucideUsers } from '@lucide/angular';
+import { LucideBookOpen, LucideBoxes, LucideColumns3, LucideLayoutGrid, LucideLogOut, LucideUsers } from '@lucide/angular';
 import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { PermissionService } from './permission.service';
@@ -14,6 +14,7 @@ import { PermissionService } from './permission.service';
     RouterLink,
     RouterLinkActive,
     LucideBookOpen,
+    LucideBoxes,
     LucideColumns3,
     LucideLayoutGrid,
     LucideLogOut,
@@ -55,6 +56,18 @@ import { PermissionService } from './permission.service';
               >
                 <svg lucideBookOpen [size]="22" [strokeWidth]="1.6" aria-hidden="true"></svg>
                 <span class="nav-label">Bitácora</span>
+              </a>
+              <a
+                class="nav-tab"
+                title="Inventario"
+                aria-label="Inventario"
+                routerLink="/app/inventario"
+                [class.active]="inventoryActive()"
+                [attr.aria-current]="inventoryActive() ? 'page' : null"
+                (click)="onNavigate('/app/inventario')"
+              >
+                <svg lucideBoxes [size]="22" [strokeWidth]="1.6" aria-hidden="true"></svg>
+                <span class="nav-label">Inventario</span>
               </a>
               @if (permissions.capabilities().administerUsers === 'granted') {
               <a
@@ -129,6 +142,7 @@ export class PrivateShellComponent {
 
   sidebarExpanded = false;
   accountMenuOpen = false;
+  readonly inventoryActive = signal(this.isInventoryUrl(this.router.url));
   readonly sectionTitle = signal(this.titleFor(this.router.url));
   readonly sectionSubtitle = signal(this.subtitleFor(this.router.url));
 
@@ -137,6 +151,7 @@ export class PrivateShellComponent {
       filter((event): event is NavigationEnd => event instanceof NavigationEnd),
       takeUntilDestroyed()
     ).subscribe(event => {
+      this.inventoryActive.set(this.isInventoryUrl(event.urlAfterRedirects));
       this.sectionTitle.set(this.titleFor(event.urlAfterRedirects));
       this.sectionSubtitle.set(this.subtitleFor(event.urlAfterRedirects));
     });
@@ -144,6 +159,7 @@ export class PrivateShellComponent {
 
   /** El título de la sección vive aquí; las vistas no repiten el `<h1>`. */
   private titleFor(url: string): string {
+    if (this.isInventoryUrl(url)) return 'Inventario';
     if (url.startsWith('/app/tablero')) {
       return 'Tablero de tareas';
     }
@@ -161,6 +177,7 @@ export class PrivateShellComponent {
 
   /** Descripción bajo el título: el mismo encabezado en todas las secciones. */
   private subtitleFor(url: string): string {
+    if (this.isInventoryUrl(url)) return 'Consulta el inventario de los proyectos a los que tienes acceso.';
     if (url.startsWith('/app/proyecto/')) {
       return 'Información, personal asignado y etapas del proyecto.';
     }
@@ -179,6 +196,11 @@ export class PrivateShellComponent {
     return this.permissions.tenantRole() === 'ADMIN'
       ? 'Todos los proyectos vinculados a tu empresa.'
       : 'Proyectos asignados a ti dentro de tu empresa.';
+  }
+
+  private isInventoryUrl(url: string): boolean {
+    const path = url.split(/[?#]/)[0].replace(/\/$/, '');
+    return path === '/app/inventario' || /^\/app\/proyecto\/[^/]+\/inventario$/.test(path);
   }
 
   onNavigate(path: string): void {
