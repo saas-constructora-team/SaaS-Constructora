@@ -1,0 +1,96 @@
+import { Component, signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { of } from 'rxjs';
+import { AuthService } from '../auth/auth.service';
+import { LoginResponse } from '../auth/auth.model';
+import { authGuard } from '../core/auth.guard';
+import { permissionGuard } from '../core/permission.guard';
+import { PrivateShellComponent } from '../core/private-shell.component';
+import { ProjectService } from '../projects/project.service';
+import { InventoryProjectListComponent } from './inventory-project-list.component';
+import { ProjectInventoryComponent } from './project-inventory.component';
+import { InventoryService } from './inventory.service';
+
+@Component({ standalone: true, template: '' })
+class OtherSectionComponent {}
+
+const projectId = 'b13fa5fa-5d7a-4df7-84ca-a3c40248eb0c';
+describe('Inventory sidebar navigation', () => {
+  let session: ReturnType<typeof signal<LoginResponse | null>>;
+  let inventory: jasmine.SpyObj<InventoryService>;
+  let logout: jasmine.Spy;
+  const login: LoginResponse = { accessToken: 'test-token', tokenType: 'Bearer', expiresInSeconds: 3600,
+    user: { id: 'user', tenantId: 'tenant', fullName: 'Usuario', email: 'user@example.com', role: 'ADMIN' } };
+  beforeEach(() => {
+    session = signal<LoginResponse | null>(login); logout = jasmine.createSpy('logout');
+    inventory = jasmine.createSpyObj('InventoryService', ['load']); inventory.load.and.returnValue(of({ availability: 'unavailable' }));
+    TestBed.configureTestingModule({ providers: [
+      provideRouter([
+        { path: 'login', component: OtherSectionComponent },
+        { path: 'app', component: PrivateShellComponent, canActivate: [authGuard], canActivateChild: [authGuard], children: [
+          { path: 'inventario', component: InventoryProjectListComponent },
+          { path: 'proyecto/:projectRef/inventario', component: ProjectInventoryComponent },
+          { path: 'proyectos', component: OtherSectionComponent },
+          { path: 'tablero', component: OtherSectionComponent },
+          { path: 'inventario-inexistente', component: OtherSectionComponent },
+          { path: 'usuarios', component: OtherSectionComponent, canActivate: [permissionGuard] }
+        ] }
+      ]),
+      { provide: AuthService, useValue: { session, logout } },
+      { provide: ProjectService, useValue: { list: () => of([{ id: projectId, tenantId: 'tenant', name: 'Obra Uno' }]) } },
+      { provide: InventoryService, useValue: inventory }
+    ] });
+  });
+
+  for (const role of ['ADMIN', 'MEMBER', 'WORKER']) {
+    it(`shows Inventario to an authenticated ${role} without exposing administrative navigation`, async () => {
+      session.set({ ...login, user: { ...login.user, role } });
+      const harness = await RouterTestingHarness.create('/app/inventario');
+      await harness.fixture.whenStable(); harness.detectChanges();
+      const item = harness.routeNativeElement!.querySelector('[aria-label="Inventario"]') as HTMLAnchorElement;
+      expect(item.getAttribute('href')).toBe('/app/inventario'); expect(item.classList).toContain('active');
+      expect(item.getAttribute('aria-current')).toBe('page');
+      expect(!!harness.routeNativeElement!.querySelector('[aria-label="Usuarios"]')).toBe(role === 'ADMIN');
+      expect(inventory.load).not.toHaveBeenCalled();
+    });
+  }
+
+  it('keeps Inventario active in the project inventory and preserves other active menu states', async () => {
+    const harness = await RouterTestingHarness.create('/app/inventario');
+    await harness.fixture.whenStable(); harness.detectChanges();
+    const link = harness.routeNativeElement!.querySelector('.inventory-project-card a') as HTMLAnchorElement;
+    link.click(); await harness.fixture.whenStable(); harness.detectChanges();
+    expect(TestBed.inject(Router).url).toBe(`/app/proyecto/${projectId}/inventario`);
+    expect(inventory.load).toHaveBeenCalledOnceWith(projectId);
+    const item = harness.routeNativeElement!.querySelector('[aria-label="Inventario"]') as HTMLAnchorElement;
+    expect(item.classList).toContain('active'); expect(item.getAttribute('aria-current')).toBe('page');
+    expect(harness.routeNativeElement!.querySelector('.welcome-title')!.textContent).toBe('Inventario');
+    const add = Array.from(harness.routeNativeElement!.querySelectorAll('button')).find(button => button.textContent === 'Agregar material')!;
+    add.click(); harness.detectChanges();
+    const dialog = harness.routeNativeElement!.querySelector('dialog') as HTMLDialogElement;
+    expect(dialog.open).toBeTrue();
+    expect(Array.from(dialog.querySelectorAll('button')).find(button => button.textContent === 'Guardar no disponible')!.disabled).toBeTrue();
+    Array.from(dialog.querySelectorAll('button')).find(button => button.textContent === 'Cancelar')!.click();
+    harness.detectChanges(); expect(harness.routeNativeElement!.querySelector('dialog')).toBeNull();
+    await harness.navigateByUrl('/app/tablero'); harness.detectChanges();
+    expect(item.classList).not.toContain('active'); expect(item.hasAttribute('aria-current')).toBeFalse();
+    expect(harness.routeNativeElement!.querySelector('[aria-label="Tablero"]')!.classList).toContain('active');
+    await harness.navigateByUrl('/app/inventario-inexistente'); harness.detectChanges();
+    expect(item.classList).not.toContain('active');
+  });
+
+  it('protects the new general route with the existing authentication guard', async () => {
+    session.set(null); await RouterTestingHarness.create('/app/inventario');
+    expect(TestBed.inject(Router).url).toBe('/login?returnUrl=%2Fapp%2Finventario');
+  });
+
+  it('retains administrative protection for a MEMBER who can open Inventario', async () => {
+    session.set({ ...login, user: { ...login.user, role: 'MEMBER' } });
+    const harness = await RouterTestingHarness.create('/app/inventario');
+    await harness.navigateByUrl('/app/usuarios');
+    expect(TestBed.inject(Router).url).toBe('/app/proyectos?access=denied');
+    expect(logout).not.toHaveBeenCalled(); expect(session()).not.toBeNull();
+  });
+});

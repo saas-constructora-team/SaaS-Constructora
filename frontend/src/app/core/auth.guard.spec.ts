@@ -69,7 +69,10 @@ describe('Route guards and return destinations', () => {
 
   it('accepts implemented private return URLs and rejects external or unimplemented destinations', () => {
     expect(safeReturnUrl('/app/usuarios?filter=test')).toBe('/app/usuarios?filter=test');
-    for (const value of ['https://evil.example', '//evil.example', '/app/../login', '/app/inventario', '/app\\evil', '/login']) {
+    expect(safeReturnUrl('/app/inventario')).toBe('/app/inventario');
+    const inventory = '/app/proyecto/b13fa5fa-5d7a-4df7-84ca-a3c40248eb0c/inventario';
+    expect(safeReturnUrl(inventory + '?view=materials')).toBe(inventory + '?view=materials');
+    for (const value of ['https://evil.example', '//evil.example', '/app/../login', '/app/inventario-inexistente', '/app\\evil', '/login', '/app/proyecto/../inventario', '/app/proyecto/%2F%2Fevil/inventario']) {
       expect(safeReturnUrl(value)).toBe('/app/proyectos');
     }
   });

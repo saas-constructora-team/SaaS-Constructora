@@ -1,0 +1,85 @@
+<main class="inventory-page">
+  <header class="page-header">
+    <div>
+      <a class="back-link" [routerLink]="project() ? ['/app/proyecto', project()!.id] : ['/app/proyectos']">← {{ project() ? 'Volver al proyecto' : 'Volver a proyectos' }}</a>
+      <p><a class="back-link" routerLink="/app/inventario">Volver a inventarios</a></p>
+      <p class="eyebrow">Materiales y movimientos</p>
+      <h1>Inventario del proyecto</h1>
+      @if (project(); as project) { <p class="project-name">{{ project.name }}</p> }
+    </div>
+    <span class="badge">Vista inicial · Registro no disponible</span>
+  </header>
+
+  @if (loading()) {
+    <section class="panel empty" role="status" aria-live="polite">Cargando inventario del proyecto…</section>
+  } @else if (error()) {
+    <section class="panel" role="alert"><h2>No pudimos consultar el inventario</h2><p>{{ error() }}</p></section>
+  } @else if (project()) {
+    <aside class="notice" role="status" id="inventory-availability">
+      El registro de compras y consumos todavía no está disponible. Puedes preparar y revisar los formularios; no se guardarán operaciones ni se modificará el presupuesto.
+    </aside>
+    @if (!available()) {
+      <p class="muted">El servicio de inventario aún no está disponible. No se pueden consultar existencias, movimientos ni saldos.</p>
+    }
+    <section class="summary-grid" aria-label="Resumen del inventario">
+      <article class="panel summary-card"><h2>Presupuesto aprobado</h2>
+        <strong>{{ summary()?.approvedBudget == null || !summary()?.currency ? '—' : (summary()!.approvedBudget | number:'1.2-2') }}</strong>
+        <span>{{ summary()?.currency || 'No disponible' }}</span>
+      </article>
+      <article class="panel summary-card"><h2>Gasto en compras</h2>
+        <strong>{{ summary()?.purchaseExpenses == null || !summary()?.currency ? '—' : (summary()!.purchaseExpenses | number:'1.2-2') }}</strong>
+        <span>{{ summary()?.currency || 'No disponible' }}</span>
+      </article>
+      <article class="panel summary-card"><h2>Presupuesto disponible</h2>
+        <strong>{{ summary()?.availableBudget == null || !summary()?.currency ? '—' : (summary()!.availableBudget | number:'1.2-2') }}</strong>
+        <span>{{ summary()?.currency || 'No disponible' }}</span>
+      </article>
+      <article class="panel summary-card"><h2>Materiales</h2><strong>{{ available() ? materials().length : '—' }}</strong><span>{{ available() ? 'En este inventario' : 'Sin información disponible' }}</span></article>
+    </section>
+
+    <section class="panel" aria-labelledby="inventory-materials-title">
+      <header class="section-header">
+        <div><h2 id="inventory-materials-title">Materiales</h2><p class="muted">Las compras aumentan las existencias y generan gasto. El consumo solo disminuye las existencias.</p></div>
+        <button type="button" class="button" aria-describedby="inventory-availability" (click)="openOperation('material', $event)">Agregar material</button>
+      </header>
+      <div class="toolbar">
+        <label class="field" for="inventory-search"><span>Buscar material</span><input id="inventory-search" type="search" [formControl]="search" placeholder="Nombre o descripción" [attr.disabled]="available() ? null : ''"></label>
+        <label class="field" for="inventory-category-filter"><span>Categoría</span><select id="inventory-category-filter" [formControl]="category" [attr.disabled]="available() ? null : ''"><option value="">Todas las categorías</option>@for (category of categories(); track category) { <option [value]="category">{{ category }}</option> }</select></label>
+      </div>
+      <div class="table-wrap">
+        <table><caption class="sr-only">Materiales del proyecto y sus existencias</caption>
+          <thead><tr><th scope="col">Material</th><th scope="col">Categoría</th><th scope="col">Unidad</th><th scope="col" class="numeric">Existencias</th><th scope="col">Acciones</th></tr></thead>
+          <tbody>
+            @for (material of filteredMaterials(); track material.id) {
+              <tr><th scope="row">{{ material.name }}<small>{{ material.description }}</small></th><td>{{ material.category }}</td><td>{{ material.unit }}</td><td class="numeric">{{ material.quantityAvailable | number:'1.0-4' }}</td>
+                <td><button class="button secondary compact" type="button" disabled title="Registro de operaciones no disponible">Comprar</button> <button class="button secondary compact" type="button" disabled title="Registro de operaciones no disponible">Consumir</button></td></tr>
+            } @empty {
+              <tr><td colspan="5" class="empty">{{ !available() ? 'Listado no disponible. Las existencias aún no se pueden consultar.' : materials().length ? 'No hay materiales que coincidan con los filtros.' : 'No hay materiales registrados en este proyecto.' }}</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="actions" aria-label="Preparación de operaciones">
+        <button type="button" class="button secondary" (click)="openOperation('purchase', $event)">Preparar compra adicional</button>
+        <button type="button" class="button secondary" (click)="openOperation('consumption', $event)">Preparar consumo</button>
+        <span class="muted">Solo revisión de datos. Guardado no disponible.</span>
+      </div>
+    </section>
+
+    @if (operation(); as operation) {
+      <app-inventory-operation-form [mode]="operation" [materials]="materials()" [returnFocusTo]="operationTrigger" (closed)="this.operation.set(null)" />
+    }
+
+    <section class="panel" aria-labelledby="inventory-history-title">
+      <header class="section-header"><div><h2 id="inventory-history-title">Historial de movimientos</h2><p class="muted">Compras y consumos registrados en el proyecto.</p></div></header>
+      <div class="table-wrap">
+        <table><caption class="sr-only">Historial de movimientos del inventario</caption>
+          <thead><tr><th scope="col">Fecha</th><th scope="col">Material</th><th scope="col">Movimiento</th><th scope="col" class="numeric">Cantidad</th><th scope="col" class="numeric">Gasto</th></tr></thead>
+          <tbody>@for (movement of movements(); track movement.id) {
+            <tr><td>{{ movement.occurredOn }}</td><td>{{ movement.materialName }}</td><td>{{ movement.type === 'purchase' ? 'Compra' : 'Consumo' }}</td><td class="numeric">{{ movement.quantity | number:'1.0-4' }} {{ movement.unit }}</td><td class="numeric">{{ movement.type === 'consumption' ? 'Sin nuevo gasto' : movement.totalCost == null ? '—' : (movement.totalCost | number:'1.2-2') }}</td></tr>
+          } @empty { <tr><td colspan="5" class="empty">{{ available() ? 'No hay movimientos registrados.' : 'Historial no disponible. No se han cargado movimientos.' }}</td></tr> }</tbody>
+        </table>
+      </div>
+    </section>
+  }
+</main>

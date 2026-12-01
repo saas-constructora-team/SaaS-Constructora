@@ -24,6 +24,16 @@ export const routes: Routes = [
       { path: 'dashboard', pathMatch: 'full', redirectTo: 'proyectos' },
       { path: 'proyectos', component: ProjectListComponent, resolve: { role: routeRole } },
       {
+        path: 'inventario',
+        loadComponent: () => import('./inventory/inventory-project-list.component')
+          .then(module => module.InventoryProjectListComponent)
+      },
+      {
+        path: 'proyecto/:projectRef/inventario',
+        loadComponent: () => import('./inventory/project-inventory.component')
+          .then(module => module.ProjectInventoryComponent)
+      },
+      {
         path: 'proyecto/:projectRef',
         loadComponent: () => import('./projects/project-detail.component')
           .then(module => module.ProjectDetailComponent)

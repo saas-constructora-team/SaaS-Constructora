@@ -117,4 +117,13 @@ describe('ProjectDetailComponent', () => {
     expect(fixture.componentInstance.isAdmin()).toBeFalse();
     expect(fixture.nativeElement.textContent).not.toContain('Editar usuarios');
   });
+
+  it('abre el inventario con el identificador real del proyecto', () => {
+    fixture.detectChanges();
+    const button = Array.from(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>)
+      .find(item => item.textContent?.trim() === 'Inventario');
+    expect(button).toBeDefined();
+    button!.click();
+    expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(['/app/proyecto', project.id, 'inventario']);
+  });
 });

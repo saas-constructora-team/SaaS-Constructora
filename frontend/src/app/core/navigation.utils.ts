@@ -4,7 +4,8 @@ import { LoginResponse } from '../auth/auth.model';
 export function safeReturnUrl(value: string | null): string {
   const path = value?.split(/[?#]/)[0];
   return value && !/[\\\u0000-\u0020]/.test(value)
-    && ['/app', '/app/proyectos', '/app/usuarios', '/app/dashboard'].includes(path ?? '')
+    && (['/app', '/app/proyectos', '/app/usuarios', '/app/dashboard', '/app/inventario'].includes(path ?? '')
+      || /^\/app\/proyecto\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/inventario$/i.test(path ?? ''))
     ? value : '/app/proyectos';
 }
 

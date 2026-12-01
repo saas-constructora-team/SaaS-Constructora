@@ -37,6 +37,9 @@ import { stageColorToken as resolveStageColorToken } from './stage-colors';
           <svg lucideArrowLeft [size]="18" [strokeWidth]="1.8" aria-hidden="true"></svg>
           Volver a proyectos
         </button>
+        @if (project(); as project) {
+          <button class="sage-button sage-button--ghost" type="button" (click)="openInventory(project.id)">Inventario</button>
+        }
       </header>
 
       @if (notice()) {
@@ -282,6 +285,10 @@ export class ProjectDetailComponent implements OnInit, OnDestroy {
 
   back(): void {
     void this.router.navigate(['/app/proyectos']);
+  }
+
+  openInventory(projectId: string): void {
+    void this.router.navigate(['/app/proyecto', projectId, 'inventario']);
   }
 
   onSaved(): void {
