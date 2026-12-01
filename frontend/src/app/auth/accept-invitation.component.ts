@@ -1,3 +1,5 @@
+import { passwordPolicy, passwordError } from '../core/password-policy';
+import { applyValidationErrors } from '../core/api-error';
 import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -25,7 +27,7 @@ import { InvitationPreview } from './invitation.model';
             <p class="muted">Esta invitación requiere que definas una contraseña para activar tu cuenta.</p>
             <div class="auth-field"><label class="form-label" for="invitation-password">Nueva contraseña</label>
               <input id="invitation-password" class="form-input" type="password" autocomplete="new-password" formControlName="password">
-              @if (passwordInvalid()) { <span class="auth-field-error">La contraseña debe tener entre 8 y 100 caracteres.</span> }
+              @if (passwordInvalid()) { <span class="auth-field-error">{{ passwordMessage() }}</span> }
             </div>
             <div class="auth-field"><label class="form-label" for="invitation-confirm">Confirmar contraseña</label>
               <input id="invitation-confirm" class="form-input" type="password" autocomplete="new-password" formControlName="confirmPassword">
@@ -66,7 +68,7 @@ export class AcceptInvitationComponent {
   readonly preview = signal<InvitationPreview | null>(null);
   readonly error = signal<string | null>(null);
   readonly form = this.fb.nonNullable.group({
-    password: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(100)]],
+    password: ['', [Validators.required, passwordPolicy, Validators.maxLength(100)]],
     confirmPassword: [''], switchSession: [false] });
 
   constructor() {
@@ -86,6 +88,7 @@ export class AcceptInvitationComponent {
       });
   }
   passwordsDiffer(): boolean { return this.form.controls.password.value !== this.form.controls.confirmPassword.value; }
+  passwordMessage(): string { return passwordError(this.form.controls.password); }
   passwordInvalid(): boolean { const c = this.form.controls.password; return c.invalid && c.touched; }
 
   accept(): void {
@@ -93,6 +96,9 @@ export class AcceptInvitationComponent {
     if (!this.token || !invitation || this.loading() || this.saving() || this.accepted()) return;
     this.form.markAllAsTouched();
     const values = this.form.getRawValue();
+    if (typeof invitation.requiresPassword !== 'boolean') {
+      this.error.set('No se pudo verificar la invitación. Abre el enlace nuevamente.'); return;
+    }
     if (invitation.requiresPassword && (this.form.controls.password.invalid || this.passwordsDiffer())) return;
     if (this.auth.session() && !values.switchSession) {
       this.error.set('Confirma el cambio de sesión antes de continuar.'); return;
@@ -110,8 +116,9 @@ export class AcceptInvitationComponent {
         error: error => {
           this.saving.set(false);
           if (this.token !== token) return;
+          applyValidationErrors(this.form, error);
           this.error.set(error.status === 400
-            ? 'No se pudo aceptar la invitación. Si el enlace venció o ya fue utilizado, solicita otro.'
+            ? 'Revisa los datos indicados. Si el enlace venció o ya fue utilizado, solicita uno nuevo.'
             : error.status === 0 ? 'No se pudo conectar. Inténtalo nuevamente.' : 'No se pudo aceptar la invitación. Inténtalo de nuevo.');
         }
       });

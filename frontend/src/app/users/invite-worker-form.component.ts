@@ -1,3 +1,4 @@
+import { applyValidationErrors } from '../core/api-error';
 import { CommonModule } from '@angular/common';
 import { LucideChevronDown, LucideSend, LucideX } from '@lucide/angular';
 import { Component, DestroyRef, EventEmitter, Output, computed, inject, signal } from '@angular/core';
@@ -5,7 +6,7 @@ import { AbstractControl, FormBuilder, ReactiveFormsModule, Validators } from '@
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '../auth/auth.service';
 import { InvitationService, invitationError } from '../auth/invitation.service';
-import { DocumentType, InvitationRole } from '../auth/invitation.model';
+import { DocumentType, InvitationRole, InviteWorkerResponse } from '../auth/invitation.model';
 import { PermissionService } from '../core/permission.service';
 import { ProjectService } from '../projects/project.service';
 
@@ -29,7 +30,13 @@ import { ProjectService } from '../projects/project.service';
         <div class="alert alert-error" role="alert">No tienes autorización para enviar esta invitación.</div>
       } @else {
         @if (error()) { <div class="alert alert-error" role="alert">{{ error() }}</div> }
-        @if (success()) { <div class="alert alert-success" role="status">{{ success() }}</div> }
+        @if (success()) { <div class="alert" [class.alert-success]="lastInvitation()?.emailSent === true" [class.alert-error]="lastInvitation()?.emailSent !== true" role="status">{{ success() }}</div> }
+        @if (canResend()) {
+          <div class="invite-actions">
+            <button class="sage-button sage-button--ghost" type="button" [disabled]="saving() || !allowed()" (click)="resend()">{{ saving() ? 'Reenviando…' : 'Reenviar invitación' }}</button>
+          </div>
+          <p class="invite-help">El reenvío reemplaza el enlace anterior.</p>
+        }
         <form [formGroup]="form" (ngSubmit)="submit()" novalidate [attr.aria-busy]="saving()">
           <fieldset [disabled]="saving() || sent()">
             <legend>Datos del trabajador</legend>
@@ -52,6 +59,7 @@ import { ProjectService } from '../projects/project.service';
                     @for (option of documents; track option.value) { <option [value]="option.value">{{ option.label }}</option> }
                   </select>
                 </span>
+                @if (invalid('documentType')) { <span class="field-error">{{ fieldError('documentType') }}</span> }
               </label>
             </div>
           </fieldset>
@@ -66,6 +74,7 @@ import { ProjectService } from '../projects/project.service';
                     <option value="WORKER">Trabajador</option><option value="MEMBER">Miembro</option>
                   </select>
                 </span>
+                @if (invalid('role')) { <span class="field-error">{{ fieldError('role') }}</span> }
               </label>
               <label class="board-field" for="invite-project">
                 <span class="field-label">Proyecto (opcional)</span>
@@ -77,6 +86,7 @@ import { ProjectService } from '../projects/project.service';
                   </select>
                 </span>
                 <span id="invite-project-help" class="invite-help">Esta vinculación no concede acceso al proyecto. La asignación se realiza después de aceptar la invitación.</span>
+                @if (invalid('projectId')) { <span class="field-error">{{ fieldError('projectId') }}</span> }
                 @if (projectError()) { <span class="invite-help" role="status">{{ projectError() }}</span> }
               </label>
             </div>
@@ -232,6 +242,12 @@ export class InviteWorkerFormComponent {
   @Output() readonly closed = new EventEmitter<void>();
   readonly allowed = computed(() => !!this.scope && this.auth.session() === this.scope
     && this.permissions.capabilities().managePersonnel === 'granted');
+  readonly lastInvitation = signal<InviteWorkerResponse | null>(null);
+  readonly canResend = computed(() => {
+    const invitation = this.lastInvitation();
+    return this.allowed() && invitation?.emailSent === false && invitation.status === 'INVITED'
+      && typeof invitation.membershipId === 'string' && !!invitation.membershipId.trim();
+  });
   readonly saving = signal(false);
   readonly sent = signal(false);
   readonly error = signal<string | null>(null);
@@ -278,6 +294,7 @@ export class InviteWorkerFormComponent {
   }
   fieldError(key: string): string {
     const errors = this.form.get(key)?.errors;
+    if (errors?.['server']) return 'Revisa el valor de este campo.';
     if (errors?.['required']) return 'Este campo es obligatorio.';
     if (errors?.['maxlength']) return `Máximo ${errors['maxlength'].requiredLength} caracteres.`;
     return 'Introduce un correo electrónico válido.';
@@ -295,11 +312,39 @@ export class InviteWorkerFormComponent {
       next: response => {
         this.saving.set(false);
         if (!this.allowed()) return;
-        this.sent.set(true);
-        this.success.set(`Invitación enviada a ${response.email}. Está pendiente de aceptación. El acceso a proyectos se asigna posteriormente.`);
+        this.recordResult(response);
       },
-      error: error => { this.saving.set(false); if (this.allowed()) this.error.set(invitationError(error.status)); }
+      error: error => {
+        this.saving.set(false);
+        if (this.allowed()) { applyValidationErrors(this.form, error); this.error.set(invitationError(error.status)); }
+      }
     });
+  }
+  resend(): void {
+    const invitation = this.lastInvitation();
+    if (!this.canResend() || this.saving() || !invitation) return;
+    this.saving.set(true); this.error.set(null);
+    this.api.resend(invitation.membershipId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: response => {
+        this.saving.set(false);
+        if (this.allowed()) this.recordResult(response);
+      },
+      error: error => {
+        this.saving.set(false);
+        if (this.allowed()) this.error.set(invitationError(error.status));
+      }
+    });
+  }
+
+  private recordResult(response: InviteWorkerResponse): void {
+    this.sent.set(true);
+    this.lastInvitation.set(response);
+    this.success.set(response.emailSent === true
+      ? `Invitación registrada para ${response.email}. El sistema aceptó el envío del correo; esto no confirma su entrega. Está pendiente de aceptación. El acceso a proyectos se asigna posteriormente.`
+      : response.emailSent === false
+        ? 'Invitación registrada, pero el correo no pudo enviarse. La membresía sigue pendiente de aceptación. Puedes reintentar el envío.'
+        : 'Invitación registrada. No se pudo confirmar el estado del envío.');
+    // emailError may contain provider diagnostics and is never rendered.
   }
 }
 function notBlank(control: AbstractControl) {

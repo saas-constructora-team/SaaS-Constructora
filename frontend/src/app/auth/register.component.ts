@@ -1,3 +1,5 @@
+import { passwordPolicy, passwordError } from '../core/password-policy';
+import { applyValidationErrors } from '../core/api-error';
 import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Output, inject, signal } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
@@ -156,7 +158,7 @@ export class RegisterComponent {
     companyEmail: ['', [Validators.email, Validators.maxLength(255)]],
     adminFullName: ['', [RegisterComponent.notBlank, Validators.maxLength(150)]],
     adminEmail: ['', [Validators.required, Validators.email, Validators.maxLength(255)]],
-    adminPassword: ['', [Validators.required, Validators.minLength(8), Validators.pattern(/^(?=.*\p{L})(?=.*\p{N})(?=.*[\p{P}\p{S}]).*$/u)]],
+    adminPassword: ['', [Validators.required, passwordPolicy]],
     confirmPassword: ['', [Validators.required]]
   }, { validators: RegisterComponent.passwordsMatch });
 
@@ -167,6 +169,7 @@ export class RegisterComponent {
 
   fieldError(control: keyof typeof this.form.controls, label: string): string {
     const errors = this.form.controls[control].errors;
+    if (errors?.['server']) return 'Revisa el valor de este campo.';
     if (errors?.['required']) return `${label} es obligatorio`;
     if (errors?.['maxlength']) return `${label} admite máximo ${errors['maxlength'].requiredLength} caracteres`;
     return `${label} no tiene un formato válido`;
@@ -187,15 +190,11 @@ export class RegisterComponent {
   }
 
   adminPasswordError(): string {
-    const password = this.form.controls.adminPassword;
-    return password.errors?.['required']
-      ? 'La contraseña es obligatoria'
-      : password.hasError('minlength')
-        ? 'La contraseña debe tener al menos 8 caracteres'
-        : 'La contraseña debe incluir letras, números y un símbolo';
+    return passwordError(this.form.controls.adminPassword);
   }
 
   onSubmit(): void {
+    if (this.loading()) return;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -213,6 +212,7 @@ export class RegisterComponent {
       next: () => this.loading.set(false),
       error: (err) => {
         this.loading.set(false);
+        applyValidationErrors(this.form, err);
         this.error.set(authErrorMessage(err));
       }
     });

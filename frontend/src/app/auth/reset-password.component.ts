@@ -1,3 +1,5 @@
+import { passwordPolicy, passwordError } from '../core/password-policy';
+import { applyValidationErrors } from '../core/api-error';
 import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Input, Output, inject, signal } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
@@ -47,7 +49,7 @@ import { AuthService, authErrorMessage } from './auth.service';
             autocomplete="new-password"
             placeholder="Repite la contraseña"
           >
-          @if (showError('confirmPassword')) {
+          @if (showError('confirmPassword') || (form.controls.confirmPassword.touched && form.hasError('passwordMismatch'))) {
             <span class="auth-field-error">Las contraseñas no coinciden</span>
           }
         </div>
@@ -72,7 +74,7 @@ export class ResetPasswordComponent {
   readonly result = signal<string | null>(null);
 
   readonly form = this.fb.nonNullable.group({
-    newPassword: ['', [Validators.required, Validators.minLength(8)]],
+    newPassword: ['', [Validators.required, passwordPolicy]],
     confirmPassword: ['', [Validators.required]]
   }, { validators: ResetPasswordComponent.passwordsMatch });
 
@@ -82,13 +84,11 @@ export class ResetPasswordComponent {
   }
 
   newPasswordError(): string {
-    const control = this.form.controls.newPassword;
-    return control.errors?.['required']
-      ? 'La nueva contraseña es obligatoria'
-      : 'La contraseña debe tener al menos 8 caracteres';
+    return passwordError(this.form.controls.newPassword);
   }
 
   onSubmit(): void {
+    if (this.loading()) return;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -105,6 +105,7 @@ export class ResetPasswordComponent {
       },
       error: (err) => {
         this.loading.set(false);
+        applyValidationErrors(this.form, err);
         this.error.set(authErrorMessage(err));
       }
     });

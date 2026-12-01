@@ -11,7 +11,7 @@ import { InviteWorkerResponse } from '../auth/invitation.model';
 const valid = { fullName: 'Worker', username: '', documentType: 'NATIONAL_ID' as const, documentNumber: '123', phone: '123',
   email: 'worker@example.com', emergencyContactName: 'Contact', emergencyContactPhone: '456', position: 'Operario', role: 'WORKER' as const, projectId: '' };
 const response: InviteWorkerResponse = { workerId: 'worker', membershipId: 'membership', userId: 'worker',
-  email: valid.email, status: 'INVITED', invitationExpiresAt: '2027-01-01T12:00:00' };
+  email: valid.email, status: 'INVITED', invitationExpiresAt: '2027-01-01T12:00:00', emailSent: true, emailError: null };
 
 describe('InviteWorkerFormComponent', () => {
   let api: jasmine.SpyObj<InvitationService>;
@@ -19,7 +19,7 @@ describe('InviteWorkerFormComponent', () => {
   beforeEach(() => {
     session = signal<LoginResponse | null>({ accessToken: 'token', tokenType: 'Bearer', expiresInSeconds: 3600,
       user: { id: 'admin', tenantId: 'tenant', role: 'ADMIN', fullName: 'Admin', email: 'admin@example.com' } });
-    api = jasmine.createSpyObj('InvitationService', ['invite']); api.invite.and.returnValue(of(response));
+    api = jasmine.createSpyObj('InvitationService', ['invite', 'resend']); api.invite.and.returnValue(of(response));
     TestBed.configureTestingModule({ imports: [InviteWorkerFormComponent], providers: [
       { provide: InvitationService, useValue: api }, { provide: AuthService, useValue: { session } },
       { provide: ProjectService, useValue: { list: () => of([{ id: 'project', name: 'Project' }]) } }
@@ -72,4 +72,77 @@ describe('InviteWorkerFormComponent', () => {
     const c = TestBed.createComponent(InviteWorkerFormComponent).componentInstance;
     c.form.setValue(valid); c.submit(); expect(api.invite).not.toHaveBeenCalled();
   });
+  it('keeps username validation and normalization in the invitation payload', () => {
+    const c = TestBed.createComponent(InviteWorkerFormComponent).componentInstance;
+    c.form.setValue({ ...valid, username: 'Invalid Name' }); c.submit();
+    expect(c.form.controls.username.hasError('pattern')).toBeTrue();
+    expect(api.invite).not.toHaveBeenCalled();
+    c.form.setValue({ ...valid, username: 'Worker.Name' }); c.submit();
+    expect(api.invite.calls.mostRecent().args[0].username).toBe('worker.name');
+  });
+  it('reports accepted sending without claiming delivery', () => {
+    const fixture = TestBed.createComponent(InviteWorkerFormComponent); const c = fixture.componentInstance;
+    fixture.detectChanges(); c.form.setValue(valid); c.submit(); fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('esto no confirma su entrega');
+    expect(c.canResend()).toBeFalse();
+  });
+  it('keeps the recorded invitation when email fails and resends without inviting again', () => {
+    api.invite.and.returnValue(of({ ...response, emailSent: false, emailError: 'PRIVATE' }));
+    api.resend.and.returnValue(of({ ...response, workerId: null }));
+    const fixture = TestBed.createComponent(InviteWorkerFormComponent); const c = fixture.componentInstance;
+    fixture.detectChanges(); c.form.setValue(valid); c.submit(); fixture.detectChanges();
+    expect(c.sent()).toBeTrue(); expect(c.canResend()).toBeTrue();
+    expect(fixture.nativeElement.textContent).toContain('correo no pudo enviarse');
+    expect(fixture.nativeElement.textContent).not.toContain('PRIVATE');
+    (fixture.nativeElement.querySelector('.invite-actions button') as HTMLButtonElement).click(); fixture.detectChanges();
+    expect(api.resend).toHaveBeenCalledOnceWith('membership');
+    expect(api.invite).toHaveBeenCalledTimes(1); expect(c.canResend()).toBeFalse();
+    expect(c.success()).toContain('esto no confirma su entrega');
+  });
+  it('blocks simultaneous resends and handles another rejected email', () => {
+    api.invite.and.returnValue(of({ ...response, emailSent: false }));
+    const pending = new Subject<InviteWorkerResponse>(); api.resend.and.returnValue(pending);
+    const c = TestBed.createComponent(InviteWorkerFormComponent).componentInstance;
+    c.form.setValue(valid); c.submit(); c.resend(); c.resend();
+    expect(api.resend).toHaveBeenCalledTimes(1); expect(c.saving()).toBeTrue();
+    pending.next({ ...response, emailSent: false, emailError: 'PRIVATE' });
+    expect(c.saving()).toBeFalse(); expect(c.canResend()).toBeTrue();
+    expect(c.success()).not.toContain('PRIVATE');
+  });
+  it('handles an HTTP resend failure and allows a later retry', () => {
+    api.invite.and.returnValue(of({ ...response, emailSent: false }));
+    api.resend.and.returnValue(throwError(() => ({ status: 503, error: { message: 'PRIVATE' } })));
+    const c = TestBed.createComponent(InviteWorkerFormComponent).componentInstance;
+    c.form.setValue(valid); c.submit(); c.resend();
+    expect(c.saving()).toBeFalse(); expect(c.canResend()).toBeTrue();
+    expect(c.error()).toBeTruthy(); expect(c.error()).not.toContain('PRIVATE');
+    expect(api.invite).toHaveBeenCalledTimes(1);
+  });
+  it('does not resend without an identifier or after the session changes', () => {
+    api.invite.and.returnValue(of({ ...response, emailSent: false, membershipId: '' }));
+    const c = TestBed.createComponent(InviteWorkerFormComponent).componentInstance;
+    c.form.setValue(valid); c.submit(); c.resend(); expect(api.resend).not.toHaveBeenCalled();
+    c.lastInvitation.set({ ...response, emailSent: false });
+    session.update(value => ({ ...value!, user: { ...value!.user, tenantId: 'other' } }));
+    c.resend(); expect(api.resend).not.toHaveBeenCalled();
+  });
+  it('maps details to touched fields without exposing server text', () => {
+    const pending = new Subject<never>(); api.invite.and.returnValue(pending);
+    const fixture = TestBed.createComponent(InviteWorkerFormComponent); const c = fixture.componentInstance;
+    fixture.detectChanges(); c.form.setValue(valid);
+    fixture.nativeElement.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    expect(api.invite).toHaveBeenCalledTimes(1);
+    pending.error({ status: 400, error: { details: { documentNumber: 'PRIVATE' } } }); fixture.detectChanges();
+    expect(c.form.controls.documentNumber.hasError('server')).toBeTrue();
+    expect(c.form.controls.documentNumber.touched).toBeTrue();
+    expect(fixture.nativeElement.textContent).toContain('Revisa el valor');
+    expect(fixture.nativeElement.textContent).not.toContain('PRIVATE');
+    const input = fixture.nativeElement.querySelector('#invite-documentNumber') as HTMLInputElement;
+    input.value = ''; input.dispatchEvent(new Event('input')); fixture.detectChanges();
+    expect(c.form.controls.documentNumber.hasError('server')).toBeFalse();
+    expect(c.form.controls.documentNumber.hasError('required')).toBeTrue();
+    input.value = '987654'; input.dispatchEvent(new Event('input'));
+    expect(c.form.controls.documentNumber.valid).toBeTrue();
+  });
+
 });
