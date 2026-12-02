@@ -2,12 +2,9 @@
   <header class="page-header">
     <div>
       <a class="back-link" [routerLink]="project() ? ['/app/proyecto', project()!.id] : ['/app/proyectos']">← {{ project() ? 'Volver al proyecto' : 'Volver a proyectos' }}</a>
-      <p><a class="back-link" routerLink="/app/inventario">Volver a inventarios</a></p>
-      <p class="eyebrow">Materiales y movimientos</p>
       <h1>Inventario del proyecto</h1>
       @if (project(); as project) { <p class="project-name">{{ project.name }}</p> }
     </div>
-    <span class="badge">Vista inicial · Registro no disponible</span>
   </header>
 
   @if (loading()) {

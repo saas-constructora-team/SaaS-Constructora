@@ -31,14 +31,9 @@ import { AuthService } from '../auth/auth.service';
   template: `
     <div class="page-shell projects-page">
       <header class="topbar">
-        <div>
-          <p class="brand">Constructora</p>
-        </div>
+        
 
         <div class="topbar-actions">
-          <span class="user-chip">
-            {{ session()?.user?.fullName ?? 'Usuario' }} · {{ role }}
-          </span>
           @if (!formOpen()) {
             <button class="sage-button sage-button--primary" type="button" (click)="openCreate()">
               <svg lucidePlus [size]="18" [strokeWidth]="1.8" aria-hidden="true"></svg>

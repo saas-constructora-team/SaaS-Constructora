@@ -77,8 +77,6 @@ describe('InventoryProjectListComponent', () => {
     link.click(); await harness.fixture.whenStable(); harness.detectChanges();
     expect(TestBed.inject(Router).url).toBe(`/app/proyecto/${project.id}/inventario`);
     expect(harness.routeNativeElement!.textContent).toContain('Inventario del proyecto');
-    const back = Array.from(harness.routeNativeElement!.querySelectorAll('a')).find(item => item.textContent === 'Volver a inventarios')!;
-    back.click(); await harness.fixture.whenStable(); expect(TestBed.inject(Router).url).toBe('/app/inventario');
   });
 
   it('renders loading and genuine empty states', async () => {
