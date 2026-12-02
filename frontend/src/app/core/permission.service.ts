@@ -20,7 +20,7 @@ export class PermissionService {
 
   readonly tenantRole = computed<TenantRole | null>(() => {
     const role = this.auth.session()?.user.role;
-    return role === 'ADMIN' || role === 'MEMBER' || role === 'WORKER' ? role : null;
+    return role === 'ADMIN' || role === 'MEMBER' ? role : null;
   });
 
   readonly capabilities = computed<KnownCapabilities>(() => {

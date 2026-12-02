@@ -1,5 +1,5 @@
 /** Roles supported by the API, not additional frontend permissions. */
-export type TenantRole = 'ADMIN' | 'MEMBER' | 'WORKER';
+export type TenantRole = 'ADMIN' | 'MEMBER';
 export type ProjectRole = 'MEMBER' | 'LEAD';
 export type CapabilityState = 'granted' | 'denied' | 'unknown';
 

@@ -16,9 +16,6 @@ import { SiteLogService, siteLogErrorMessage } from './site-log.service';
   template: `
     <div class="page-shell site-log-page">
       <header class="topbar">
-        <div>
-          <p class="brand">Obras · Campo</p>
-        </div>
         <div class="topbar-actions">
           <button class="btn btn-primary" type="button" (click)="openForm()">Nueva entrada</button>
         </div>

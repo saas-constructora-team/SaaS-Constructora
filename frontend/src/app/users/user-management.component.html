@@ -1,17 +1,9 @@
 <div class="page-shell board-page">
   <header class="topbar">
     <div class="topbar-copy">
-      <p class="brand">Constructora · Dirección de personal</p>
-      <h1 class="page-title">Usuarios y permisos</h1>
-      <p class="page-subtitle">
-        Busca trabajadores, filtra por proyecto y administra sus credenciales desde la celda de permisos.
-      </p>
     </div>
 
     <div class="topbar-actions">
-      <span class="user-chip">
-        {{ session?.user?.fullName ?? 'Usuario' }} · {{ role }}
-      </span>
       @if (canViewUsers() && permissions.capabilities().managePersonnel === 'granted') {
         <button class="sage-button sage-button--primary" type="button" [disabled]="saving()"
           (click)="showInvitation.set(!showInvitation())" [attr.aria-expanded]="showInvitation()">

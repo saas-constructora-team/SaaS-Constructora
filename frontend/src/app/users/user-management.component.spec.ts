@@ -152,7 +152,7 @@ describe('UserManagementComponent', () => {
     expect(component.filteredUsers().map(user => user.id)).toEqual(['1']);
   });
 
-  for (const role of ['MEMBER', 'WORKER', 'UNRECOGNIZED']) {
+  for (const role of ['MEMBER', 'UNRECOGNIZED']) {
     it(`does not load or mutate users for ${role}`, () => {
       session.set({ ...initialSession, user: { ...initialSession.user, role } });
       fixture.detectChanges();
@@ -245,7 +245,7 @@ describe('UserManagementComponent', () => {
     openPermissionMenu(0);
     const labels = Array.from(document.querySelectorAll<HTMLButtonElement>('.permission-menu__item'))
       .map(button => button.textContent ?? '');
-    expect(labels).toEqual(['Cambiar a MEMBER']);
+    expect(labels).toEqual(['Cambiar a miembro']);
     component.changePermission(admin, 'revokeSiteLog');
     component.changePermission(admin, 'revokePersonnel');
     component.changePermission(admin, 'revokeTaskCreation');

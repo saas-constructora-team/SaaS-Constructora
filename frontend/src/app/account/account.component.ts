@@ -791,7 +791,7 @@ export class AccountComponent implements OnInit {
   }
 
   roleLabel(role: string): string {
-    switch (role) { case 'ADMIN': return 'Administrador'; case 'MEMBER': return 'Miembro'; case 'WORKER': return 'Trabajador'; default: return role; }
+    switch (role) { case 'ADMIN': return 'Administrador'; case 'MEMBER': return 'Miembro'; default: return role; }
   }
 
   private applyProfile(profile: AccountProfileResponse): void {

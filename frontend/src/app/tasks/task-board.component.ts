@@ -205,9 +205,6 @@ function inputChecked(event: Event): boolean {
   template: `
     <div class="page-shell board-page">
       <header class="topbar">
-        <div class="topbar-copy">
-          <p class="brand">Proyectos · Seguimiento</p>
-        </div>
         <div class="topbar-actions">
           <button type="button" class="sage-button sage-button--primary" (click)="openAdd(emptyColumn)">
             <svg lucidePlus [size]="18" [strokeWidth]="1.8" aria-hidden="true"></svg>

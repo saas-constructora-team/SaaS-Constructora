@@ -4,7 +4,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { NavigationEnd, provideRouter, Router, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { filter, firstValueFrom, of, tap } from 'rxjs';
+import { filter, firstValueFrom, NEVER, of, tap } from 'rxjs';
 import { routes } from './app.routes';
 import { AuthService } from './auth/auth.service';
 import { AuthComponent } from './auth/auth.component';
@@ -14,6 +14,7 @@ import { ProjectListComponent } from './projects/project-list.component';
 import { UserService } from './users/user.service';
 import { InvitationService } from './auth/invitation.service';
 import { SessionNavigationService } from './core/session-navigation.service';
+import { StatsService } from './stats/stats.service';
 
 const loggedIn: LoginResponse = { accessToken: 'opaque-test-token', tokenType: 'Bearer', expiresInSeconds: 3600,
   user: { id: 'user', tenantId: 'tenant', email: 'admin@example.com', fullName: 'Admin', role: 'ADMIN' } };
@@ -31,6 +32,7 @@ describe('Application routes', () => {
       { provide: InvitationService, useValue: { preview: () => of({ companyName: 'Company', email: 'worker@example.com', expiresAt: '2027-01-01T12:00:00' }) } },
       { provide: AuthService, useValue: { session, login, logout: () => session.set(null) } },
       { provide: ProjectService, useValue: { list: () => of([]) } },
+      { provide: StatsService, useValue: { get: () => NEVER } },
       { provide: UserService, useValue: { list: () => of([]) } }
     ] });
     router = TestBed.inject(Router);
@@ -67,7 +69,7 @@ describe('Application routes', () => {
     expect(router.url).toBe('/app/proyectos');
   });
 
-  for (const role of ['MEMBER', 'WORKER', 'UNRECOGNIZED']) {
+  for (const role of ['MEMBER', 'UNRECOGNIZED']) {
     it(`denies administrative navigation to ${role} without logging out`, async () => {
       session.set({ ...loggedIn, user: { ...loggedIn.user, role } });
       const harness = await RouterTestingHarness.create('/app/usuarios');
@@ -78,12 +80,13 @@ describe('Application routes', () => {
     });
   }
 
-  it('redirects app and the temporary dashboard route to projects', async () => {
+  it('redirects /app to projects and opens the dashboard as its own section', async () => {
     session.set(loggedIn);
     const harness = await RouterTestingHarness.create('/app');
     expect(router.url).toBe('/app/proyectos');
     await harness.navigateByUrl('/app/dashboard');
-    expect(router.url).toBe('/app/proyectos');
+    expect(router.url).toBe('/app/dashboard');
+    expect(harness.routeNativeElement!.querySelector('app-stats')).toBeTruthy();
   });
 
   it('navigates from login to registration and recovery with their existing outputs', async () => {

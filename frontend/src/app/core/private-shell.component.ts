@@ -1,7 +1,15 @@
 import { Component, HostListener, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '../auth/auth.service';
-import { LucideBookOpen, LucideBoxes, LucideColumns3, LucideLayoutGrid, LucideLogOut, LucideUsers } from '@lucide/angular';
+import {
+  LucideBookOpen,
+  LucideBoxes,
+  LucideChartColumn,
+  LucideColumns3,
+  LucideLayoutGrid,
+  LucideLogOut,
+  LucideUsers
+} from '@lucide/angular';
 import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { PermissionService } from './permission.service';
@@ -15,6 +23,7 @@ import { PermissionService } from './permission.service';
     RouterLinkActive,
     LucideBookOpen,
     LucideBoxes,
+    LucideChartColumn,
     LucideColumns3,
     LucideLayoutGrid,
     LucideLogOut,
@@ -36,6 +45,16 @@ import { PermissionService } from './permission.service';
               >
                 <svg lucideLayoutGrid [size]="22" [strokeWidth]="1.6" aria-hidden="true"></svg>
                 <span class="nav-label">Proyectos</span>
+              </a>
+              <a
+                class="nav-tab"
+                title="Estadísticas"
+                aria-label="Estadísticas"
+                routerLink="/app/dashboard" routerLinkActive="active" ariaCurrentWhenActive="page"
+                (click)="onNavigate('/app/dashboard')"
+              >
+                <svg lucideChartColumn [size]="22" [strokeWidth]="1.6" aria-hidden="true"></svg>
+                <span class="nav-label">Estadísticas</span>
               </a>
               <a
                 class="nav-tab"
@@ -160,6 +179,9 @@ export class PrivateShellComponent {
   /** El título de la sección vive aquí; las vistas no repiten el `<h1>`. */
   private titleFor(url: string): string {
     if (this.isInventoryUrl(url)) return 'Inventario';
+    if (url.startsWith('/app/dashboard')) {
+      return 'Estadísticas de la empresa';
+    }
     if (url.startsWith('/app/tablero')) {
       return 'Tablero de tareas';
     }
@@ -178,6 +200,9 @@ export class PrivateShellComponent {
   /** Descripción bajo el título: el mismo encabezado en todas las secciones. */
   private subtitleFor(url: string): string {
     if (this.isInventoryUrl(url)) return 'Consulta el inventario de los proyectos a los que tienes acceso.';
+    if (url.startsWith('/app/dashboard')) {
+      return 'Indicadores por empresa, proyecto y etapa, calculados en el backend.';
+    }
     if (url.startsWith('/app/proyecto/')) {
       return 'Información, personal asignado y etapas del proyecto.';
     }
