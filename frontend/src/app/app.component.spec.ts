@@ -67,7 +67,7 @@ describe('Application routes', () => {
     expect(router.url).toBe('/app/proyectos');
   });
 
-  for (const role of ['MEMBER', 'WORKER', 'UNRECOGNIZED']) {
+  for (const role of ['MEMBER', 'UNRECOGNIZED']) {
     it(`denies administrative navigation to ${role} without logging out`, async () => {
       session.set({ ...loggedIn, user: { ...loggedIn.user, role } });
       const harness = await RouterTestingHarness.create('/app/usuarios');

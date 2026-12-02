@@ -9,7 +9,7 @@ import { InviteWorkerFormComponent } from './invite-worker-form.component';
 import { InviteWorkerResponse } from '../auth/invitation.model';
 
 const valid = { fullName: 'Worker', username: '', documentType: 'NATIONAL_ID' as const, documentNumber: '123', phone: '123',
-  email: 'worker@example.com', emergencyContactName: 'Contact', emergencyContactPhone: '456', position: 'Operario', role: 'WORKER' as const, projectId: '' };
+  email: 'worker@example.com', emergencyContactName: 'Contact', emergencyContactPhone: '456', position: 'Operario', projectId: '' };
 const response: InviteWorkerResponse = { workerId: 'worker', membershipId: 'membership', userId: 'worker',
   email: valid.email, status: 'INVITED', invitationExpiresAt: '2027-01-01T12:00:00', emailSent: true, emailError: null };
 
@@ -25,10 +25,9 @@ describe('InviteWorkerFormComponent', () => {
       { provide: ProjectService, useValue: { list: () => of([{ id: 'project', name: 'Project' }]) } }
     ] });
   });
-  it('defaults to WORKER, rejects invalid fields and reveals validation errors', () => {
+  it('rejects invalid fields and reveals validation errors', () => {
     const fixture = TestBed.createComponent(InviteWorkerFormComponent); const c = fixture.componentInstance;
     c.submit(); fixture.detectChanges();
-    expect(c.form.controls.role.value).toBe('WORKER');
     expect(fixture.nativeElement.textContent).toContain('Este campo es obligatorio');
     expect(api.invite).not.toHaveBeenCalled();
     c.form.setValue({ ...valid, fullName: ' ', email: 'invalid' }); c.submit();
@@ -36,7 +35,7 @@ describe('InviteWorkerFormComponent', () => {
     c.form.controls.documentNumber.setValue('1'.repeat(51));
     expect(c.form.controls.documentNumber.hasError('maxlength')).toBeTrue();
   });
-  it('invites without projectId and explains that assignment is later', () => {
+  it('invites without projectId and explains that assignment happens on acceptance', () => {
     const fixture = TestBed.createComponent(InviteWorkerFormComponent); const c = fixture.componentInstance;
     c.form.setValue(valid); c.submit(); fixture.detectChanges();
     const { projectId, username, ...payload } = valid;
@@ -48,7 +47,7 @@ describe('InviteWorkerFormComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('pendiente de aceptación');
     c.submit(); expect(api.invite).toHaveBeenCalledTimes(1);
   });
-  it('sends a selected real project without assigning the account', () => {
+  it('sends a selected real project to be assigned on acceptance', () => {
     const c = TestBed.createComponent(InviteWorkerFormComponent).componentInstance;
     c.form.setValue({ ...valid, projectId: 'project' }); c.submit();
     expect(api.invite.calls.mostRecent().args[0].projectId).toBe('project');

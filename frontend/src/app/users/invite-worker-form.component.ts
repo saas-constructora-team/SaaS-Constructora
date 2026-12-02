@@ -66,16 +66,6 @@ import { ProjectService } from '../projects/project.service';
           <fieldset [disabled]="saving() || sent()">
             <legend>Vinculación a la constructora</legend>
             <div class="invite-grid">
-              <label class="board-field" for="invite-role">
-                <span class="field-label">Rol en la constructora</span>
-                <span class="select-wrap">
-                  <svg lucideChevronDown class="select-chevron" [size]="16" [strokeWidth]="1.8" aria-hidden="true"></svg>
-                  <select id="invite-role" class="sage-select" formControlName="role">
-                    <option value="WORKER">Trabajador</option><option value="MEMBER">Miembro</option>
-                  </select>
-                </span>
-                @if (invalid('role')) { <span class="field-error">{{ fieldError('role') }}</span> }
-              </label>
               <label class="board-field" for="invite-project">
                 <span class="field-label">Proyecto (opcional)</span>
                 <span class="select-wrap">
@@ -85,7 +75,7 @@ import { ProjectService } from '../projects/project.service';
                     @for (project of projects(); track project.id) { <option [value]="project.id">{{ project.name }}</option> }
                   </select>
                 </span>
-                <span id="invite-project-help" class="invite-help">Esta vinculación no concede acceso al proyecto. La asignación se realiza después de aceptar la invitación.</span>
+                <span id="invite-project-help" class="invite-help">Si eliges un proyecto, al aceptar la invitación la persona quedará asignada a él. Luego puedes cambiar la asignación desde el detalle del proyecto.</span>
                 @if (invalid('projectId')) { <span class="field-error">{{ fieldError('projectId') }}</span> }
                 @if (projectError()) { <span class="invite-help" role="status">{{ projectError() }}</span> }
               </label>
@@ -278,7 +268,6 @@ export class InviteWorkerFormComponent {
     emergencyContactName: ['', [notBlank, Validators.maxLength(150)]],
     emergencyContactPhone: ['', [notBlank, Validators.maxLength(30)]],
     position: ['', [notBlank, Validators.maxLength(50)]],
-    role: this.fb.nonNullable.control<InvitationRole>('WORKER', [Validators.required, Validators.pattern(/^(WORKER|MEMBER)$/)]),
     projectId: ['']
   });
 

@@ -57,7 +57,7 @@ describe('Route guards and return destinations', () => {
     });
   }
 
-  for (const role of ['MEMBER', 'WORKER', 'UNKNOWN']) {
+  for (const role of ['MEMBER', 'UNKNOWN']) {
     it(`redirects ${role} to projects rather than closing the session`, () => {
       session.set({ ...sessionValue, user: { ...sessionValue.user, role } });
       const result = TestBed.runInInjectionContext(() => permissionGuard(

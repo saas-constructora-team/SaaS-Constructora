@@ -8,9 +8,9 @@ import { LoginResponse } from './auth.model';
 import { InviteWorkerRequest } from './invitation.model';
 
 const request: InviteWorkerRequest = { fullName: 'Worker', documentType: 'NATIONAL_ID', documentNumber: '123',
-  phone: '123', email: 'worker@example.com', emergencyContactName: 'Contact', emergencyContactPhone: '456', position: 'Operario', role: 'WORKER' };
+  phone: '123', email: 'worker@example.com', emergencyContactName: 'Contact', emergencyContactPhone: '456', position: 'Operario' };
 const session: LoginResponse = { accessToken: 'new-token', tokenType: 'Bearer', expiresInSeconds: 3600,
-  user: { id: 'worker', tenantId: 'new-company', role: 'WORKER', fullName: 'Worker', email: request.email } };
+  user: { id: 'worker', tenantId: 'new-company', role: 'MEMBER', fullName: 'Worker', email: request.email } };
 
 describe('Invitation API and central session storage', () => {
   let http: HttpTestingController;

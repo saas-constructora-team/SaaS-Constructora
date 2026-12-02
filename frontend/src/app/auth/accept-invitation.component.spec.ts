@@ -9,7 +9,7 @@ import { InvitationService } from './invitation.service';
 import { RouterTestingHarness } from '@angular/router/testing';
 
 const result: LoginResponse = { accessToken: 'new-token', tokenType: 'Bearer', expiresInSeconds: 3600,
-  user: { id: 'worker', tenantId: 'new-company', role: 'WORKER', fullName: 'Worker', email: 'worker@example.com' } };
+  user: { id: 'worker', tenantId: 'new-company', role: 'MEMBER', fullName: 'Worker', email: 'worker@example.com' } };
 
 describe('AcceptInvitationComponent', () => {
   let params: BehaviorSubject<ReturnType<typeof convertToParamMap>>;

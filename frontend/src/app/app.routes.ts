@@ -20,8 +20,11 @@ export const routes: Routes = [
     path: 'app', component: PrivateShellComponent, canActivate: [authGuard], canActivateChild: [authGuard],
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'proyectos' },
-      // Replace this redirect when the independent dashboard is available.
-      { path: 'dashboard', pathMatch: 'full', redirectTo: 'proyectos' },
+      {
+        path: 'dashboard',
+        loadComponent: () => import('./stats/stats.component')
+          .then(module => module.StatsComponent)
+      },
       { path: 'proyectos', component: ProjectListComponent, resolve: { role: routeRole } },
       {
         path: 'inventario',

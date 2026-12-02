@@ -433,7 +433,7 @@ export class UserManagementComponent implements OnInit {
   permissionOptions(user: UserDirectoryRecord): PermissionOption[] {
     if (user.role === 'ADMIN' || !user.active) {
       return user.role === 'ADMIN' && user.active
-        ? [{ action: 'demote', label: 'Cambiar a MEMBER', enabled: this.canManagePermissions(), granted: false }]
+        ? [{ action: 'demote', label: 'Cambiar a miembro', enabled: this.canManagePermissions(), granted: false }]
         : [];
     }
     const options: PermissionOption[] = [
@@ -467,7 +467,7 @@ export class UserManagementComponent implements OnInit {
 
     const descriptions: Record<PermissionAction, string> = {
       promote: 'convertir en ADMIN, con acceso a la administración de la constructora, a',
-      demote: 'cambiar a MEMBER, retirando el rol de administrador, a',
+      demote: 'cambiar a miembro, retirando el rol de administrador, a',
       grantPersonnel: 'permitir gestionar personal a',
       revokePersonnel: 'revocar la gestión de personal de',
       grantAssignmentCandidates: 'permitir consultar candidatos a asignación a',

@@ -30,7 +30,7 @@ describe('PermissionService', () => {
     expect(Object.values(service.capabilities()).every(state => state === 'granted')).toBeTrue();
   });
 
-  for (const role of ['MEMBER', 'WORKER'] as const) {
+  for (const role of ['MEMBER'] as const) {
     it(`denies administrative capabilities but leaves personnel unknown for ${role}`, () => {
       session.set(login(role));
       expect(service.capabilities()).toEqual({ administerUsers: 'denied', managePermissions: 'denied',
@@ -84,7 +84,7 @@ describe('PermissionService', () => {
     expect(service.capabilities().manageSiteLog).toBe('unknown');
     session.set(login('ADMIN', 'another', 'another-token'));
     expect(service.capabilities().createProjects).toBe('granted');
-    session.set(login('WORKER', 'another', 'worker-token'));
+    session.set(login('MEMBER', 'another', 'member-token'));
     expect(service.capabilities().managePersonnel).toBe('unknown');
     expect(service.capabilities().manageSiteLog).toBe('unknown');
   });
