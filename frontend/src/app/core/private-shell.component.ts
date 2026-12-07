@@ -5,8 +5,6 @@ import {
   LucideBookOpen,
   LucideBoxes,
   LucideChartColumn,
-  LucideCheck,
-  LucideChevronDown,
   LucideColumns3,
   LucideLayoutGrid,
   LucideLogOut,
@@ -27,8 +25,6 @@ import { PermissionService } from './permission.service';
     LucideBookOpen,
     LucideBoxes,
     LucideChartColumn,
-    LucideCheck,
-    LucideChevronDown,
     LucideColumns3,
     LucideLayoutGrid,
     LucideLogOut,
@@ -41,6 +37,16 @@ import { PermissionService } from './permission.service';
           <span class="brand-mark" aria-label="Constructora" title="Constructora">C</span>
 
             <nav class="sidebar-nav" aria-label="Secciones principales">
+              <a
+                class="nav-tab"
+                title="Estadísticas"
+                aria-label="Estadísticas"
+                routerLink="/app/dashboard" routerLinkActive="active" ariaCurrentWhenActive="page"
+                (click)="onNavigate('/app/dashboard')"
+              >
+                <svg lucideChartColumn [size]="22" [strokeWidth]="1.6" aria-hidden="true"></svg>
+                <span class="nav-label">Estadísticas</span>
+              </a>
               <a
                 class="nav-tab"
                 title="Estadísticas"
