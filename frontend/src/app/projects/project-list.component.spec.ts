@@ -195,7 +195,7 @@ describe('ProjectListComponent', () => {
     fixture.detectChanges();
     expect(stageMenu.matches(':popover-open')).toBeTrue();
 
-    fixture.nativeElement.querySelector('.brand').click();
+    (fixture.nativeElement.querySelector('.topbar') as HTMLElement).click();
     fixture.detectChanges();
     expect(stageMenu.matches(':popover-open')).toBeFalse();
 

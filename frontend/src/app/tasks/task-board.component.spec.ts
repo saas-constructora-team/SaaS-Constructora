@@ -66,6 +66,7 @@ describe('TaskBoardComponent', () => {
   };
 
   beforeEach(async () => {
+    sessionStorage.removeItem('sage.active-project');
     taskService.getBoard.and.returnValue(of(board));
     taskService.create.and.returnValue(of(task('created', 'Nueva tarea', null)));
     taskService.moveToStage.and.returnValue(of(task('task-1', 'Colocar encofrado', null)));
@@ -113,10 +114,11 @@ describe('TaskBoardComponent', () => {
     expect(component.statusTone(task('x', 'Otro', null, 'Otro'))).toBe('neutral');
   });
 
-  it('requests only the selected project when the filter changes', () => {
+  it('requests only the active project when it changes', () => {
     taskService.getBoard.calls.reset();
-    component.onProjectChange({ target: { value: 'project-2' } } as unknown as Event);
-    expect(component.selectedProjectId()).toBe('project-2');
+    component.activeProject.setProject('project-2');
+    fixture.detectChanges();
+    expect(component.activeProject.projectId()).toBe('project-2');
     expect(taskService.getBoard).toHaveBeenCalledWith('project-2');
   });
 
@@ -205,7 +207,8 @@ describe('TaskBoardComponent', () => {
   }));
 
   it('ignora el SSE de otro proyecto cuando hay un filtro activo', fakeAsync(() => {
-    component.onProjectChange({ target: { value: 'project-1' } } as unknown as Event);
+    component.activeProject.setProject('project-1');
+    fixture.detectChanges();
     taskService.getBoard.calls.reset();
     const handler = realtimeService.changes.calls.mostRecent().args[0] as
       (event: ProjectChangeEvent) => void;

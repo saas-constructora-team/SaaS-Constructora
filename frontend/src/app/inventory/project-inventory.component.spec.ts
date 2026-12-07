@@ -21,7 +21,7 @@ const project: Project = {
   estimatedDeliveryDate: null, lotOwnership: null, hasDeeds: false, hasTopographicSurvey: false,
   hasPreviousPlans: false, hasSitePhotos: false, status: 'ACTIVE', createdAt: '', currentStageId: null
 };
-const emptyInventory: InventorySnapshot = { availability: 'available', materials: [], movements: [], summary: null };
+const emptyInventory: InventorySnapshot = { availability: 'available', materials: [], movements: [], expenses: [], incomes: [], summary: null };
 
 describe('ProjectInventoryComponent', () => {
   let projects: jasmine.SpyObj<ProjectService>;
@@ -33,7 +33,15 @@ describe('ProjectInventoryComponent', () => {
   beforeEach(() => {
     session = signal<LoginResponse | null>(initialSession);
     projects = jasmine.createSpyObj('ProjectService', ['list']); projects.list.and.returnValue(of([project]));
-    inventory = jasmine.createSpyObj('InventoryService', ['load']); inventory.load.and.returnValue(of({ availability: 'unavailable' }));
+    inventory = jasmine.createSpyObj('InventoryService',
+      ['load', 'createMaterial', 'addPurchase', 'addConsumption', 'createExpense', 'createIncome', 'updateBudget']);
+    inventory.load.and.returnValue(of({ availability: 'unavailable' }));
+    inventory.createMaterial.and.returnValue(of({}));
+    inventory.addPurchase.and.returnValue(of({}));
+    inventory.addConsumption.and.returnValue(of({}));
+    inventory.createExpense.and.returnValue(of({}));
+    inventory.createIncome.and.returnValue(of({}));
+    inventory.updateBudget.and.returnValue(of({ approvedBudget: 2500, currency: 'COP' }));
     TestBed.configureTestingModule({ providers: [
       provideHttpClient(), provideHttpClientTesting(),
       provideRouter([{ path: 'app/proyecto/:projectRef/inventario', component: ProjectInventoryComponent }]),
@@ -68,16 +76,72 @@ describe('ProjectInventoryComponent', () => {
     expect(component.summary()).toBeNull(); expect(component.materials()).toEqual([]);
   });
 
-  it('offers editable preparation without saving purchases or changing data', async () => {
+  it('saves a new material through the API and reloads the inventory', async () => {
+    inventory.load.and.returnValue(of(emptyInventory));
     const { harness, component } = await render();
     const add = Array.from(harness.routeNativeElement!.querySelectorAll('button')).find(button => button.textContent === 'Agregar material')!;
     add.click(); harness.detectChanges();
     expect(component.operation()).toBe('material');
     expect(harness.routeNativeElement!.querySelector('form')).not.toBeNull();
-    const save = Array.from(harness.routeNativeElement!.querySelectorAll('button')).find(button => button.textContent === 'Guardar no disponible')!;
-    expect(save.disabled).toBeTrue(); save.click();
-    expect(component.materials()).toEqual([]); expect(component.movements()).toEqual([]);
-    expect(inventory.load).toHaveBeenCalledTimes(1);
+    component.save({
+      name: 'Cemento', description: 'Estructura', category: 'Obra', unit: 'kg', materialId: null,
+      quantity: 2, unitPrice: 10, purchasedOn: '2026-01-01', reason: null, notes: null, amount: null
+    });
+    expect(inventory.createMaterial).toHaveBeenCalledWith(project.id, jasmine.objectContaining({
+      name: 'Cemento', category: 'Obra', unit: 'kg', quantity: 2, unitPrice: 10, purchaseDate: '2026-01-01'
+    }));
+    expect(inventory.load).toHaveBeenCalledTimes(2);
+    expect(component.operation()).toBeNull();
+  });
+
+  it('saves expenses and incomes through their API endpoints', async () => {
+    const { component } = await render();
+    component.openOperation('expense', new Event('click'));
+    component.save({
+      name: null, description: 'Mano de obra', category: 'Personal', unit: null, materialId: null,
+      quantity: null, unitPrice: null, purchasedOn: '2026-01-02', reason: null, notes: 'Pago', amount: 150
+    });
+    expect(inventory.createExpense).toHaveBeenCalledWith(project.id, jasmine.objectContaining({
+      description: 'Mano de obra', amount: 150, date: '2026-01-02', category: 'Personal', notes: 'Pago'
+    }));
+    component.openOperation('income', new Event('click'));
+    component.save({
+      name: null, description: 'Aporte', category: null, unit: null, materialId: null,
+      quantity: null, unitPrice: null, purchasedOn: '2026-01-03', reason: null, notes: null, amount: 500
+    });
+    expect(inventory.createIncome).toHaveBeenCalledWith(project.id, jasmine.objectContaining({
+      description: 'Aporte', amount: 500, date: '2026-01-03'
+    }));
+    expect(inventory.load).toHaveBeenCalledTimes(3);
+  });
+
+  it('updates the approved budget from the inventory section and reloads', async () => {
+    inventory.load.and.returnValue(of(emptyInventory));
+    const { harness, component } = await render();
+    component.openBudget(); harness.detectChanges();
+    expect(component.budgetOpen()).toBeTrue();
+    component.budgetForm.setValue({ approvedBudget: 2500, currency: 'cop' });
+    component.saveBudget(); harness.detectChanges();
+    expect(inventory.updateBudget).toHaveBeenCalledWith(project.id, { approvedBudget: 2500, currency: 'COP' });
+    expect(inventory.load).toHaveBeenCalledTimes(2);
+    expect(component.budgetOpen()).toBeFalse();
+  });
+
+  it('shows incomes and expenses in the movement history', async () => {
+    inventory.load.and.returnValue(of({
+      ...emptyInventory,
+      movements: [
+        { id: 'i1', materialId: null, materialName: 'Aporte', type: 'income', quantity: null, unit: '', totalCost: 500, occurredOn: '2026-01-03' },
+        { id: 'e1', materialId: null, materialName: 'Mano de obra', type: 'expense', quantity: null, unit: '', totalCost: 150, occurredOn: '2026-01-02' }
+      ]
+    }));
+    const { harness } = await render();
+    const text = harness.routeNativeElement!.textContent!;
+    expect(text).toContain('Entrada de dinero');
+    expect(text).toContain('Aporte');
+    expect(text).toContain('+500');
+    expect(text).toContain('Mano de obra');
+    expect(text).toContain('−150');
   });
 
   it('renders a genuine empty snapshot distinctly', async () => {
@@ -138,12 +202,16 @@ describe('ProjectInventoryComponent', () => {
   });
   for (const [label, mode, title] of [
     ['Agregar material', 'material', 'Registrar material comprado'],
-    ['Preparar compra adicional', 'purchase', 'Compra adicional'],
-    ['Preparar consumo', 'consumption', 'Consumo de material']
+    ['Compra adicional', 'purchase', 'Compra adicional'],
+    ['Registrar consumo', 'consumption', 'Consumo de material'],
+    ['Registrar gasto', 'expense', 'Registrar gasto'],
+    ['Registrar entrada de dinero', 'income', 'Registrar entrada de dinero']
   ] as const) {
     it(`opens ${mode} immediately in a modal and Cancel restores focus to its trigger`, async () => {
+      inventory.load.and.returnValue(of(emptyInventory));
       const { harness, component } = await render();
       const trigger = Array.from(harness.routeNativeElement!.querySelectorAll('button')).find(button => button.textContent?.trim() === label)!;
+      expect(trigger.disabled).toBeFalse();
       trigger.focus(); trigger.click(); harness.detectChanges();
       const dialog = harness.routeNativeElement!.querySelector('dialog') as HTMLDialogElement;
       expect(dialog.open).toBeTrue(); expect(dialog.matches(':modal')).toBeTrue();
@@ -158,6 +226,7 @@ describe('ProjectInventoryComponent', () => {
   }
 
   it('closes on Escape, returns focus, and can open another operation', async () => {
+    inventory.load.and.returnValue(of(emptyInventory));
     const { harness, component } = await render();
     const trigger = Array.from(harness.routeNativeElement!.querySelectorAll('button')).find(button => button.textContent === 'Agregar material')!;
     trigger.click(); harness.detectChanges();
@@ -167,6 +236,12 @@ describe('ProjectInventoryComponent', () => {
     const close = Array.from(harness.routeNativeElement!.querySelectorAll('dialog button')).find(button => button.textContent === 'Cerrar formulario') as HTMLButtonElement;
     close.click(); harness.detectChanges(); expect(component.operation()).toBeNull();
     TestBed.inject(HttpTestingController).expectNone(() => true);
+  });
+
+  it('keeps operations disabled while inventory is unavailable', async () => {
+    const { harness } = await render();
+    const add = Array.from(harness.routeNativeElement!.querySelectorAll('button')).find(button => button.textContent?.trim() === 'Agregar material')!;
+    expect(add.disabled).toBeTrue();
   });
 
 });

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { BarChart, PieChart } from 'echarts/charts';
 import { GridComponent, LegendComponent, TooltipComponent } from 'echarts/components';
@@ -6,8 +6,7 @@ import * as echarts from 'echarts/core';
 import type { EChartsCoreOption } from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
 import { NgxEchartsDirective, provideEchartsCore } from 'ngx-echarts';
-import { Project } from '../projects/project.model';
-import { ProjectService } from '../projects/project.service';
+import { ActiveProjectService } from '../core/active-project.service';
 import { MetricValue, ProjectProgressStat, StatsResponse } from './stats.model';
 import { StatsService, statsErrorMessage } from './stats.service';
 
@@ -34,20 +33,10 @@ echarts.use([
   template: `
     <section class="stats-page">
       <div class="stats-toolbar">
-        <label class="stats-filter" for="stats-project">
-          <span>Proyecto</span>
-          <select
-            id="stats-project"
-            class="stats-select"
-            [value]="selectedProject()"
-            (change)="onProjectChange($event)"
-          >
-            <option value="">Toda la empresa</option>
-            @for (project of projects(); track project.id) {
-              <option [value]="project.id">{{ project.name }}</option>
-            }
-          </select>
-        </label>
+        <p class="stats-scope">
+          <span>Alcance</span>
+          <strong>{{ scopeLabel() }}</strong>
+        </p>
         <button class="stats-refresh" type="button" [disabled]="loading()" (click)="refresh()">
           Actualizar
         </button>
@@ -174,16 +163,14 @@ echarts.use([
       padding: 18px 24px; background: var(--sage-surface);
       border: 1px solid var(--sage-separator); border-radius: var(--sage-radius-card);
     }
-    .stats-filter { display: grid; gap: 6px; min-width: 260px; flex: 1 1 280px; }
-    .stats-filter > span {
+    .stats-scope { display: grid; gap: 6px; margin: 0; flex: 1 1 280px; }
+    .stats-scope > span {
       color: var(--sage-text-secondary); font: 500 12px/20px var(--sage-font-display);
     }
-    .stats-select {
-      width: 100%; padding: 10px 12px; color: var(--sage-text-primary);
-      background: var(--sage-surface); border: 1px solid var(--sage-separator);
-      border-radius: var(--sage-radius-compact); font: 400 14px/1.4 var(--sage-font-display);
+    .stats-scope > strong {
+      color: var(--sage-text-primary); font: 500 14px/1.4 var(--sage-font-display);
     }
-    .stats-select:focus-visible, .stats-refresh:focus-visible {
+    .stats-refresh:focus-visible {
       outline: 2px solid var(--sage-accent); outline-offset: 2px;
     }
     .stats-refresh {
@@ -247,14 +234,15 @@ echarts.use([
 })
 export class StatsComponent {
   private readonly statsService = inject(StatsService);
-  private readonly projectService = inject(ProjectService);
+  private readonly activeProject = inject(ActiveProjectService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
-  readonly projects = signal<Project[]>([]);
-  readonly selectedProject = signal('');
   readonly stats = signal<StatsResponse | null>(null);
+  readonly scopeLabel = computed(() =>
+    this.activeProject.selectedProject()?.name ?? 'Toda la empresa'
+  );
 
   readonly stageOptions = computed<EChartsCoreOption>(() =>
     this.barOptions(this.stats()?.tasksByStage ?? []));
@@ -268,16 +256,14 @@ export class StatsComponent {
   private readonly numberFormat = new Intl.NumberFormat('es-CO');
 
   constructor() {
-    this.loadProjects();
-  }
-
-  onProjectChange(event: Event): void {
-    this.selectedProject.set((event.target as HTMLSelectElement).value);
-    this.loadStats();
+    effect(() => {
+      const projectId = this.activeProject.projectId();
+      untracked(() => this.loadStats(projectId || null));
+    });
   }
 
   refresh(): void {
-    this.loadStats();
+    this.loadStats(this.activeProject.projectId() || null);
   }
 
   formatNumber(value: number): string {
@@ -288,25 +274,10 @@ export class StatsComponent {
     return companyId.slice(0, 8).toUpperCase();
   }
 
-  private loadProjects(): void {
-    this.projectService.list()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: projects => {
-          this.projects.set(projects);
-          this.loadStats();
-        },
-        error: error => {
-          this.error.set(statsErrorMessage(error));
-          this.loading.set(false);
-        }
-      });
-  }
-
-  private loadStats(): void {
+  private loadStats(projectId: string | null): void {
     this.loading.set(true);
     this.error.set(null);
-    this.statsService.get(this.selectedProject() || null)
+    this.statsService.get(projectId)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: response => {

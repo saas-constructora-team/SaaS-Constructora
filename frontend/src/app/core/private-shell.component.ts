@@ -1,10 +1,12 @@
-import { Component, HostListener, inject, signal } from '@angular/core';
+import { Component, computed, HostListener, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '../auth/auth.service';
 import {
   LucideBookOpen,
   LucideBoxes,
   LucideChartColumn,
+  LucideCheck,
+  LucideChevronDown,
   LucideColumns3,
   LucideLayoutGrid,
   LucideLogOut,
@@ -12,6 +14,7 @@ import {
 } from '@lucide/angular';
 import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
+import { ActiveProjectService } from './active-project.service';
 import { PermissionService } from './permission.service';
 
 @Component({
@@ -24,6 +27,8 @@ import { PermissionService } from './permission.service';
     LucideBookOpen,
     LucideBoxes,
     LucideChartColumn,
+    LucideCheck,
+    LucideChevronDown,
     LucideColumns3,
     LucideLayoutGrid,
     LucideLogOut,
@@ -36,16 +41,6 @@ import { PermissionService } from './permission.service';
           <span class="brand-mark" aria-label="Constructora" title="Constructora">C</span>
 
             <nav class="sidebar-nav" aria-label="Secciones principales">
-              <a
-                class="nav-tab"
-                title="Proyectos"
-                aria-label="Proyectos"
-                routerLink="/app/proyectos" routerLinkActive="active" ariaCurrentWhenActive="page"
-                (click)="onNavigate('/app/proyectos')"
-              >
-                <svg lucideLayoutGrid [size]="22" [strokeWidth]="1.6" aria-hidden="true"></svg>
-                <span class="nav-label">Proyectos</span>
-              </a>
               <a
                 class="nav-tab"
                 title="Estadísticas"
@@ -80,13 +75,23 @@ import { PermissionService } from './permission.service';
                 class="nav-tab"
                 title="Inventario"
                 aria-label="Inventario"
-                routerLink="/app/inventario"
+                [routerLink]="inventoryLink()"
                 [class.active]="inventoryActive()"
                 [attr.aria-current]="inventoryActive() ? 'page' : null"
-                (click)="onNavigate('/app/inventario')"
+                (click)="onNavigateInventory()"
               >
                 <svg lucideBoxes [size]="22" [strokeWidth]="1.6" aria-hidden="true"></svg>
                 <span class="nav-label">Inventario</span>
+              </a>
+              <a
+                class="nav-tab"
+                title="Proyectos"
+                aria-label="Proyectos"
+                routerLink="/app/proyectos" routerLinkActive="active" ariaCurrentWhenActive="page"
+                (click)="onNavigate('/app/proyectos')"
+              >
+                <svg lucideLayoutGrid [size]="22" [strokeWidth]="1.6" aria-hidden="true"></svg>
+                <span class="nav-label">Proyectos</span>
               </a>
               @if (permissions.capabilities().administerUsers === 'granted') {
               <a
@@ -133,11 +138,57 @@ import { PermissionService } from './permission.service';
 
         <div class="workspace">
           <header class="welcome-header">
-            <div>
+            <div class="welcome-copy">
               <h1 class="welcome-title">{{ sectionTitle() }}</h1>
               @if (sectionSubtitle()) {
                 <p class="welcome-subtitle">{{ sectionSubtitle() }}</p>
               }
+            </div>
+            <div class="header-project">
+              <span class="header-project-label" id="header-project-label">Proyecto</span>
+              <div class="header-project-select-wrap">
+                <button
+                  type="button"
+                  class="header-project-trigger"
+                  [class.is-open]="projectMenuOpen"
+                  aria-haspopup="listbox"
+                  [attr.aria-expanded]="projectMenuOpen"
+                  aria-labelledby="header-project-label"
+                  (click)="toggleProjectMenu($event)"
+                  (keydown)="onProjectTriggerKeydown($event)"
+                >
+                  <span class="header-project-current" [class.is-placeholder]="!activeProject.selectedProject()">
+                    {{ activeProject.selectedProject()?.name ?? 'Selecciona un proyecto' }}
+                  </span>
+                  <svg lucideChevronDown class="header-project-chevron" [size]="16" [strokeWidth]="1.8" aria-hidden="true"></svg>
+                </button>
+                @if (projectMenuOpen) {
+                  <div
+                    class="header-project-menu"
+                    role="listbox"
+                    aria-labelledby="header-project-label"
+                    (keydown.escape)="closeProjectMenu()"
+                  >
+                    @for (project of activeProject.projects(); track project.id) {
+                      <button
+                        type="button"
+                        class="header-project-option"
+                        role="option"
+                        [attr.aria-selected]="project.id === activeProject.projectId()"
+                        [class.is-selected]="project.id === activeProject.projectId()"
+                        (click)="selectProject(project.id)"
+                      >
+                        <span class="header-project-option-label">{{ project.name }}</span>
+                        @if (project.id === activeProject.projectId()) {
+                          <svg lucideCheck class="header-project-option-check" [size]="16" [strokeWidth]="2" aria-hidden="true"></svg>
+                        }
+                      </button>
+                    } @empty {
+                      <p class="header-project-empty">No hay proyectos disponibles.</p>
+                    }
+                  </div>
+                }
+              </div>
             </div>
           </header>
 
@@ -158,14 +209,21 @@ export class PrivateShellComponent {
   readonly router = inject(Router);
   readonly route = inject(ActivatedRoute);
   readonly permissions = inject(PermissionService);
+  readonly activeProject = inject(ActiveProjectService);
 
   sidebarExpanded = false;
   accountMenuOpen = false;
+  projectMenuOpen = false;
   readonly inventoryActive = signal(this.isInventoryUrl(this.router.url));
   readonly sectionTitle = signal(this.titleFor(this.router.url));
   readonly sectionSubtitle = signal(this.subtitleFor(this.router.url));
+  readonly inventoryLink = computed<readonly string[]>(() => {
+    const projectId = this.activeProject.projectId();
+    return projectId ? ['/app/proyecto', projectId, 'inventario'] : ['/app/inventario'];
+  });
 
   constructor() {
+    this.activeProject.loadProjects();
     this.router.events.pipe(
       filter((event): event is NavigationEnd => event instanceof NavigationEnd),
       takeUntilDestroyed()
@@ -173,6 +231,10 @@ export class PrivateShellComponent {
       this.inventoryActive.set(this.isInventoryUrl(event.urlAfterRedirects));
       this.sectionTitle.set(this.titleFor(event.urlAfterRedirects));
       this.sectionSubtitle.set(this.subtitleFor(event.urlAfterRedirects));
+      const projectId = this.projectIdFromUrl(event.urlAfterRedirects);
+      if (projectId && projectId !== this.activeProject.projectId()) {
+        this.activeProject.setProject(projectId);
+      }
     });
   }
 
@@ -235,6 +297,51 @@ export class PrivateShellComponent {
       : true;
   }
 
+  /** Inventario abre directamente el proyecto activo; sin proyecto, la lista general. */
+  onNavigateInventory(): void {
+    this.accountMenuOpen = false;
+    const target = this.inventoryLink().join('/');
+    this.sidebarExpanded = this.router.url.startsWith(target)
+      ? !this.sidebarExpanded
+      : true;
+  }
+
+  /**
+   * Selección desde la barra superior: persiste el proyecto y abre su inventario.
+   */
+  toggleProjectMenu(event: MouseEvent): void {
+    event.stopPropagation();
+    this.accountMenuOpen = false;
+    this.projectMenuOpen = !this.projectMenuOpen;
+  }
+
+  onProjectTriggerKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Escape') {
+      this.closeProjectMenu();
+      return;
+    }
+    if (event.key === 'ArrowDown' && !this.projectMenuOpen) {
+      event.preventDefault();
+      this.projectMenuOpen = true;
+    }
+  }
+
+  closeProjectMenu(): void {
+    this.projectMenuOpen = false;
+  }
+
+  selectProject(projectId: string): void {
+    this.projectMenuOpen = false;
+    this.accountMenuOpen = false;
+    this.activeProject.setProject(projectId);
+    void this.router.navigate(['/app/proyecto', projectId, 'inventario']);
+  }
+
+  private projectIdFromUrl(url: string): string | null {
+    const match = url.split(/[?#]/)[0].match(/^\/app\/proyecto\/([^/]+)/);
+    return match ? decodeURIComponent(match[1]) : null;
+  }
+
   toggleAccountMenu(): void {
     this.sidebarExpanded = true;
     this.accountMenuOpen = !this.accountMenuOpen;
@@ -242,10 +349,14 @@ export class PrivateShellComponent {
 
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: MouseEvent): void {
-    const clickedInsideSidebar = (event.target as HTMLElement | null)?.closest?.('.app-sidebar');
+    const target = event.target as HTMLElement | null;
+    const clickedInsideSidebar = target?.closest?.('.app-sidebar');
     if (!clickedInsideSidebar && (this.sidebarExpanded || this.accountMenuOpen)) {
       this.sidebarExpanded = false;
       this.accountMenuOpen = false;
+    }
+    if (!target?.closest?.('.header-project') && this.projectMenuOpen) {
+      this.projectMenuOpen = false;
     }
   }
 

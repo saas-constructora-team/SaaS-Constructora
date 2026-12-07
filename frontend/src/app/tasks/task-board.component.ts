@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
 import {
   LucideChevronDown,
   LucideGripVertical,
@@ -11,6 +11,7 @@ import {
 } from '@lucide/angular';
 import { watchProjectChanges } from '../core/project-changes';
 import { RealtimeService } from '../core/realtime.service';
+import { ActiveProjectService } from '../core/active-project.service';
 import {
   Project,
   ProjectAssignment,
@@ -229,18 +230,6 @@ function inputChecked(event: Event): boolean {
       }
 
       <section class="board-toolbar" aria-label="Filtros del tablero">
-        <label class="board-field">
-          <span class="field-label">Proyecto</span>
-          <span class="select-wrap">
-            <svg lucideChevronDown class="select-chevron" [size]="16" [strokeWidth]="1.8" aria-hidden="true"></svg>
-            <select class="sage-select" [value]="selectedProjectId()" (change)="onProjectChange($event)">
-              <option value="">Todos los proyectos</option>
-              @for (project of projectsList(); track project.id) {
-                <option [value]="project.id">{{ project.name }}</option>
-              }
-            </select>
-          </span>
-        </label>
         <label class="board-field board-search">
           <span class="field-label">Buscar tarea</span>
           <span class="search-field">
@@ -436,7 +425,7 @@ function inputChecked(event: Event): boolean {
                       <select
                         class="sage-select"
                         [value]="newProjectId()"
-                        [disabled]="saving() || !!editingTaskId()"
+                        [disabled]="saving() || !!editingTaskId() || !!activeProject.projectId()"
                         (change)="onNewProjectChange($event)"
                       >
                         @for (project of projectsList(); track project.id) {
@@ -757,6 +746,7 @@ export class TaskBoardComponent implements OnInit, OnDestroy {
   private readonly tasks = inject(TaskService);
   private readonly projects = inject(ProjectService);
   private readonly realtime = inject(RealtimeService);
+  readonly activeProject = inject(ActiveProjectService);
   private stopWatchingChanges: (() => void) | null = null;
 
   readonly noStageKey = NO_STAGE_KEY;
@@ -782,7 +772,6 @@ export class TaskBoardComponent implements OnInit, OnDestroy {
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
   readonly actionError = signal<string | null>(null);
-  readonly selectedProjectId = signal('');
   readonly search = signal('');
 
   readonly statuses = signal<TaskStatusInfo[]>([]);
@@ -875,13 +864,22 @@ export class TaskBoardComponent implements OnInit, OnDestroy {
     return columns.sort((a, b) => a.order - b.order || a.name.localeCompare(b.name, 'es'));
   });
 
+  constructor() {
+    effect(() => {
+      const projectId = this.activeProject.projectId();
+      untracked(() => {
+        this.closeAdd();
+        this.load();
+        this.watchRealtime();
+      });
+    });
+  }
+
   ngOnInit(): void {
     this.projects.list().subscribe({
       next: list => this.projectsList.set(list),
       error: err => this.error.set(projectErrorMessage(err))
     });
-    this.load();
-    this.watchRealtime();
   }
 
   ngOnDestroy(): void {
@@ -889,18 +887,11 @@ export class TaskBoardComponent implements OnInit, OnDestroy {
     this.stopWatchingChanges = null;
   }
 
-  onProjectChange(event: Event): void {
-    this.selectedProjectId.set(inputValue(event));
-    this.closeAdd();
-    this.watchRealtime();
-    this.load();
-  }
-
   /** El tablero se actualiza solo: el backend avisa y aquí se vuelve a consultar. */
   private watchRealtime(): void {
     this.stopWatchingChanges?.();
     this.stopWatchingChanges = watchProjectChanges(this.realtime, {
-      projectId: this.selectedProjectId() || undefined,
+      projectId: this.activeProject.projectId() || undefined,
       sections: ['STAGE'],
       onReload: () => this.load()
     });
@@ -980,8 +971,9 @@ export class TaskBoardComponent implements OnInit, OnDestroy {
     this.newTitle.set('');
     this.newDescription.set('');
     const options = this.addProjects(column);
-    const preferred = this.selectedProjectId() && options.some(p => p.id === this.selectedProjectId())
-      ? this.selectedProjectId()
+    const activeProjectId = this.activeProject.projectId();
+    const preferred = activeProjectId && options.some(p => p.id === activeProjectId)
+      ? activeProjectId
       : options[0]?.id ?? '';
     this.newProjectId.set(preferred);
     const stageId = column.key === NO_STAGE_KEY
@@ -1234,7 +1226,7 @@ export class TaskBoardComponent implements OnInit, OnDestroy {
   private load(): void {
     this.loading.set(true);
     this.error.set(null);
-    this.tasks.getBoard(this.selectedProjectId() || null).subscribe({
+    this.tasks.getBoard(this.activeProject.projectId() || null).subscribe({
       next: board => {
         this.board.set(board);
         this.loading.set(false);
