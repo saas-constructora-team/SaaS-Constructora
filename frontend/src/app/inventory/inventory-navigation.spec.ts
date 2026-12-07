@@ -24,6 +24,7 @@ describe('Inventory sidebar navigation', () => {
   const login: LoginResponse = { accessToken: 'test-token', tokenType: 'Bearer', expiresInSeconds: 3600,
     user: { id: 'user', tenantId: 'tenant', fullName: 'Usuario', email: 'user@example.com', role: 'ADMIN' } };
   beforeEach(() => {
+    sessionStorage.removeItem('sage.active-project');
     session = signal<LoginResponse | null>(login); logout = jasmine.createSpy('logout');
     inventory = jasmine.createSpyObj('InventoryService', ['load']); inventory.load.and.returnValue(of({ availability: 'unavailable' }));
     TestBed.configureTestingModule({ providers: [
@@ -58,6 +59,7 @@ describe('Inventory sidebar navigation', () => {
   }
 
   it('keeps Inventario active in the project inventory and preserves other active menu states', async () => {
+    inventory.load.and.returnValue(of({ availability: 'available', materials: [], movements: [], expenses: [], incomes: [], summary: null }));
     const harness = await RouterTestingHarness.create('/app/inventario');
     await harness.fixture.whenStable(); harness.detectChanges();
     const link = harness.routeNativeElement!.querySelector('.inventory-project-card a') as HTMLAnchorElement;
@@ -71,7 +73,7 @@ describe('Inventory sidebar navigation', () => {
     add.click(); harness.detectChanges();
     const dialog = harness.routeNativeElement!.querySelector('dialog') as HTMLDialogElement;
     expect(dialog.open).toBeTrue();
-    expect(Array.from(dialog.querySelectorAll('button')).find(button => button.textContent === 'Guardar no disponible')!.disabled).toBeTrue();
+    expect(Array.from(dialog.querySelectorAll('button')).find(button => button.textContent === 'Guardar')!.disabled).toBeFalse();
     Array.from(dialog.querySelectorAll('button')).find(button => button.textContent === 'Cancelar')!.click();
     harness.detectChanges(); expect(harness.routeNativeElement!.querySelector('dialog')).toBeNull();
     await harness.navigateByUrl('/app/tablero'); harness.detectChanges();

@@ -2,16 +2,17 @@
 <section class="panel draft-panel" aria-labelledby="inventory-form-title">
   <header class="section-header">
     <div>
-      <p class="eyebrow">Preparación · Sin guardar</p>
-      <h2 id="inventory-form-title" tabindex="-1">{{ mode === 'material' ? 'Registrar material comprado' : mode === 'purchase' ? 'Compra adicional' : 'Consumo de material' }}</h2>
+      <p class="eyebrow">Registro de inventario</p>
+      <h2 id="inventory-form-title" tabindex="-1">{{ title }}</h2>
     </div>
-    <button class="button secondary" type="button" (click)="close()">Cerrar formulario</button>
+    <button class="button secondary" type="button" [disabled]="saving" (click)="close()">Cerrar formulario</button>
   </header>
-  <p class="muted" id="inventory-form-help">Puedes revisar los datos. El registro de operaciones todavía no está disponible y este formulario no guarda cambios.</p>
+  <p class="muted" id="inventory-form-help">Los campos marcados con * son obligatorios. Al guardar, la operación se registra en el inventario del proyecto.</p>
   @if (notice()) { <p class="notice" role="status">{{ notice() }}</p> }
-  <form [formGroup]="form" (ngSubmit)="review()" novalidate aria-describedby="inventory-form-help">
+  @if (errorMessage) { <p class="field-error" role="alert">{{ errorMessage }}</p> }
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate aria-describedby="inventory-form-help">
     <div class="form-grid">
-      @if (mode === 'material') {
+      @if (isMaterialMode) {
         @for (field of ['name', 'description', 'category', 'unit']; track field) {
           <label class="field" [for]="'inventory-' + field">
             <span>{{ field === 'name' ? 'Nombre' : field === 'description' ? 'Descripción' : field === 'category' ? 'Categoría' : 'Unidad de medida' }} *</span>
@@ -23,7 +24,7 @@
             }
           </label>
         }
-      } @else {
+      } @else if (needsMaterial) {
         <label class="field wide" for="inventory-material">
           <span>Material existente *</span>
           <select id="inventory-material" formControlName="materialId" required [attr.disabled]="materials.length ? null : ''"
@@ -37,38 +38,70 @@
         @if (selectedMaterial(); as material) {
           <p class="stock wide">Existencias disponibles: <strong>{{ material.quantityAvailable | number:'1.0-4' }} {{ material.unit }}</strong></p>
         }
-      }
-      <label class="field" for="inventory-quantity">
-        <span>{{ mode === 'consumption' ? 'Cantidad utilizada' : 'Cantidad comprada' }} *</span>
-        <input id="inventory-quantity" type="number" step="any" min="0" formControlName="quantity" required
-          [attr.aria-invalid]="invalid('quantity') || (form.touched && form.hasError('insufficientStock'))" aria-describedby="inventory-quantity-error">
-        @if (invalid('quantity')) { <span id="inventory-quantity-error" class="field-error">{{ message('quantity') }}</span> }
-      </label>
-      @if (mode !== 'consumption') {
-        <label class="field" for="inventory-unit-price">
-          <span>Precio unitario *</span>
-          <input id="inventory-unit-price" type="number" step="any" min="0" formControlName="unitPrice" required
-            [attr.aria-invalid]="invalid('unitPrice')" aria-describedby="inventory-price-error">
-          @if (invalid('unitPrice')) { <span id="inventory-price-error" class="field-error">{{ message('unitPrice') }}</span> }
+      } @else {
+        <label class="field wide" for="inventory-description">
+          <span>Descripción *</span>
+          <input id="inventory-description" formControlName="description" type="text" required
+            [attr.aria-invalid]="invalid('description')" aria-describedby="inventory-description-error">
+          @if (invalid('description')) { <span id="inventory-description-error" class="field-error">{{ message('description') }}</span> }
         </label>
-        <label class="field" for="inventory-purchase-date">
-          <span>Fecha de compra *</span>
-          <input id="inventory-purchase-date" type="date" formControlName="purchasedOn" required
-            [attr.aria-invalid]="invalid('purchasedOn')" aria-describedby="inventory-date-error">
-          @if (invalid('purchasedOn')) { <span id="inventory-date-error" class="field-error">{{ message('purchasedOn') }}</span> }
+        <label class="field" for="inventory-category">
+          <span>Categoría (opcional)</span>
+          <input id="inventory-category" formControlName="category" type="text">
+        </label>
+      }
+
+      @if (isMoneyMode) {
+        <label class="field" for="inventory-amount">
+          <span>Monto *</span>
+          <input id="inventory-amount" type="number" step="any" min="0" formControlName="amount" required
+            [attr.aria-invalid]="invalid('amount')" aria-describedby="inventory-amount-error">
+          @if (invalid('amount')) { <span id="inventory-amount-error" class="field-error">{{ message('amount') }}</span> }
+        </label>
+        <label class="field" for="inventory-money-date">
+          <span>Fecha *</span>
+          <input id="inventory-money-date" type="date" formControlName="purchasedOn" required
+            [attr.aria-invalid]="invalid('purchasedOn')" aria-describedby="inventory-money-date-error">
+          @if (invalid('purchasedOn')) { <span id="inventory-money-date-error" class="field-error">{{ message('purchasedOn') }}</span> }
         </label>
         <div class="cost-preview" aria-live="polite">
-          <span>Costo total informativo</span>
-          <strong>{{ total() === null ? '—' : (total() | number:'1.2-4') }}</strong>
-          <small>Moneda pendiente de confirmar. Este cálculo no descuenta presupuesto.</small>
+          <span>{{ mode === 'income' ? 'Entrada de dinero' : 'Gasto' }}</span>
+          <strong>{{ moneyAmount() === null ? '—' : (moneyAmount() | number:'1.2-2') }}</strong>
+          <small>{{ mode === 'income' ? 'Aumenta el presupuesto disponible.' : 'Disminuye el presupuesto disponible.' }}</small>
         </div>
       } @else {
-        <label class="field" for="inventory-reason">
-          <span>Motivo del consumo *</span>
-          <textarea id="inventory-reason" formControlName="reason" required [attr.aria-invalid]="invalid('reason')" aria-describedby="inventory-reason-error"></textarea>
-          @if (invalid('reason')) { <span id="inventory-reason-error" class="field-error">{{ message('reason') }}</span> }
+        <label class="field" for="inventory-quantity">
+          <span>{{ isConsumptionMode ? 'Cantidad utilizada' : 'Cantidad comprada' }} *</span>
+          <input id="inventory-quantity" type="number" step="any" min="0" formControlName="quantity" required
+            [attr.aria-invalid]="invalid('quantity') || (form.touched && form.hasError('insufficientStock'))" aria-describedby="inventory-quantity-error">
+          @if (invalid('quantity')) { <span id="inventory-quantity-error" class="field-error">{{ message('quantity') }}</span> }
         </label>
-        <p class="muted wide">El consumo disminuye las existencias y no genera un nuevo gasto.</p>
+        @if (isConsumptionMode) {
+          <label class="field" for="inventory-reason">
+            <span>Motivo del consumo *</span>
+            <textarea id="inventory-reason" formControlName="reason" required [attr.aria-invalid]="invalid('reason')" aria-describedby="inventory-reason-error"></textarea>
+            @if (invalid('reason')) { <span id="inventory-reason-error" class="field-error">{{ message('reason') }}</span> }
+          </label>
+          <p class="muted wide">El consumo disminuye las existencias y no genera un nuevo gasto.</p>
+        } @else {
+          <label class="field" for="inventory-unit-price">
+            <span>Precio unitario *</span>
+            <input id="inventory-unit-price" type="number" step="any" min="0" formControlName="unitPrice" required
+              [attr.aria-invalid]="invalid('unitPrice')" aria-describedby="inventory-price-error">
+            @if (invalid('unitPrice')) { <span id="inventory-price-error" class="field-error">{{ message('unitPrice') }}</span> }
+          </label>
+          <label class="field" for="inventory-purchase-date">
+            <span>Fecha de compra *</span>
+            <input id="inventory-purchase-date" type="date" formControlName="purchasedOn" required
+              [attr.aria-invalid]="invalid('purchasedOn')" aria-describedby="inventory-date-error">
+            @if (invalid('purchasedOn')) { <span id="inventory-date-error" class="field-error">{{ message('purchasedOn') }}</span> }
+          </label>
+          <div class="cost-preview" aria-live="polite">
+            <span>Costo total informativo</span>
+            <strong>{{ total() === null ? '—' : (total() | number:'1.2-4') }}</strong>
+            <small>Se descuenta del presupuesto disponible del proyecto.</small>
+          </div>
+        }
       }
       <label class="field wide" for="inventory-notes">
         <span>Observaciones (opcional)</span>
@@ -76,14 +109,13 @@
       </label>
     </div>
     @if (form.touched && form.hasError('insufficientStock')) {
-      <p class="field-error" role="alert">La cantidad supera las existencias disponibles. Esta comprobación es informativa; las existencias deben confirmarse al registrar.</p>
+      <p class="field-error" role="alert">La cantidad supera las existencias disponibles.</p>
     }
     @if (form.touched && form.hasError('unavailableMaterial')) { <p class="field-error" role="alert">El material seleccionado ya no está disponible.</p> }
     @if (form.touched && form.hasError('totalOverflow')) { <p class="field-error" role="alert">El costo excede el rango numérico admitido. Revisa cantidad y precio.</p> }
     <footer class="actions">
-      <button class="button secondary" type="button" (click)="close()">Cancelar</button>
-      <button class="button secondary" type="submit">Revisar datos</button>
-      <button class="button" type="button" disabled>Guardar no disponible</button>
+      <button class="button secondary" type="button" [disabled]="saving" (click)="close()">Cancelar</button>
+      <button class="button" type="submit" [disabled]="saving">{{ saving ? 'Guardando…' : 'Guardar' }}</button>
     </footer>
   </form>
 </section>

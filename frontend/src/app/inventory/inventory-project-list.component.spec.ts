@@ -11,6 +11,7 @@ import { Project } from '../projects/project.model';
 import { ProjectService } from '../projects/project.service';
 import { InventoryProjectListComponent } from './inventory-project-list.component';
 import { ProjectInventoryComponent } from './project-inventory.component';
+import { InventoryService } from './inventory.service';
 
 const project: Project = {
   id: 'b13fa5fa-5d7a-4df7-84ca-a3c40248eb0c', tenantId: 'tenant', name: 'Torre Árbol',
@@ -23,6 +24,7 @@ const project: Project = {
 
 describe('InventoryProjectListComponent', () => {
   let projects: jasmine.SpyObj<ProjectService>;
+  let inventory: jasmine.SpyObj<InventoryService>;
   let session: ReturnType<typeof signal<LoginResponse | null>>;
   const login: LoginResponse = { accessToken: 'test-token', tokenType: 'Bearer', expiresInSeconds: 3600,
     user: { id: 'user', tenantId: 'tenant', fullName: 'Usuario', email: 'user@example.com', role: 'MEMBER' } };
@@ -30,12 +32,15 @@ describe('InventoryProjectListComponent', () => {
   beforeEach(() => {
     session = signal<LoginResponse | null>(login);
     projects = jasmine.createSpyObj('ProjectService', ['list']); projects.list.and.returnValue(of([project]));
+    inventory = jasmine.createSpyObj('InventoryService', ['load']);
+    inventory.load.and.returnValue(of({ availability: 'available', materials: [], movements: [], expenses: [], incomes: [], summary: null }));
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(),
       provideRouter([
         { path: 'app/inventario', component: InventoryProjectListComponent },
         { path: 'app/proyecto/:projectRef/inventario', component: ProjectInventoryComponent }
       ]),
-      { provide: AuthService, useValue: { session } }, { provide: ProjectService, useValue: projects }
+      { provide: AuthService, useValue: { session } }, { provide: ProjectService, useValue: projects },
+      { provide: InventoryService, useValue: inventory }
     ] });
   });
   afterEach(() => {

@@ -16,23 +16,24 @@ describe('InventoryOperationFormComponent', () => {
     return fixture.componentInstance;
   }
 
-  it('shows required field feedback and does not permit saving', async () => {
-    const c = await mount(); c.review(); fixture.detectChanges();
+  it('shows required field feedback and refuses to emit an invalid draft', async () => {
+    const c = await mount(); spyOn(c.save, 'emit');
+    c.submit(); fixture.detectChanges();
     expect(c.form.invalid).toBeTrue();
+    expect(c.notice()).toBe('Revisa los campos indicados.');
+    expect(c.save.emit).not.toHaveBeenCalled();
     expect(fixture.nativeElement.textContent).toContain('Este campo es obligatorio');
-    const save = Array.from(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>)
-      .find(button => button.textContent?.includes('Guardar'))!;
-    expect(save.disabled).toBeTrue();
   });
 
-  it('calculates informational cost without emitting or storing a purchase', async () => {
-    const c = await mount();
+  it('calculates the total and emits the draft on submit', async () => {
+    const c = await mount(); spyOn(c.save, 'emit');
     c.form.patchValue({ name: 'Cemento', description: 'Uso estructural', category: 'Construcción', unit: 'kg',
       quantity: 2.5, unitPrice: 10, purchasedOn: '2026-11-30' });
-    c.review(); fixture.detectChanges();
+    c.submit(); fixture.detectChanges();
     expect(c.form.valid).toBeTrue(); expect(c.total()).toBe(25);
-    expect(fixture.nativeElement.textContent).toContain('No se guardó ninguna operación');
-    expect(fixture.nativeElement.textContent).toContain('no descuenta presupuesto');
+    expect(c.save.emit).toHaveBeenCalledWith(jasmine.objectContaining({
+      name: 'Cemento', quantity: 2.5, unitPrice: 10, purchasedOn: '2026-11-30'
+    }));
     c.form.controls.quantity.setValue(-2); expect(c.total()).toBeNull();
   });
 
@@ -44,10 +45,20 @@ describe('InventoryOperationFormComponent', () => {
     c.form.controls.materialId.setValue(''); expect(c.form.controls.materialId.hasError('required')).toBeTrue();
   });
 
+  it('requires a description, amount and date for money operations', async () => {
+    const c = await mount('expense');
+    expect(c.form.invalid).toBeTrue();
+    c.form.patchValue({ description: 'Mano de obra', amount: 120.5, purchasedOn: '2026-12-01' });
+    expect(c.form.valid).toBeTrue(); expect(c.moneyAmount()).toBe(120.5);
+    expect(fixture.nativeElement.textContent).toContain('Disminuye el presupuesto disponible');
+    c.form.controls.amount.setValue(null); expect(c.form.controls.amount.hasError('required')).toBeTrue();
+    c.form.controls.amount.setValue(-1); expect(c.form.controls.amount.hasError('numericValue')).toBeTrue();
+  });
+
   it('rejects consumption beyond available stock and requires a reason', async () => {
     const c = await mount('consumption');
     c.form.patchValue({ materialId: material.id, quantity: 13, reason: 'Fundición' });
-    c.review(); fixture.detectChanges();
+    c.submit(); fixture.detectChanges();
     expect(c.form.hasError('insufficientStock')).toBeTrue(); expect(c.total()).toBeNull();
     expect(fixture.nativeElement.textContent).toContain('La cantidad supera las existencias');
     expect(fixture.nativeElement.textContent).toContain('Existencias disponibles:');
@@ -93,12 +104,12 @@ describe('InventoryOperationFormComponent', () => {
   });
 
   it('closes on Escape and native cancellation without submitting the form', async () => {
-    const c = await mount(); spyOn(c.closed, 'emit'); spyOn(c, 'review');
+    const c = await mount(); spyOn(c.closed, 'emit'); spyOn(c.save, 'emit');
     const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
     const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
     dialog.dispatchEvent(event);
     expect(dialog.open).toBeFalse(); expect(event.defaultPrevented).toBeTrue();
-    expect(c.closed.emit).toHaveBeenCalledTimes(1); expect(c.review).not.toHaveBeenCalled();
+    expect(c.closed.emit).toHaveBeenCalledTimes(1); expect(c.save.emit).not.toHaveBeenCalled();
   });
 
   it('handles the native dialog cancel event', async () => {

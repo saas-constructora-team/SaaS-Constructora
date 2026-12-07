@@ -1,10 +1,11 @@
 import { CommonModule } from '@angular/common';
-import { Component, HostListener, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { Component, effect, HostListener, OnDestroy, inject, signal, untracked } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AuthService } from '../auth/auth.service';
+import { ActiveProjectService } from '../core/active-project.service';
 import { watchProjectChanges } from '../core/project-changes';
 import { RealtimeService } from '../core/realtime.service';
-import { Project, ProjectAssignment } from '../projects/project.model';
+import { ProjectAssignment } from '../projects/project.model';
 import { ProjectService, projectErrorMessage } from '../projects/project.service';
 import { SiteLogEntry, SiteLogRecordRequest, SiteLogStatus, SiteLogType } from './site-log.model';
 import { SiteLogService, siteLogErrorMessage } from './site-log.service';
@@ -17,7 +18,7 @@ import { SiteLogService, siteLogErrorMessage } from './site-log.service';
     <div class="page-shell site-log-page">
       <header class="topbar">
         <div class="topbar-actions">
-          <button class="btn btn-primary" type="button" (click)="openForm()">Nueva entrada</button>
+          <button class="btn btn-primary" type="button" [disabled]="!activeProject.projectId()" (click)="openForm()">Nueva entrada</button>
         </div>
       </header>
 
@@ -33,19 +34,15 @@ import { SiteLogService, siteLogErrorMessage } from './site-log.service';
         <p class="muted" role="status">Cargando bitácora…</p>
       }
 
-      <section class="project-toolbar" aria-label="Controles de la bitácora">
-        <label class="project-select">
-          <span>Proyecto</span>
-          <select [value]="selectedProjectId()" (change)="changeProject($event)">
-            @for (project of projects(); track project.id) {
-              <option [value]="project.id">{{ project.name }}</option>
-            }
-            @if (projects().length === 0) {
-              <option value="">Todos los proyectos</option>
-            }
-          </select>
-        </label>
+      @if (!activeProject.projectId()) {
+        <section class="empty-log" aria-live="polite">
+          <span>—</span>
+          <h3>Selecciona un proyecto</h3>
+          <p>Elige un proyecto en la barra superior para ver y registrar su bitácora.</p>
+        </section>
+      } @else {
 
+      <section class="project-toolbar" aria-label="Controles de la bitácora">
         <label class="search-field">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <circle cx="11" cy="11" r="6"></circle>
@@ -245,13 +242,13 @@ import { SiteLogService, siteLogErrorMessage } from './site-log.service';
           </div>
         }
       </section>
+      }
     </div>
   `,
   styles: [`
     .site-log-page { gap: 1rem; padding-bottom: 4rem; }
-    .project-toolbar { display: grid; grid-template-columns: 230px minmax(220px, 1fr) auto; align-items: end; gap: .75rem; }
-    .project-select, .search-field { display: flex; flex-direction: column; gap: .35rem; }
-    .project-select > span { color: #52606d; font-size: .75rem; font-weight: 700; }
+    .project-toolbar { display: grid; grid-template-columns: minmax(220px, 1fr) auto; align-items: end; gap: .75rem; }
+    .search-field { display: flex; flex-direction: column; gap: .35rem; }
     select, input, textarea { box-sizing: border-box; width: 100%; border: 1px solid #dfe4ea; border-radius: 8px; background: #fff; color: #1f2933; font: inherit; outline: none; }
     select, input { height: 42px; padding: 0 .75rem; }
     textarea { padding: .65rem .75rem; resize: vertical; }
@@ -314,15 +311,14 @@ import { SiteLogService, siteLogErrorMessage } from './site-log.service';
     @media (max-width: 600px) { .form-grid, .entry-details { grid-template-columns: 1fr; } .wide-field { grid-column: auto; } .timeline-card header { align-items:flex-start; gap:.5rem; } }
   `]
 })
-export class SiteLogComponent implements OnInit, OnDestroy {
+export class SiteLogComponent implements OnDestroy {
   private readonly projectsService = inject(ProjectService);
   private readonly siteLogService = inject(SiteLogService);
   private readonly auth = inject(AuthService);
   private readonly realtime = inject(RealtimeService);
+  readonly activeProject = inject(ActiveProjectService);
   private stopWatchingChanges: (() => void) | null = null;
 
-  readonly projects = signal<Project[]>([]);
-  readonly selectedProjectId = signal('');
   readonly search = signal('');
   readonly typeFilter = signal<'TODOS' | SiteLogType>('TODOS');
   readonly formOpen = signal(false);
@@ -345,19 +341,10 @@ export class SiteLogComponent implements OnInit, OnDestroy {
     assigneeId: new FormControl('', { nonNullable: true })
   });
 
-  ngOnInit(): void {
-    this.projectsService.list().subscribe({
-      next: projects => {
-        this.projects.set(projects);
-        const firstProjectId = projects[0]?.id ?? '';
-        this.selectedProjectId.set(firstProjectId);
-        if (firstProjectId) {
-          this.loadAssignments(firstProjectId, true);
-        }
-        this.loadEntries(firstProjectId);
-        this.subscribeToProject(firstProjectId);
-      },
-      error: err => this.error.set(projectErrorMessage(err))
+  constructor() {
+    effect(() => {
+      const projectId = this.activeProject.projectId();
+      untracked(() => this.applyProject(projectId));
     });
   }
 
@@ -366,9 +353,18 @@ export class SiteLogComponent implements OnInit, OnDestroy {
     this.stopWatchingChanges = null;
   }
 
+  /** Carga la bitácora del proyecto activo; vacío = estado sin selección. */
+  private applyProject(projectId: string): void {
+    this.closeForm();
+    this.entryForm.patchValue({ assigneeId: '' });
+    this.loadAssignments(projectId, true);
+    this.loadEntries(projectId);
+    this.subscribeToProject(projectId);
+  }
+
   @HostListener('window:focus')
   onWindowFocus(): void {
-    const projectId = this.selectedProjectId();
+    const projectId = this.activeProject.projectId();
     if (projectId) {
       this.loadEntries(projectId);
     }
@@ -384,7 +380,7 @@ export class SiteLogComponent implements OnInit, OnDestroy {
       projectId,
       sections: ['SITE_LOG', 'DOCUMENT'],
       onReload: event => {
-        const currentProjectId = this.selectedProjectId();
+        const currentProjectId = this.activeProject.projectId();
         if (!currentProjectId) {
           return;
         }
@@ -425,7 +421,7 @@ export class SiteLogComponent implements OnInit, OnDestroy {
   saveEntry(): void {
     if (this.entryForm.invalid || this.saving()) return;
     const value = this.entryForm.getRawValue();
-    const projectId = this.selectedProjectId();
+    const projectId = this.activeProject.projectId();
     if (!projectId) {
       this.error.set('Selecciona un proyecto para guardar la entrada.');
       return;
@@ -471,7 +467,6 @@ export class SiteLogComponent implements OnInit, OnDestroy {
     this.error.set(null);
     this.editingId.set(entry.id);
     if (entry.projectId) {
-      this.selectedProjectId.set(entry.projectId);
       this.loadAssignments(entry.projectId, false);
     }
     this.entryForm.reset({
@@ -488,7 +483,7 @@ export class SiteLogComponent implements OnInit, OnDestroy {
   }
 
   refreshEntry(entry: SiteLogEntry): void {
-    const projectId = entry.projectId || this.selectedProjectId();
+    const projectId = entry.projectId || this.activeProject.projectId();
     if (!projectId) return;
     this.notice.set(null);
     this.siteLogService.touch(projectId, entry.id).subscribe({
@@ -504,7 +499,7 @@ export class SiteLogComponent implements OnInit, OnDestroy {
     if (!window.confirm(`¿Eliminar la entrada "${entry.what}"? Esta acción no se puede deshacer.`)) {
       return;
     }
-    const projectId = entry.projectId || this.selectedProjectId();
+    const projectId = entry.projectId || this.activeProject.projectId();
     if (!projectId) return;
     this.notice.set(null);
     this.siteLogService.remove(projectId, entry.id).subscribe({
@@ -519,22 +514,13 @@ export class SiteLogComponent implements OnInit, OnDestroy {
     });
   }
 
-  changeProject(event: Event): void {
-    const projectId = (event.target as HTMLSelectElement).value;
-    this.selectedProjectId.set(projectId);
-    this.entryForm.patchValue({ assigneeId: '' });
-    this.loadAssignments(projectId, false);
-    this.loadEntries(projectId);
-    this.subscribeToProject(projectId);
-  }
-
   searchInput(event: Event): string {
     return (event.target as HTMLInputElement).value;
   }
 
   filteredEntries(): SiteLogEntry[] {
     const term = this.search().trim().toLowerCase();
-    const projectId = this.selectedProjectId();
+    const projectId = this.activeProject.projectId();
     return this.entries().filter(entry =>
       (!projectId || entry.projectId === projectId || entry.projectId === '') &&
       (this.typeFilter() === 'TODOS' || entry.type === this.typeFilter()) &&

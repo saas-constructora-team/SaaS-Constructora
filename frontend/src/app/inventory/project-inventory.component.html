@@ -12,9 +12,6 @@
   } @else if (error()) {
     <section class="panel" role="alert"><h2>No pudimos consultar el inventario</h2><p>{{ error() }}</p></section>
   } @else if (project()) {
-    <aside class="notice" role="status" id="inventory-availability">
-      El registro de compras y consumos todavía no está disponible. Puedes preparar y revisar los formularios; no se guardarán operaciones ni se modificará el presupuesto.
-    </aside>
     @if (!available()) {
       <p class="muted">El servicio de inventario aún no está disponible. No se pueden consultar existencias, movimientos ni saldos.</p>
     }
@@ -22,9 +19,18 @@
       <article class="panel summary-card"><h2>Presupuesto aprobado</h2>
         <strong>{{ summary()?.approvedBudget == null || !summary()?.currency ? '—' : (summary()!.approvedBudget | number:'1.2-2') }}</strong>
         <span>{{ summary()?.currency || 'No disponible' }}</span>
+        <button type="button" class="button secondary compact" (click)="openBudget()">Modificar presupuesto</button>
       </article>
       <article class="panel summary-card"><h2>Gasto en compras</h2>
         <strong>{{ summary()?.purchaseExpenses == null || !summary()?.currency ? '—' : (summary()!.purchaseExpenses | number:'1.2-2') }}</strong>
+        <span>{{ summary()?.currency || 'No disponible' }}</span>
+      </article>
+      <article class="panel summary-card"><h2>Otros gastos</h2>
+        <strong>{{ summary()?.otherExpenses == null || !summary()?.currency ? '—' : (summary()!.otherExpenses | number:'1.2-2') }}</strong>
+        <span>{{ summary()?.currency || 'No disponible' }}</span>
+      </article>
+      <article class="panel summary-card"><h2>Entradas de dinero</h2>
+        <strong>{{ summary()?.totalIncome == null || !summary()?.currency ? '—' : (summary()!.totalIncome | number:'1.2-2') }}</strong>
         <span>{{ summary()?.currency || 'No disponible' }}</span>
       </article>
       <article class="panel summary-card"><h2>Presupuesto disponible</h2>
@@ -34,10 +40,41 @@
       <article class="panel summary-card"><h2>Materiales</h2><strong>{{ available() ? materials().length : '—' }}</strong><span>{{ available() ? 'En este inventario' : 'Sin información disponible' }}</span></article>
     </section>
 
+    @if (budgetOpen()) {
+      <section class="panel" aria-labelledby="inventory-budget-title">
+        <header class="section-header">
+          <div><h2 id="inventory-budget-title">Presupuesto del proyecto</h2><p class="muted">Define el presupuesto aprobado. Las entradas de dinero se suman y las compras y gastos se descuentan del disponible.</p></div>
+        </header>
+        <form [formGroup]="budgetForm" (ngSubmit)="saveBudget()" class="form-grid" novalidate>
+          <label class="field" for="inventory-approved-budget">
+            <span>Presupuesto aprobado *</span>
+            <input id="inventory-approved-budget" type="number" min="0" step="0.01" formControlName="approvedBudget"
+              [attr.aria-invalid]="budgetForm.controls.approvedBudget.invalid && budgetForm.controls.approvedBudget.touched">
+            @if (budgetForm.controls.approvedBudget.invalid && budgetForm.controls.approvedBudget.touched) {
+              <span class="field-error">Introduce un monto válido, mayor o igual a cero.</span>
+            }
+          </label>
+          <label class="field" for="inventory-budget-currency">
+            <span>Moneda *</span>
+            <input id="inventory-budget-currency" type="text" maxlength="3" formControlName="currency"
+              [attr.aria-invalid]="budgetForm.controls.currency.invalid && budgetForm.controls.currency.touched">
+            @if (budgetForm.controls.currency.invalid && budgetForm.controls.currency.touched) {
+              <span class="field-error">Usa un código de moneda de 3 letras, por ejemplo COP.</span>
+            }
+          </label>
+          @if (budgetError()) { <p class="field-error wide" role="alert">{{ budgetError() }}</p> }
+          <div class="actions wide">
+            <button type="button" class="button secondary" [disabled]="budgetSaving()" (click)="closeBudget()">Cancelar</button>
+            <button type="submit" class="button" [disabled]="budgetSaving()">{{ budgetSaving() ? 'Guardando…' : 'Guardar presupuesto' }}</button>
+          </div>
+        </form>
+      </section>
+    }
+
     <section class="panel" aria-labelledby="inventory-materials-title">
       <header class="section-header">
         <div><h2 id="inventory-materials-title">Materiales</h2><p class="muted">Las compras aumentan las existencias y generan gasto. El consumo solo disminuye las existencias.</p></div>
-        <button type="button" class="button" aria-describedby="inventory-availability" (click)="openOperation('material', $event)">Agregar material</button>
+        <button type="button" class="button" [disabled]="!available()" (click)="openOperation('material', $event)">Agregar material</button>
       </header>
       <div class="toolbar">
         <label class="field" for="inventory-search"><span>Buscar material</span><input id="inventory-search" type="search" [formControl]="search" placeholder="Nombre o descripción" [attr.disabled]="available() ? null : ''"></label>
@@ -49,31 +86,70 @@
           <tbody>
             @for (material of filteredMaterials(); track material.id) {
               <tr><th scope="row">{{ material.name }}<small>{{ material.description }}</small></th><td>{{ material.category }}</td><td>{{ material.unit }}</td><td class="numeric">{{ material.quantityAvailable | number:'1.0-4' }}</td>
-                <td><button class="button secondary compact" type="button" disabled title="Registro de operaciones no disponible">Comprar</button> <button class="button secondary compact" type="button" disabled title="Registro de operaciones no disponible">Consumir</button></td></tr>
+                <td><button class="button secondary compact" type="button" [disabled]="!available()" (click)="openOperation('purchase', $event, material.id)">Comprar</button> <button class="button secondary compact" type="button" [disabled]="!available()" (click)="openOperation('consumption', $event, material.id)">Consumir</button></td></tr>
             } @empty {
               <tr><td colspan="5" class="empty">{{ !available() ? 'Listado no disponible. Las existencias aún no se pueden consultar.' : materials().length ? 'No hay materiales que coincidan con los filtros.' : 'No hay materiales registrados en este proyecto.' }}</td></tr>
             }
           </tbody>
         </table>
       </div>
-      <div class="actions" aria-label="Preparación de operaciones">
-        <button type="button" class="button secondary" (click)="openOperation('purchase', $event)">Preparar compra adicional</button>
-        <button type="button" class="button secondary" (click)="openOperation('consumption', $event)">Preparar consumo</button>
-        <span class="muted">Solo revisión de datos. Guardado no disponible.</span>
+      <div class="actions" aria-label="Operaciones sobre materiales">
+        <button type="button" class="button secondary" [disabled]="!available()" (click)="openOperation('purchase', $event)">Compra adicional</button>
+        <button type="button" class="button secondary" [disabled]="!available()" (click)="openOperation('consumption', $event)">Registrar consumo</button>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="inventory-expenses-title">
+      <header class="section-header">
+        <div><h2 id="inventory-expenses-title">Gastos del proyecto</h2><p class="muted">Mano de obra, servicios y otros costos que no corresponden a materiales. Disminuyen el presupuesto disponible.</p></div>
+        <button type="button" class="button" [disabled]="!available()" (click)="openOperation('expense', $event)">Registrar gasto</button>
+      </header>
+      <div class="table-wrap">
+        <table><caption class="sr-only">Gastos registrados en el proyecto</caption>
+          <thead><tr><th scope="col">Fecha</th><th scope="col">Descripción</th><th scope="col">Categoría</th><th scope="col" class="numeric">Monto</th></tr></thead>
+          <tbody>
+            @for (expense of expenses(); track expense.id) {
+              <tr><td>{{ expense.date }}</td><th scope="row">{{ expense.description }}@if (expense.notes) {<small>{{ expense.notes }}</small>}</th><td>{{ expense.category || '—' }}</td><td class="numeric">{{ expense.amount | number:'1.2-2' }}</td></tr>
+            } @empty {
+              <tr><td colspan="4" class="empty">{{ available() ? 'No hay gastos registrados.' : 'Gastos no disponibles.' }}</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="inventory-incomes-title">
+      <header class="section-header">
+        <div><h2 id="inventory-incomes-title">Entradas de dinero</h2><p class="muted">Dinero adicional asignado al proyecto. Aumenta el presupuesto disponible.</p></div>
+        <button type="button" class="button" [disabled]="!available()" (click)="openOperation('income', $event)">Registrar entrada de dinero</button>
+      </header>
+      <div class="table-wrap">
+        <table><caption class="sr-only">Entradas de dinero registradas en el proyecto</caption>
+          <thead><tr><th scope="col">Fecha</th><th scope="col">Descripción</th><th scope="col">Categoría</th><th scope="col" class="numeric">Monto</th></tr></thead>
+          <tbody>
+            @for (income of incomes(); track income.id) {
+              <tr><td>{{ income.date }}</td><th scope="row">{{ income.description }}@if (income.notes) {<small>{{ income.notes }}</small>}</th><td>{{ income.category || '—' }}</td><td class="numeric">{{ income.amount | number:'1.2-2' }}</td></tr>
+            } @empty {
+              <tr><td colspan="4" class="empty">{{ available() ? 'No hay entradas de dinero registradas.' : 'Entradas de dinero no disponibles.' }}</td></tr>
+            }
+          </tbody>
+        </table>
       </div>
     </section>
 
     @if (operation(); as operation) {
-      <app-inventory-operation-form [mode]="operation" [materials]="materials()" [returnFocusTo]="operationTrigger" (closed)="this.operation.set(null)" />
+      <app-inventory-operation-form [mode]="operation" [materials]="materials()" [initialMaterialId]="operationMaterialId()"
+        [saving]="saving()" [errorMessage]="operationError()" [returnFocusTo]="operationTrigger"
+        (closed)="this.operation.set(null)" (save)="save($event)" />
     }
 
     <section class="panel" aria-labelledby="inventory-history-title">
-      <header class="section-header"><div><h2 id="inventory-history-title">Historial de movimientos</h2><p class="muted">Compras y consumos registrados en el proyecto.</p></div></header>
+      <header class="section-header"><div><h2 id="inventory-history-title">Historial de movimientos</h2><p class="muted">Compras, consumos, gastos y entradas de dinero registrados en el proyecto.</p></div></header>
       <div class="table-wrap">
         <table><caption class="sr-only">Historial de movimientos del inventario</caption>
-          <thead><tr><th scope="col">Fecha</th><th scope="col">Material</th><th scope="col">Movimiento</th><th scope="col" class="numeric">Cantidad</th><th scope="col" class="numeric">Gasto</th></tr></thead>
+          <thead><tr><th scope="col">Fecha</th><th scope="col">Concepto</th><th scope="col">Movimiento</th><th scope="col" class="numeric">Cantidad</th><th scope="col" class="numeric">Monto</th></tr></thead>
           <tbody>@for (movement of movements(); track movement.id) {
-            <tr><td>{{ movement.occurredOn }}</td><td>{{ movement.materialName }}</td><td>{{ movement.type === 'purchase' ? 'Compra' : 'Consumo' }}</td><td class="numeric">{{ movement.quantity | number:'1.0-4' }} {{ movement.unit }}</td><td class="numeric">{{ movement.type === 'consumption' ? 'Sin nuevo gasto' : movement.totalCost == null ? '—' : (movement.totalCost | number:'1.2-2') }}</td></tr>
+            <tr><td>{{ movement.occurredOn }}</td><td>{{ movement.materialName }}</td><td>{{ movementLabel(movement.type) }}</td><td class="numeric">{{ movement.quantity == null ? '—' : (movement.quantity | number:'1.0-4') + ' ' + movement.unit }}</td><td class="numeric">@if (movement.type === 'consumption') { Sin nuevo gasto } @else if (movement.totalCost == null) { — } @else { {{ movement.type === 'income' ? '+' : movement.type === 'expense' ? '−' : '' }}{{ movement.totalCost | number:'1.2-2' }} }</td></tr>
           } @empty { <tr><td colspan="5" class="empty">{{ available() ? 'No hay movimientos registrados.' : 'Historial no disponible. No se han cargado movimientos.' }}</td></tr> }</tbody>
         </table>
       </div>
