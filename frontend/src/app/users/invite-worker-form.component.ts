@@ -9,6 +9,7 @@ import { InvitationService, invitationError } from '../auth/invitation.service';
 import { DocumentType, InvitationRole, InviteWorkerResponse } from '../auth/invitation.model';
 import { PermissionService } from '../core/permission.service';
 import { ProjectService } from '../projects/project.service';
+import { ActiveProjectService } from '../core/active-project.service';
 
 @Component({
   selector: 'app-invite-worker-form', standalone: true,
@@ -227,6 +228,7 @@ export class InviteWorkerFormComponent {
   private readonly permissions = inject(PermissionService);
   private readonly api = inject(InvitationService);
   private readonly projectService = inject(ProjectService);
+  private readonly activeProject = inject(ActiveProjectService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly fb = inject(FormBuilder);
   @Output() readonly closed = new EventEmitter<void>();
@@ -273,7 +275,14 @@ export class InviteWorkerFormComponent {
 
   constructor() {
     if (this.allowed()) this.projectService.list().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: projects => { if (this.allowed()) this.projects.set(projects); },
+      next: projects => {
+        if (!this.allowed()) return;
+        this.projects.set(projects);
+        const activeProjectId = this.activeProject.projectId();
+        if (activeProjectId && projects.some(project => project.id === activeProjectId)) {
+          this.form.controls.projectId.setValue(activeProjectId);
+        }
+      },
       error: () => { if (this.allowed()) this.projectError.set('No se pudieron cargar los proyectos. Puedes invitar sin seleccionar uno.'); }
     });
   }

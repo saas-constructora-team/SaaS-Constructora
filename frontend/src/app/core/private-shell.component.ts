@@ -13,9 +13,10 @@ import {
   LucideUsers
 } from '@lucide/angular';
 import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { filter } from 'rxjs';
+import { catchError, filter, of, switchMap } from 'rxjs';
 import { ActiveProjectService } from './active-project.service';
 import { PermissionService } from './permission.service';
+import { TenantOption } from '../auth/auth.model';
 
 @Component({
   selector: 'app-private-shell',
@@ -41,16 +42,6 @@ import { PermissionService } from './permission.service';
           <span class="brand-mark" aria-label="Constructora" title="Constructora">C</span>
 
             <nav class="sidebar-nav" aria-label="Secciones principales">
-              <a
-                class="nav-tab"
-                title="Estadísticas"
-                aria-label="Estadísticas"
-                routerLink="/app/dashboard" routerLinkActive="active" ariaCurrentWhenActive="page"
-                (click)="onNavigate('/app/dashboard')"
-              >
-                <svg lucideChartColumn [size]="22" [strokeWidth]="1.6" aria-hidden="true"></svg>
-                <span class="nav-label">Estadísticas</span>
-              </a>
               <a
                 class="nav-tab"
                 title="Estadísticas"
@@ -154,50 +145,101 @@ import { PermissionService } from './permission.service';
                 <p class="welcome-subtitle">{{ sectionSubtitle() }}</p>
               }
             </div>
-            <div class="header-project">
-              <span class="header-project-label" id="header-project-label">Proyecto</span>
-              <div class="header-project-select-wrap">
-                <button
-                  type="button"
-                  class="header-project-trigger"
-                  [class.is-open]="projectMenuOpen"
-                  aria-haspopup="listbox"
-                  [attr.aria-expanded]="projectMenuOpen"
-                  aria-labelledby="header-project-label"
-                  (click)="toggleProjectMenu($event)"
-                  (keydown)="onProjectTriggerKeydown($event)"
-                >
-                  <span class="header-project-current" [class.is-placeholder]="!activeProject.selectedProject()">
-                    {{ activeProject.selectedProject()?.name ?? 'Selecciona un proyecto' }}
-                  </span>
-                  <svg lucideChevronDown class="header-project-chevron" [size]="16" [strokeWidth]="1.8" aria-hidden="true"></svg>
-                </button>
-                @if (projectMenuOpen) {
-                  <div
-                    class="header-project-menu"
-                    role="listbox"
-                    aria-labelledby="header-project-label"
-                    (keydown.escape)="closeProjectMenu()"
+            <div class="header-context">
+              <div class="header-project">
+                <span class="header-project-label" id="header-tenant-label">Empresa</span>
+                <div class="header-project-select-wrap">
+                  <button
+                    type="button"
+                    class="header-project-trigger"
+                    [class.is-open]="tenantMenuOpen"
+                    aria-haspopup="listbox"
+                    [attr.aria-expanded]="tenantMenuOpen"
+                    aria-labelledby="header-tenant-label"
+                    (click)="toggleTenantMenu($event)"
+                    (keydown)="onTenantTriggerKeydown($event)"
                   >
-                    @for (project of activeProject.projects(); track project.id) {
-                      <button
-                        type="button"
-                        class="header-project-option"
-                        role="option"
-                        [attr.aria-selected]="project.id === activeProject.projectId()"
-                        [class.is-selected]="project.id === activeProject.projectId()"
-                        (click)="selectProject(project.id)"
-                      >
-                        <span class="header-project-option-label">{{ project.name }}</span>
-                        @if (project.id === activeProject.projectId()) {
-                          <svg lucideCheck class="header-project-option-check" [size]="16" [strokeWidth]="2" aria-hidden="true"></svg>
-                        }
-                      </button>
-                    } @empty {
-                      <p class="header-project-empty">No hay proyectos disponibles.</p>
-                    }
-                  </div>
-                }
+                    <span class="header-project-current">
+                      {{ currentTenantName() }} · {{ session.user.role }}
+                    </span>
+                    <svg lucideChevronDown class="header-project-chevron" [size]="16" [strokeWidth]="1.8" aria-hidden="true"></svg>
+                  </button>
+                  @if (tenantMenuOpen) {
+                    <div
+                      class="header-project-menu"
+                      role="listbox"
+                      aria-labelledby="header-tenant-label"
+                      (keydown.escape)="closeTenantMenu()"
+                    >
+                      @for (tenant of tenants(); track tenant.tenantId) {
+                        <button
+                          type="button"
+                          class="header-project-option"
+                          role="option"
+                          [attr.aria-selected]="tenant.tenantId === session.user.tenantId"
+                          [class.is-selected]="tenant.tenantId === session.user.tenantId"
+                          [disabled]="switchingTenant()"
+                          (click)="selectTenant(tenant)"
+                        >
+                          <span class="header-project-option-label">
+                            {{ tenant.name }} · {{ tenant.role }}
+                          </span>
+                          @if (tenant.tenantId === session.user.tenantId) {
+                            <svg lucideCheck class="header-project-option-check" [size]="16" [strokeWidth]="2" aria-hidden="true"></svg>
+                          }
+                        </button>
+                      } @empty {
+                        <p class="header-project-empty">No hay empresas disponibles.</p>
+                      }
+                    </div>
+                  }
+                </div>
+              </div>
+              <div class="header-project">
+                <span class="header-project-label" id="header-project-label">Proyecto</span>
+                <div class="header-project-select-wrap">
+                  <button
+                    type="button"
+                    class="header-project-trigger"
+                    [class.is-open]="projectMenuOpen"
+                    aria-haspopup="listbox"
+                    [attr.aria-expanded]="projectMenuOpen"
+                    aria-labelledby="header-project-label"
+                    (click)="toggleProjectMenu($event)"
+                    (keydown)="onProjectTriggerKeydown($event)"
+                  >
+                    <span class="header-project-current" [class.is-placeholder]="!activeProject.selectedProject()">
+                      {{ activeProject.selectedProject()?.name ?? 'Selecciona un proyecto' }}
+                    </span>
+                    <svg lucideChevronDown class="header-project-chevron" [size]="16" [strokeWidth]="1.8" aria-hidden="true"></svg>
+                  </button>
+                  @if (projectMenuOpen) {
+                    <div
+                      class="header-project-menu"
+                      role="listbox"
+                      aria-labelledby="header-project-label"
+                      (keydown.escape)="closeProjectMenu()"
+                    >
+                      @for (project of activeProject.projects(); track project.id) {
+                        <button
+                          type="button"
+                          class="header-project-option"
+                          role="option"
+                          [attr.aria-selected]="project.id === activeProject.projectId()"
+                          [class.is-selected]="project.id === activeProject.projectId()"
+                          (click)="selectProject(project.id)"
+                        >
+                          <span class="header-project-option-label">{{ project.name }}</span>
+                          @if (project.id === activeProject.projectId()) {
+                            <svg lucideCheck class="header-project-option-check" [size]="16" [strokeWidth]="2" aria-hidden="true"></svg>
+                          }
+                        </button>
+                      } @empty {
+                        <p class="header-project-empty">No hay proyectos disponibles.</p>
+                      }
+                    </div>
+                  }
+                </div>
               </div>
             </div>
           </header>
@@ -224,6 +266,9 @@ export class PrivateShellComponent {
   sidebarExpanded = false;
   accountMenuOpen = false;
   projectMenuOpen = false;
+  tenantMenuOpen = false;
+  readonly switchingTenant = signal(false);
+  readonly tenants = signal<TenantOption[]>([]);
   readonly inventoryActive = signal(this.isInventoryUrl(this.router.url));
   readonly sectionTitle = signal(this.titleFor(this.router.url));
   readonly sectionSubtitle = signal(this.subtitleFor(this.router.url));
@@ -231,13 +276,26 @@ export class PrivateShellComponent {
     const projectId = this.activeProject.projectId();
     return projectId ? ['/app/proyecto', projectId, 'inventario'] : ['/app/inventario'];
   });
+  readonly currentTenantName = computed(() => {
+    const session = this.auth.session();
+    if (!session) return '';
+    return this.tenants().find(t => t.tenantId === session.user.tenantId)?.name ?? 'Empresa actual';
+  });
 
   constructor() {
+    this.loadTenants();
     this.activeProject.loadProjects();
+    let lastTenantId = this.auth.session()?.user.tenantId ?? null;
     this.router.events.pipe(
       filter((event): event is NavigationEnd => event instanceof NavigationEnd),
       takeUntilDestroyed()
     ).subscribe(event => {
+      const currentTenantId = this.auth.session()?.user.tenantId ?? null;
+      if (currentTenantId !== lastTenantId) {
+        lastTenantId = currentTenantId;
+        this.loadTenants();
+        this.activeProject.loadProjects();
+      }
       this.inventoryActive.set(this.isInventoryUrl(event.urlAfterRedirects));
       this.sectionTitle.set(this.titleFor(event.urlAfterRedirects));
       this.sectionSubtitle.set(this.subtitleFor(event.urlAfterRedirects));
@@ -317,11 +375,34 @@ export class PrivateShellComponent {
   }
 
   /**
-   * Selección desde la barra superior: persiste el proyecto y abre su inventario.
+   * Selección desde la barra superior: persiste el proyecto y mantiene la sección actual.
    */
+  toggleTenantMenu(event: MouseEvent): void {
+    event.stopPropagation();
+    this.accountMenuOpen = false;
+    this.projectMenuOpen = false;
+    this.tenantMenuOpen = !this.tenantMenuOpen;
+  }
+
+  onTenantTriggerKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Escape') {
+      this.closeTenantMenu();
+      return;
+    }
+    if (event.key === 'ArrowDown' && !this.tenantMenuOpen) {
+      event.preventDefault();
+      this.tenantMenuOpen = true;
+    }
+  }
+
+  closeTenantMenu(): void {
+    this.tenantMenuOpen = false;
+  }
+
   toggleProjectMenu(event: MouseEvent): void {
     event.stopPropagation();
     this.accountMenuOpen = false;
+    this.tenantMenuOpen = false;
     this.projectMenuOpen = !this.projectMenuOpen;
   }
 
@@ -344,7 +425,47 @@ export class PrivateShellComponent {
     this.projectMenuOpen = false;
     this.accountMenuOpen = false;
     this.activeProject.setProject(projectId);
-    void this.router.navigate(['/app/proyecto', projectId, 'inventario']);
+
+    const path = this.router.url.split(/[?#]/)[0].replace(/\/$/, '');
+    const inventoryMatch = path.match(/^\/app\/proyecto\/[^/]+\/inventario$/);
+    if (inventoryMatch) {
+      void this.router.navigate(['/app/proyecto', projectId, 'inventario']);
+      return;
+    }
+    const projectMatch = path.match(/^\/app\/proyecto\/([^/]+)$/);
+    if (projectMatch) {
+      void this.router.navigate(['/app/proyecto', projectId]);
+      return;
+    }
+  }
+
+  selectTenant(tenant: TenantOption): void {
+    const session = this.auth.session();
+    this.closeTenantMenu();
+    this.accountMenuOpen = false;
+    if (!session || tenant.tenantId === session.user.tenantId || this.switchingTenant()) {
+      return;
+    }
+    this.switchingTenant.set(true);
+    this.auth.switchTenant(tenant.tenantId).pipe(
+      switchMap(() => this.auth.listTenants().pipe(catchError(() => of(this.tenants())))),
+      catchError(() => {
+        this.switchingTenant.set(false);
+        return of(null);
+      })
+    ).subscribe(result => {
+      this.switchingTenant.set(false);
+      if (!result) return;
+      this.tenants.set(result);
+      this.activeProject.setProject('');
+      this.activeProject.loadProjects();
+      void this.router.navigateByUrl('/app/proyectos');
+    });
+  }
+
+  private loadTenants(): void {
+    this.auth.listTenants().pipe(catchError(() => of([] as TenantOption[])))
+      .subscribe(tenants => this.tenants.set(tenants));
   }
 
   private projectIdFromUrl(url: string): string | null {
@@ -367,6 +488,9 @@ export class PrivateShellComponent {
     }
     if (!target?.closest?.('.header-project') && this.projectMenuOpen) {
       this.projectMenuOpen = false;
+    }
+    if (!target?.closest?.('.header-project') && this.tenantMenuOpen) {
+      this.tenantMenuOpen = false;
     }
   }
 

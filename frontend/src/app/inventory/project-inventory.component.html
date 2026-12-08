@@ -3,7 +3,6 @@
     <div>
       <a class="back-link" [routerLink]="project() ? ['/app/proyecto', project()!.id] : ['/app/proyectos']">← {{ project() ? 'Volver al proyecto' : 'Volver a proyectos' }}</a>
       <h1>Inventario del proyecto</h1>
-      @if (project(); as project) { <p class="project-name">{{ project.name }}</p> }
     </div>
   </header>
 
@@ -17,27 +16,22 @@
     }
     <section class="summary-grid" aria-label="Resumen del inventario">
       <article class="panel summary-card"><h2>Presupuesto aprobado</h2>
-        <strong>{{ summary()?.approvedBudget == null || !summary()?.currency ? '—' : (summary()!.approvedBudget | number:'1.2-2') }}</strong>
+        <strong>{{ summary()?.approvedBudget == null ? '—' : (summary()!.approvedBudget | number:'1.2-2') }}</strong>
         <span>{{ summary()?.currency || 'No disponible' }}</span>
         <button type="button" class="button secondary compact" (click)="openBudget()">Modificar presupuesto</button>
       </article>
-      <article class="panel summary-card"><h2>Gasto en compras</h2>
-        <strong>{{ summary()?.purchaseExpenses == null || !summary()?.currency ? '—' : (summary()!.purchaseExpenses | number:'1.2-2') }}</strong>
-        <span>{{ summary()?.currency || 'No disponible' }}</span>
-      </article>
-      <article class="panel summary-card"><h2>Otros gastos</h2>
-        <strong>{{ summary()?.otherExpenses == null || !summary()?.currency ? '—' : (summary()!.otherExpenses | number:'1.2-2') }}</strong>
-        <span>{{ summary()?.currency || 'No disponible' }}</span>
-      </article>
-      <article class="panel summary-card"><h2>Entradas de dinero</h2>
-        <strong>{{ summary()?.totalIncome == null || !summary()?.currency ? '—' : (summary()!.totalIncome | number:'1.2-2') }}</strong>
-        <span>{{ summary()?.currency || 'No disponible' }}</span>
-      </article>
       <article class="panel summary-card"><h2>Presupuesto disponible</h2>
-        <strong>{{ summary()?.availableBudget == null || !summary()?.currency ? '—' : (summary()!.availableBudget | number:'1.2-2') }}</strong>
+        <strong>{{ summary()?.availableBudget == null ? '—' : (summary()!.availableBudget | number:'1.2-2') }}</strong>
         <span>{{ summary()?.currency || 'No disponible' }}</span>
       </article>
-      <article class="panel summary-card"><h2>Materiales</h2><strong>{{ available() ? materials().length : '—' }}</strong><span>{{ available() ? 'En este inventario' : 'Sin información disponible' }}</span></article>
+      <article class="panel summary-card"><h2>Gastos</h2>
+        <strong>{{ summary()?.totalExpenses == null ? '—' : (summary()!.totalExpenses | number:'1.2-2') }}</strong>
+        <span>{{ summary()?.currency || 'No disponible' }}</span>
+      </article>
+      <article class="panel summary-card"><h2>Entradas</h2>
+        <strong>{{ summary()?.totalIncome == null ? '—' : (summary()!.totalIncome | number:'1.2-2') }}</strong>
+        <span>{{ summary()?.currency || 'No disponible' }}</span>
+      </article>
     </section>
 
     @if (budgetOpen()) {

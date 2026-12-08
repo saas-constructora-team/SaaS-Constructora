@@ -123,7 +123,6 @@ import { AuthService } from '../auth/auth.service';
                 <th>Cliente</th>
                 <th>Ubicación</th>
                 <th>Estado</th>
-                <th>Etapa</th>
                 @if (isAdmin) {
                   <th>Asignado a</th>
                 }
@@ -155,45 +154,6 @@ import { AuthService } from '../auth/auth.service';
                     >
                       {{ statusLabel(projectStatus(project)) }}
                     </span>
-                  </td>
-                  <td>
-                    @if (stagesLoading()) {
-                      <span class="muted">…</span>
-                    } @else if (stagesFor(project.id).length === 0) {
-                      <span class="muted">—</span>
-                    } @else {
-                      <div class="stage-picker">
-                        <button
-                          class="stage-trigger"
-                          type="button"
-                          [attr.aria-label]="'Etapa actual de ' + project.name"
-                          [attr.aria-expanded]="stageOptions.matches(':popover-open')"
-                          (click)="toggleStageOptions($event)"
-                        >
-                          {{ currentStageLabel(project.id) }}
-                          <svg lucideChevronDown [size]="14" [strokeWidth]="1.8" aria-hidden="true"></svg>
-                        </button>
-                        <div
-                          #stageOptions
-                          class="stage-options"
-                          popover="manual"
-                          role="listbox"
-                          [attr.aria-label]="'Etapas de ' + project.name"
-                        >
-                          @for (stage of stagesFor(project.id); track stage.id) {
-                            <button
-                              class="stage-option"
-                              type="button"
-                              role="option"
-                              [attr.aria-selected]="stage.id === currentStageId(project.id)"
-                              (click)="changeStage(project, stage); stageOptions.hidePopover()"
-                            >
-                              {{ stage.order }}. {{ stage.name }}
-                            </button>
-                          }
-                        </div>
-                      </div>
-                    }
                   </td>
                   @if (isAdmin) {
                     <td>

@@ -17,6 +17,13 @@ export interface AuthUser {
   role: string;
 }
 
+export interface TenantOption {
+  tenantId: string;
+  name: string;
+  slug: string;
+  role: string;
+}
+
 export interface LoginResponse {
   accessToken: string;
   tokenType: string;

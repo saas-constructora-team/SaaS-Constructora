@@ -11,7 +11,8 @@ import {
   MessageResponse,
   RegisterTenantRequest,
   RegisterTenantResponse,
-  ResetPasswordRequest
+  ResetPasswordRequest,
+  TenantOption
 } from './auth.model';
 
 import { AcceptInvitationRequest } from './invitation.model';
@@ -62,6 +63,20 @@ export class AuthService {
         if (this.session() !== previousSession) throw new Error('Session changed during acceptance');
         this.openSession(response);
       }));
+  }
+
+  /** Empresas donde la cuenta tiene membresía activa (selector de tenant). */
+  listTenants(): Observable<TenantOption[]> {
+    return this.http.get<TenantOption[]>('/api/account/tenants');
+  }
+
+  /** Emite un JWT para otra empresa y actualiza la sesión activa. */
+  switchTenant(tenantId: string): Observable<LoginResponse> {
+    const previousSession = this.session();
+    return this.http.post<LoginResponse>('/api/auth/switch-tenant', { tenantId }).pipe(tap(response => {
+      if (this.session() !== previousSession) throw new Error('Session changed during tenant switch');
+      this.openSession(response);
+    }));
   }
 
   logout(): void {
