@@ -9,6 +9,7 @@ import { UserService } from './user.service';
 import { AuthService } from '../auth/auth.service';
 import { LoginResponse } from '../auth/auth.model';
 import { UserDirectoryRecord } from './user.model';
+import { ActiveProjectService } from '../core/active-project.service';
 
 const admin: UserDirectoryRecord = { id: '1', email: 'admin@example.com', fullName: 'Admin User',
   role: 'ADMIN', active: true, canCreatePersonnel: true, canManageSiteLog: true,
@@ -25,6 +26,7 @@ describe('UserManagementComponent', () => {
   let api: jasmine.SpyObj<UserService>;
   let projectsApi: jasmine.SpyObj<ProjectService>;
   let session: ReturnType<typeof signal<LoginResponse | null>>;
+  let activeProjectId: ReturnType<typeof signal<string>>;
   let confirm: jasmine.Spy;
   let logout: jasmine.Spy;
 
@@ -45,6 +47,7 @@ describe('UserManagementComponent', () => {
 
   beforeEach(() => {
     session = signal<LoginResponse | null>(initialSession);
+    activeProjectId = signal('');
     logout = jasmine.createSpy('logout').and.callFake(() => session.set(null));
     api = jasmine.createSpyObj<UserService>('UserService', ['list', 'enablePermissions',
       'disablePermissions', 'enablePersonnelCreation', 'disablePersonnelCreation',
@@ -70,6 +73,7 @@ describe('UserManagementComponent', () => {
     TestBed.configureTestingModule({ imports: [UserManagementComponent], providers: [
       { provide: UserService, useValue: api },
       { provide: ProjectService, useValue: projectsApi },
+      { provide: ActiveProjectService, useValue: { projectId: activeProjectId } },
       { provide: AuthService, useValue: { session, logout } }
     ] });
     fixture = TestBed.createComponent(UserManagementComponent);
@@ -137,19 +141,18 @@ describe('UserManagementComponent', () => {
     projectsApi.listAssignments.and.returnValue(of([assignment]));
     fixture.detectChanges();
 
-    component.projectFilter.set(project.id);
+    activeProjectId.set(project.id);
     fixture.detectChanges();
     expect(component.filteredUsers().map(user => user.id)).toEqual(['2']);
 
-    component.projectFilter.set('all');
     component.searchQuery.set('torre norte');
     fixture.detectChanges();
     expect(component.filteredUsers().map(user => user.id)).toEqual(['2']);
 
     component.searchQuery.set('');
-    component.projectFilter.set('none');
+    activeProjectId.set('');
     fixture.detectChanges();
-    expect(component.filteredUsers().map(user => user.id)).toEqual(['1']);
+    expect(component.filteredUsers()).toEqual([]);
   });
 
   for (const role of ['MEMBER', 'UNRECOGNIZED']) {
