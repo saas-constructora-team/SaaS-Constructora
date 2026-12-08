@@ -424,10 +424,13 @@ function inputChecked(event: Event): boolean {
                       <svg lucideChevronDown class="select-chevron" [size]="16" [strokeWidth]="1.8" aria-hidden="true"></svg>
                       <select
                         class="sage-select"
-                        [value]="newProjectId()"
+                        [value]="editingTaskId() ? newProjectId() : (activeProject.projectId() || newProjectId())"
                         [disabled]="saving() || !!editingTaskId() || !!activeProject.projectId()"
                         (change)="onNewProjectChange($event)"
                       >
+                        @if (projectsList().length === 0 && activeProject.selectedProject(); as selectedProject) {
+                          <option [value]="selectedProject.id">{{ selectedProject.name }}</option>
+                        }
                         @for (project of projectsList(); track project.id) {
                           <option [value]="project.id">{{ project.name }}</option>
                         }
@@ -972,9 +975,7 @@ export class TaskBoardComponent implements OnInit, OnDestroy {
     this.newDescription.set('');
     const options = this.addProjects(column);
     const activeProjectId = this.activeProject.projectId();
-    const preferred = activeProjectId && options.some(p => p.id === activeProjectId)
-      ? activeProjectId
-      : options[0]?.id ?? '';
+    const preferred = activeProjectId || options[0]?.id || '';
     this.newProjectId.set(preferred);
     const stageId = column.key === NO_STAGE_KEY
       ? ''
@@ -1073,7 +1074,7 @@ export class TaskBoardComponent implements OnInit, OnDestroy {
     if (this.saving()) return;
 
     const title = this.newTitle().trim();
-    const projectId = this.newProjectId();
+    const projectId = this.activeProject.projectId() || this.newProjectId();
     if (!title) {
       this.actionError.set('Escribe un título para la tarea.');
       return;

@@ -30,7 +30,12 @@ describe('Application routes', () => {
       provideRouter(routes, withComponentInputBinding()),
       provideLocationMocks(),
       { provide: InvitationService, useValue: { preview: () => of({ companyName: 'Company', email: 'worker@example.com', expiresAt: '2027-01-01T12:00:00' }) } },
-      { provide: AuthService, useValue: { session, login, logout: () => session.set(null) } },
+      { provide: AuthService, useValue: {
+        session,
+        login,
+        logout: () => session.set(null),
+        listTenants: () => of([{ tenantId: 'tenant', name: 'Empresa', slug: 'empresa', role: 'ADMIN' }])
+      } },
       { provide: ProjectService, useValue: { list: () => of([]) } },
       { provide: StatsService, useValue: { get: () => NEVER } },
       { provide: UserService, useValue: { list: () => of([]) } }

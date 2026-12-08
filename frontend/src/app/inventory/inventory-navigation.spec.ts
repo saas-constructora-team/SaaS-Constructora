@@ -39,7 +39,7 @@ describe('Inventory sidebar navigation', () => {
           { path: 'usuarios', component: OtherSectionComponent, canActivate: [permissionGuard] }
         ] }
       ]),
-      { provide: AuthService, useValue: { session, logout } },
+      { provide: AuthService, useValue: { session, logout, listTenants: () => of([]) } },
       { provide: ProjectService, useValue: { list: () => of([{ id: projectId, tenantId: 'tenant', name: 'Obra Uno' }]) } },
       { provide: InventoryService, useValue: inventory }
     ] });

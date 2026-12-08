@@ -3007,3 +3007,16 @@ body {
       .projects-page .stage-actions { margin-left: 0; }
       .projects-page .stage-color-menu { right: auto; left: 0; }
     }
+
+/* Selector de empresa/proyecto en la barra superior. */
+.header-context {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.header-project-option:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}

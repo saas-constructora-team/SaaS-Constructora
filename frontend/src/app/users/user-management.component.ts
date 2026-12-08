@@ -17,11 +17,12 @@ import { UserDirectoryRecord } from './user.model';
 import { InviteWorkerFormComponent } from './invite-worker-form.component';
 import { UserService } from './user.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { catchError, forkJoin, map, of, switchMap } from 'rxjs';
+import { catchError, forkJoin, map, of, switchMap, throwError } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
 import { PermissionService } from '../core/permission.service';
 import { LoginResponse } from '../auth/auth.model';
 import { AuthService } from '../auth/auth.service';
+import { ActiveProjectService } from '../core/active-project.service';
 
 type PermissionAction = 'promote' | 'demote'
   | 'grantPersonnel' | 'revokePersonnel'
@@ -151,6 +152,7 @@ function normalize(value: string | null | undefined): string {
       font-variant-numeric: tabular-nums;
     }
     .toolbar-summary .sage-button { min-height: 40px; padding: 0 16px; }
+    .project-context-note { color: var(--sage-text-secondary); font: 500 12px/20px var(--sage-font-meta); }
 
     .data-table { width: 100%; min-width: 1040px; border-collapse: collapse; }
     .data-table th {
@@ -175,6 +177,9 @@ function normalize(value: string | null | undefined): string {
     .data-table tbody tr:last-child td { border-bottom: 0; }
     .data-table tbody tr { transition: background-color 160ms ease; }
     .data-table tbody tr:hover { background: var(--sage-surface-accent); }
+    .user-row { cursor: pointer; }
+    .user-row.is-selected { background: var(--sage-surface-accent); }
+    .user-row:focus-visible { outline: 2px solid var(--sage-accent); outline-offset: -2px; }
     .cell-strong { font-weight: 600; }
     .user-cell { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
     .user-avatar {
@@ -328,6 +333,18 @@ function normalize(value: string | null | undefined): string {
     .permission-menu__item svg { flex: 0 0 auto; color: transparent; }
     .permission-menu__check--active { color: var(--sage-accent-strong) !important; }
 
+    .user-detail-card { display: flex; flex-direction: column; gap: 16px; }
+    .user-detail-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+    .detail-eyebrow { margin: 0 0 4px; color: var(--sage-text-secondary); font: 500 12px/20px var(--sage-font-meta); text-transform: uppercase; }
+    .user-detail-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+    .detail-item { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .detail-item--project { grid-column: span 2; }
+    .project-chip {
+      display: inline-flex; align-items: center; gap: 4px; margin: 0; padding: 3px 10px;
+      border-radius: var(--sage-radius-pill); color: var(--sage-accent-strong);
+      background: var(--sage-accent-soft); font: 500 12px/20px var(--sage-font-meta);
+    }
+
     @media (max-width: 900px) {
       .data-table { min-width: 860px; }
     }
@@ -347,6 +364,7 @@ export class UserManagementComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   readonly auth = inject(AuthService);
   readonly permissions = inject(PermissionService);
+  readonly activeProject = inject(ActiveProjectService);
   private readonly snapshot = signal<{ session: LoginResponse; users: UserDirectoryRecord[] } | null>(null);
   private readonly blockedSession = signal<LoginResponse | null>(null);
   readonly users = computed(() => {
@@ -361,7 +379,7 @@ export class UserManagementComponent implements OnInit {
   readonly projects = signal<Project[]>([]);
   readonly assignments = signal<ProjectAssignment[]>([]);
   readonly searchQuery = signal('');
-  readonly projectFilter = signal('all');
+  readonly selectedUserId = signal<string | null>(null);
 
   private readonly projectsById = computed(() => new Map(this.projects().map(project => [project.id, project])));
   readonly projectsByUser = computed(() => {
@@ -376,17 +394,25 @@ export class UserManagementComponent implements OnInit {
     }
     return index;
   });
-  readonly hasActiveFilters = computed(() => !!normalize(this.searchQuery()) || this.projectFilter() !== 'all');
+  readonly activeProjectId = computed(() => this.activeProject.projectId());
+  readonly hasActiveFilters = computed(() => !!normalize(this.searchQuery()));
   readonly filteredUsers = computed(() => {
     const query = normalize(this.searchQuery());
-    const filter = this.projectFilter();
+    const activeProjectId = this.activeProjectId();
     const byUser = this.projectsByUser();
+    if (!activeProjectId) return [];
     return this.users().filter(user => {
       const assigned = byUser.get(user.id) ?? [];
-      if (filter === 'none' && assigned.length > 0) return false;
-      if (filter !== 'all' && filter !== 'none' && !assigned.some(project => project.id === filter)) return false;
+      if (!assigned.some(project => project.id === activeProjectId)) return false;
       return !query || this.searchableText(user, assigned).includes(query);
     });
+  });
+  readonly selectedUser = computed(() => {
+    const id = this.selectedUserId();
+    if (!id) return null;
+    return this.filteredUsers().find(user => user.id === id)
+      ?? this.users().find(user => user.id === id)
+      ?? null;
   });
 
   readonly showInvitation = signal(false);
@@ -412,11 +438,62 @@ export class UserManagementComponent implements OnInit {
 
   projectsForUser(userId: string): Project[] { return this.projectsByUser().get(userId) ?? []; }
 
-  filterByProject(projectId: string): void { this.projectFilter.set(projectId); }
+  selectUser(user: UserDirectoryRecord): void {
+    this.selectedUserId.update(current => current === user.id ? null : user.id);
+  }
 
-  clearFilters(): void {
-    this.searchQuery.set('');
-    this.projectFilter.set('all');
+  closeUserDetail(): void {
+    this.selectedUserId.set(null);
+  }
+
+  isSelected(user: UserDirectoryRecord): boolean {
+    return this.selectedUserId() === user.id;
+  }
+
+  onUserProjectChange(user: UserDirectoryRecord, event: Event): void {
+    const nextProjectId = (event.target as HTMLSelectElement).value;
+    const session = this.auth.session();
+    if (!session || !this.canViewUsers() || this.saving()) return;
+    const currentProjectId = this.activeProjectId();
+    if (!currentProjectId) return;
+    if (nextProjectId === currentProjectId) return;
+
+    this.saving.set(true);
+    this.error.set(null);
+    this.notice.set(null);
+
+    const unassign$ = this.projectService.unassign(currentProjectId, user.id).pipe(
+      catchError((error: HttpErrorResponse) => error.status === 404 ? of(void 0) : throwError(() => error))
+    );
+    const assign$ = nextProjectId
+      ? this.projectService.assign(nextProjectId, user.id).pipe(map(() => void 0))
+      : of(void 0);
+
+    unassign$.pipe(
+      switchMap(() => assign$),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe({
+      next: () => {
+        this.saving.set(false);
+        if (this.auth.session() !== session) return;
+        const withoutCurrent = this.assignments().filter(a => !(a.projectId === currentProjectId && a.userId === user.id));
+        const updated = nextProjectId
+          ? [...withoutCurrent, { projectId: nextProjectId, userId: user.id } as ProjectAssignment]
+          : withoutCurrent;
+        this.assignments.set(updated);
+        const projectName = nextProjectId ? (this.projectsById().get(nextProjectId)?.name ?? 'el proyecto seleccionado') : null;
+        this.notice.set(projectName
+          ? `Proyecto de ${user.fullName} actualizado a "${projectName}".`
+          : `Se quitó a ${user.fullName} del proyecto actual.`);
+        if (!nextProjectId || nextProjectId !== this.activeProjectId()) {
+          this.selectedUserId.set(null);
+        }
+      },
+      error: (error: HttpErrorResponse) => {
+        this.saving.set(false);
+        if (this.auth.session() === session) this.handleError(error, session);
+      }
+    });
   }
 
   permissionSummary(user: UserDirectoryRecord): string {

@@ -9,6 +9,7 @@ import { UserService } from './user.service';
 import { AuthService } from '../auth/auth.service';
 import { LoginResponse } from '../auth/auth.model';
 import { UserDirectoryRecord } from './user.model';
+import { ActiveProjectService } from '../core/active-project.service';
 
 const admin: UserDirectoryRecord = { id: '1', email: 'admin@example.com', fullName: 'Admin User',
   role: 'ADMIN', active: true, canCreatePersonnel: true, canManageSiteLog: true,
@@ -18,6 +19,11 @@ const member: UserDirectoryRecord = { id: '2', email: 'member@example.com', full
   canViewAssignmentCandidates: false, canCreateTasks: false };
 const initialSession: LoginResponse = { accessToken: 'token', tokenType: 'Bearer', expiresInSeconds: 3600,
   user: { ...admin, tenantId: 'tenant' } };
+const defaultProject = { id: 'p1', name: 'Torre Norte' } as unknown as Project;
+const defaultAssignments = [
+  { projectId: defaultProject.id, userId: admin.id },
+  { projectId: defaultProject.id, userId: member.id }
+] as ProjectAssignment[];
 
 describe('UserManagementComponent', () => {
   let fixture: ComponentFixture<UserManagementComponent>;
@@ -25,6 +31,7 @@ describe('UserManagementComponent', () => {
   let api: jasmine.SpyObj<UserService>;
   let projectsApi: jasmine.SpyObj<ProjectService>;
   let session: ReturnType<typeof signal<LoginResponse | null>>;
+  let activeProjectId: ReturnType<typeof signal<string>>;
   let confirm: jasmine.Spy;
   let logout: jasmine.Spy;
 
@@ -45,6 +52,7 @@ describe('UserManagementComponent', () => {
 
   beforeEach(() => {
     session = signal<LoginResponse | null>(initialSession);
+    activeProjectId = signal(defaultProject.id);
     logout = jasmine.createSpy('logout').and.callFake(() => session.set(null));
     api = jasmine.createSpyObj<UserService>('UserService', ['list', 'enablePermissions',
       'disablePermissions', 'enablePersonnelCreation', 'disablePersonnelCreation',
@@ -64,12 +72,13 @@ describe('UserManagementComponent', () => {
     api.enableSiteLogManagement.and.returnValue(of({ ...member, canManageSiteLog: true }));
     api.disableSiteLogManagement.and.returnValue(of(member));
     projectsApi = jasmine.createSpyObj<ProjectService>('ProjectService', ['list', 'listAssignments']);
-    projectsApi.list.and.returnValue(of([]));
-    projectsApi.listAssignments.and.returnValue(of([]));
+    projectsApi.list.and.returnValue(of([defaultProject]));
+    projectsApi.listAssignments.and.returnValue(of(defaultAssignments));
     confirm = spyOn(window, 'confirm').and.returnValue(true);
     TestBed.configureTestingModule({ imports: [UserManagementComponent], providers: [
       { provide: UserService, useValue: api },
       { provide: ProjectService, useValue: projectsApi },
+      { provide: ActiveProjectService, useValue: { projectId: activeProjectId } },
       { provide: AuthService, useValue: { session, logout } }
     ] });
     fixture = TestBed.createComponent(UserManagementComponent);
@@ -137,19 +146,18 @@ describe('UserManagementComponent', () => {
     projectsApi.listAssignments.and.returnValue(of([assignment]));
     fixture.detectChanges();
 
-    component.projectFilter.set(project.id);
+    activeProjectId.set(project.id);
     fixture.detectChanges();
     expect(component.filteredUsers().map(user => user.id)).toEqual(['2']);
 
-    component.projectFilter.set('all');
     component.searchQuery.set('torre norte');
     fixture.detectChanges();
     expect(component.filteredUsers().map(user => user.id)).toEqual(['2']);
 
     component.searchQuery.set('');
-    component.projectFilter.set('none');
+    activeProjectId.set('');
     fixture.detectChanges();
-    expect(component.filteredUsers().map(user => user.id)).toEqual(['1']);
+    expect(component.filteredUsers()).toEqual([]);
   });
 
   for (const role of ['MEMBER', 'UNRECOGNIZED']) {

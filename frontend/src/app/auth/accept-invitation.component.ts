@@ -37,7 +37,7 @@ import { InvitationPreview } from './invitation.model';
             <p class="muted">Ya tienes una cuenta activa. Al aceptar la invitación, se conservará tu acceso actual y se activará tu membresía en esta empresa.</p>
           }
           @if (auth.session()) {
-            <p role="status">Hay una sesión abierta. Aceptar abrirá la cuenta invitada en {{ invitation.companyName }} y reemplazará la sesión actual.</p>
+            <p role="status">Hay una sesión abierta. Aceptar abrirá la cuenta invitada en {{ invitation.companyName }} y cambiará la sesión activa a esa empresa. Podrás volver a tu empresa anterior desde el selector de empresa en la barra superior.</p>
             <label class="account-choice"><input type="checkbox" formControlName="switchSession"> Entiendo que cambiará la sesión activa.</label>
           }
         </fieldset>

@@ -123,7 +123,6 @@ import { AuthService } from '../auth/auth.service';
                 <th>Cliente</th>
                 <th>Ubicación</th>
                 <th>Estado</th>
-                <th>Etapa</th>
                 @if (isAdmin) {
                   <th>Asignado a</th>
                 }
@@ -155,38 +154,24 @@ import { AuthService } from '../auth/auth.service';
                     >
                       {{ statusLabel(projectStatus(project)) }}
                     </span>
-                  </td>
-                  <td>
-                    @if (stagesLoading()) {
-                      <span class="muted">…</span>
-                    } @else if (stagesFor(project.id).length === 0) {
-                      <span class="muted">—</span>
-                    } @else {
-                      <div class="stage-picker">
+                    @if (stagesFor(project.id).length > 0) {
+                      <div class="stage-control">
                         <button
                           class="stage-trigger"
                           type="button"
-                          [attr.aria-label]="'Etapa actual de ' + project.name"
-                          [attr.aria-expanded]="stageOptions.matches(':popover-open')"
+                          [attr.aria-label]="'Etapa actual: ' + currentStageLabel(project.id)"
+                          aria-haspopup="true"
                           (click)="toggleStageOptions($event)"
                         >
                           {{ currentStageLabel(project.id) }}
-                          <svg lucideChevronDown [size]="14" [strokeWidth]="1.8" aria-hidden="true"></svg>
+                          <svg lucideChevronDown [size]="15" [strokeWidth]="1.8" aria-hidden="true"></svg>
                         </button>
-                        <div
-                          #stageOptions
-                          class="stage-options"
-                          popover="manual"
-                          role="listbox"
-                          [attr.aria-label]="'Etapas de ' + project.name"
-                        >
+                        <div class="stage-options" popover="manual" role="group" [attr.aria-label]="'Etapas de ' + project.name">
                           @for (stage of stagesFor(project.id); track stage.id) {
                             <button
                               class="stage-option"
                               type="button"
-                              role="option"
-                              [attr.aria-selected]="stage.id === currentStageId(project.id)"
-                              (click)="changeStage(project, stage); stageOptions.hidePopover()"
+                              (click)="changeStage(project, stage)"
                             >
                               {{ stage.order }}. {{ stage.name }}
                             </button>
@@ -226,7 +211,47 @@ import { AuthService } from '../auth/auth.service';
       }
     </div>
   `,
-  styles: []
+  styles: [`
+    .stage-control { display: inline-flex; margin-top: 8px; }
+    .stage-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 9px;
+      border: 1px solid var(--sage-separator);
+      border-radius: var(--sage-radius-compact);
+      color: var(--sage-text-primary);
+      background: var(--sage-surface);
+      cursor: pointer;
+      font: 500 12px/18px var(--sage-font-meta);
+    }
+    .stage-options {
+      position: fixed;
+      z-index: 1000;
+      min-width: 180px;
+      max-height: min(320px, calc(100vh - 16px));
+      overflow-y: visible;
+      padding: 6px;
+      border: 1px solid var(--sage-separator);
+      border-radius: var(--sage-radius-compact);
+      color: var(--sage-text-primary);
+      background: var(--sage-surface);
+      box-shadow: 0 8px 24px rgb(22 35 29 / 16%);
+    }
+    .stage-option {
+      display: block;
+      width: 100%;
+      padding: 8px 10px;
+      border: 0;
+      border-radius: 4px;
+      color: inherit;
+      background: transparent;
+      cursor: pointer;
+      font: 500 13px/20px var(--sage-font-display);
+      text-align: left;
+    }
+    .stage-option:hover, .stage-option:focus-visible { background: var(--sage-surface-accent); }
+  `]
 })
 export class ProjectListComponent implements OnInit, OnDestroy {
   private readonly projectsService = inject(ProjectService);

@@ -81,7 +81,7 @@ describe('InventoryProjectListComponent', () => {
     expect(link.getAttribute('href')).toBe(`/app/proyecto/${project.id}/inventario`);
     link.click(); await harness.fixture.whenStable(); harness.detectChanges();
     expect(TestBed.inject(Router).url).toBe(`/app/proyecto/${project.id}/inventario`);
-    expect(harness.routeNativeElement!.textContent).toContain('Inventario del proyecto');
+    expect(harness.routeNativeElement!.querySelector('h1')?.textContent).toBe('Inventario · Torre Árbol');
   });
 
   it('renders loading and genuine empty states', async () => {

@@ -47,27 +47,17 @@
         </span>
       </label>
 
-      <label class="board-field project-filter">
-        <span class="field-label">Filtrar por proyecto</span>
-        <span class="select-wrap">
-          <select class="sage-select" [ngModel]="projectFilter()" (ngModelChange)="projectFilter.set($event)"
-            aria-label="Filtrar trabajadores por proyecto">
-            <option value="all">Todos los proyectos</option>
-            <option value="none">Sin proyecto asignado</option>
-            @for (project of projects(); track project.id) {
-              <option [value]="project.id">{{ project.name }}</option>
-            }
-          </select>
-          <svg class="select-chevron" lucideChevronDown [size]="16" [strokeWidth]="1.8" aria-hidden="true"></svg>
-        </span>
-      </label>
-
       <div class="toolbar-summary">
-        <span class="result-count">{{ filteredUsers().length }} de {{ users().length }} trabajadores</span>
-        @if (hasActiveFilters()) {
-          <button class="sage-button sage-button--ghost" type="button" (click)="clearFilters()">
+        <span class="result-count">{{ filteredUsers().length }} trabajadores</span>
+        @if (activeProjectId()) {
+          <span class="project-context-note">Mostrando invitados al proyecto seleccionado arriba.</span>
+        } @else {
+          <span class="project-context-note">Selecciona un proyecto arriba para ver sus invitados.</span>
+        }
+        @if (searchQuery().trim()) {
+          <button class="sage-button sage-button--ghost" type="button" (click)="searchQuery.set('')">
             <svg lucideX [size]="16" [strokeWidth]="1.8" aria-hidden="true"></svg>
-            Limpiar filtros
+            Limpiar búsqueda
           </button>
         }
       </div>
@@ -78,11 +68,18 @@
         <h2 class="card-title">No hay usuarios en la empresa</h2>
         <p class="muted">Aún no hay usuarios registrados en esta empresa.</p>
       </section>
+    } @else if (!activeProjectId()) {
+      <section class="info-card empty-state">
+        <h2 class="card-title">Selecciona un proyecto</h2>
+        <p class="muted">Elige un proyecto en la barra superior para ver los usuarios invitados a ese proyecto.</p>
+      </section>
     } @else if (filteredUsers().length === 0) {
       <section class="info-card empty-state">
-        <h2 class="card-title">Sin coincidencias</h2>
-        <p class="muted">No hay trabajadores que coincidan con la búsqueda o el proyecto seleccionado.</p>
-        <button class="sage-button sage-button--ghost" type="button" (click)="clearFilters()">Limpiar filtros</button>
+        <h2 class="card-title">Sin invitados en este proyecto</h2>
+        <p class="muted">No hay trabajadores asignados al proyecto seleccionado{{ searchQuery().trim() ? ' que coincidan con la búsqueda.' : '.' }}</p>
+        @if (searchQuery().trim()) {
+          <button class="sage-button sage-button--ghost" type="button" (click)="searchQuery.set('')">Limpiar búsqueda</button>
+        }
       </section>
     } @else {
       @if (saving()) {
@@ -103,7 +100,8 @@
           </thead>
           <tbody>
             @for (user of filteredUsers(); track user.id) {
-              <tr>
+              <tr class="user-row" [class.is-selected]="isSelected(user)" tabindex="0"
+                (click)="selectUser(user)" (keydown.enter)="selectUser(user)" (keydown.space)="selectUser(user); $event.preventDefault()">
                 <td class="cell-strong">
                   <span class="user-cell">
                     <span class="user-avatar" aria-hidden="true">{{ initials(user.fullName) }}</span>
@@ -112,7 +110,6 @@
                       @if (user.username) {
                         <span class="user-handle">@{{ user.username }}</span>
                       }
-                      <span class="user-id">ID {{ user.id }}</span>
                     </span>
                   </span>
                 </td>
@@ -130,23 +127,21 @@
                     <span class="status-inactive">Inactivo</span>
                   }
                 </td>
-                <td class="projects-cell">
+                <td class="projects-cell" (click)="$event.stopPropagation()">
                   @if (projectsForUser(user.id).length > 0) {
                     <div class="project-list">
                       @for (project of projectsForUser(user.id); track project.id) {
-                        <button class="project-chip" type="button" [disabled]="!canViewUsers()"
-                          [attr.aria-label]="'Filtrar por el proyecto ' + project.name"
-                          (click)="filterByProject(project.id)">
+                        <span class="project-chip">
                           <svg lucideFolder [size]="13" [strokeWidth]="1.8" aria-hidden="true"></svg>
                           {{ project.name }}
-                        </button>
+                        </span>
                       }
                     </div>
                   } @else {
                     <span class="muted">Sin proyecto asignado</span>
                   }
                 </td>
-                <td class="permission-cell">
+                <td class="permission-cell" (click)="$event.stopPropagation()">
                   <div class="user-permission-actions" [attr.aria-label]="'Permisos de ' + user.fullName">
                     @if (canManagePermissions() && user.active) {
                       <button class="permission-trigger" type="button" [cdkMenuTriggerFor]="permissionMenu"
@@ -177,6 +172,45 @@
           </tbody>
         </table>
       </section>
+
+      @if (selectedUser(); as user) {
+        <section class="info-card user-detail-card" aria-label="Información del usuario seleccionado">
+          <div class="user-detail-header">
+            <div>
+              <p class="detail-eyebrow">Invitado seleccionado</p>
+              <h2 class="card-title">{{ user.fullName }}</h2>
+              <p class="muted">{{ user.email }}@if (user.username) { <span> · @{{ user.username }}</span> }</p>
+            </div>
+            <button class="sage-button sage-button--ghost" type="button" (click)="closeUserDetail()">Cerrar</button>
+          </div>
+          <div class="user-detail-grid">
+            <div class="detail-item"><span class="field-label">Rol</span><span>{{ user.role }}</span></div>
+            <div class="detail-item"><span class="field-label">Estado</span><span>{{ user.active ? 'Activo' : 'Inactivo' }}</span></div>
+            <div class="detail-item"><span class="field-label">Permisos</span><span>{{ permissionSummary(user) }}</span></div>
+            <div class="detail-item detail-item--project">
+              <label class="board-field" for="user-project-change">
+                <span class="field-label">Proyecto asignado</span>
+                <span class="select-wrap">
+                  <select id="user-project-change" class="sage-select"
+                    [value]="activeProjectId() && projectsForUser(user.id).some(p => p.id === activeProjectId()) ? activeProjectId() : ''"
+                    [disabled]="saving() || !activeProjectId()" (change)="onUserProjectChange(user, $event)">
+                    <option value="">Sin proyecto asignado</option>
+                    @for (project of projects(); track project.id) {
+                      <option [value]="project.id">{{ project.name }}</option>
+                    }
+                  </select>
+                  <svg class="select-chevron" lucideChevronDown [size]="16" [strokeWidth]="1.8" aria-hidden="true"></svg>
+                </span>
+              </label>
+              @if (!activeProjectId()) {
+                <p class="muted">Selecciona un proyecto arriba para poder cambiar la asignación.</p>
+              } @else {
+                <p class="muted">El cambio se aplica respecto al proyecto seleccionado arriba.</p>
+              }
+            </div>
+          </div>
+        </section>
+      }
     }
   }
 </div>
