@@ -19,6 +19,11 @@ const member: UserDirectoryRecord = { id: '2', email: 'member@example.com', full
   canViewAssignmentCandidates: false, canCreateTasks: false };
 const initialSession: LoginResponse = { accessToken: 'token', tokenType: 'Bearer', expiresInSeconds: 3600,
   user: { ...admin, tenantId: 'tenant' } };
+const defaultProject = { id: 'p1', name: 'Torre Norte' } as unknown as Project;
+const defaultAssignments = [
+  { projectId: defaultProject.id, userId: admin.id },
+  { projectId: defaultProject.id, userId: member.id }
+] as ProjectAssignment[];
 
 describe('UserManagementComponent', () => {
   let fixture: ComponentFixture<UserManagementComponent>;
@@ -47,7 +52,7 @@ describe('UserManagementComponent', () => {
 
   beforeEach(() => {
     session = signal<LoginResponse | null>(initialSession);
-    activeProjectId = signal('');
+    activeProjectId = signal(defaultProject.id);
     logout = jasmine.createSpy('logout').and.callFake(() => session.set(null));
     api = jasmine.createSpyObj<UserService>('UserService', ['list', 'enablePermissions',
       'disablePermissions', 'enablePersonnelCreation', 'disablePersonnelCreation',
@@ -67,8 +72,8 @@ describe('UserManagementComponent', () => {
     api.enableSiteLogManagement.and.returnValue(of({ ...member, canManageSiteLog: true }));
     api.disableSiteLogManagement.and.returnValue(of(member));
     projectsApi = jasmine.createSpyObj<ProjectService>('ProjectService', ['list', 'listAssignments']);
-    projectsApi.list.and.returnValue(of([]));
-    projectsApi.listAssignments.and.returnValue(of([]));
+    projectsApi.list.and.returnValue(of([defaultProject]));
+    projectsApi.listAssignments.and.returnValue(of(defaultAssignments));
     confirm = spyOn(window, 'confirm').and.returnValue(true);
     TestBed.configureTestingModule({ imports: [UserManagementComponent], providers: [
       { provide: UserService, useValue: api },
