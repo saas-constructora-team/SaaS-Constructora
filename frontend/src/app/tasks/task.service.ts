@@ -1,6 +1,7 @@
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
+import { TaskAttachment } from './task-attachment.model';
 import {
   CreateTaskRequest,
   MoveTaskRequest,
@@ -14,6 +15,19 @@ import {
 export class TaskService {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = '/api/tasks';
+
+  uploadAttachment(projectId: string, taskId: string, file: File): Observable<TaskAttachment> {
+    const body = new FormData(); body.append('file', file);
+    return this.http.post<TaskAttachment>(`/api/projects/${projectId}/tasks/${taskId}/attachments`, body);
+  }
+
+  listAttachments(projectId: string, taskId: string): Observable<TaskAttachment[]> {
+    return this.http.get<TaskAttachment[]>(`/api/projects/${projectId}/tasks/${taskId}/attachments`);
+  }
+
+  downloadAttachment(projectId: string, taskId: string, attachmentId: string): Observable<Blob> {
+    return this.http.get(`/api/projects/${projectId}/tasks/${taskId}/attachments/${attachmentId}/download`, { responseType: 'blob' });
+  }
 
   /** Una sola lectura para el tablero; el backend resuelve la visibilidad por tenant y rol. */
   getBoard(projectId?: string | null): Observable<TaskBoard> {

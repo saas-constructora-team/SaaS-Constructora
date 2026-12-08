@@ -64,6 +64,7 @@ describe('ProjectListComponent', () => {
     userFullName: 'Ana Gómez',
     userEmail: 'ana@example.com',
     userRole: 'MEMBER',
+    projectRole: 'MEMBER',
     assignedAt: '2026-01-02T00:00:00Z'
   };
 

@@ -9,6 +9,25 @@ import {
 @Injectable({ providedIn: 'root' })
 export class PermissionService {
   private readonly auth = inject(AuthService);
+  private readonly taskResources = linkedSignal({
+    source: this.auth.session,
+    computation: (): Partial<Record<'canCreateTasks' | 'canViewInventory' | 'canRegisterInventoryConsumption', boolean>> => ({})
+  });
+
+  taskResourceCapability(field: 'canCreateTasks' | 'canViewInventory' | 'canRegisterInventoryConsumption'): CapabilityState {
+    if (!this.auth.session()) return 'denied';
+    const effective = this.taskResources()[field];
+    if (typeof effective === 'boolean') return effective ? 'granted' : 'denied';
+    return this.tenantRole() === 'ADMIN' ? 'granted' : 'unknown';
+  }
+
+  private receiveTaskResources(user: AuthorizationUserResponse): void {
+    this.taskResources.set({
+      canCreateTasks: !user.active ? false : user.canCreateTasks,
+      canViewInventory: !user.active ? false : user.canViewInventory,
+      canRegisterInventoryConsumption: !user.active ? false : user.canRegisterInventoryConsumption
+    });
+  }
   private readonly personnel = linkedSignal({
     source: this.auth.session,
     computation: (): boolean | null => null
@@ -41,6 +60,7 @@ export class PermissionService {
     if (!session || !this.matchesScope(scope) || user.id !== session.user.id) return false;
     // canCreatePersonnel is the effective capability, not the raw membership flag.
     this.personnel.set(user.active && user.canCreatePersonnel);
+    this.receiveTaskResources(user);
     return true;
   }
 
@@ -54,6 +74,7 @@ export class PermissionService {
     if (!session || !this.matchesScope(scope) || user.id !== session.user.id) return false;
     // canManageSiteLog is the effective capability, not the raw membership flag.
     this.siteLog.set(user.active && user.canManageSiteLog);
+    this.receiveTaskResources(user);
     return true;
   }
 
