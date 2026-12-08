@@ -4,6 +4,7 @@ import { Observable, forkJoin, of } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 import {
   AddConsumptionRequest,
+  ConsumptionResultResponse,
   AddPurchaseRequest,
   CreateExpenseRequest,
   CreateIncomeRequest,
@@ -76,6 +77,16 @@ interface SummaryDto {
 export class InventoryService {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = '/api/projects';
+
+  listMaterials(projectId: string, page = 0, size = 100): Observable<{ materials: InventoryMaterial[]; totalPages: number }> {
+    return this.http.get<PageResponse<MaterialDto> & { totalPages: number }>(`${this.apiUrl}/${projectId}/inventory/materials`, {
+      params: new HttpParams().set('page', page).set('size', size)
+    }).pipe(map(result => ({ materials: result.content.map(toMaterial), totalPages: result.totalPages })));
+  }
+
+  consumeForTask(projectId: string, taskId: string, materialId: string, request: AddConsumptionRequest): Observable<ConsumptionResultResponse> {
+    return this.http.post<ConsumptionResultResponse>(`${this.apiUrl}/${projectId}/tasks/${taskId}/materials/${materialId}/consumptions`, request);
+  }
 
   load(projectId: string): Observable<InventorySnapshot> {
     const base = `${this.apiUrl}/${projectId}/inventory`;

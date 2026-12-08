@@ -1,3 +1,5 @@
+import { TaskResourcesComponent } from './task-resources.component';
+import { taskFileError } from './task-attachment.model';
 import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
 import {
@@ -195,6 +197,7 @@ function inputChecked(event: Event): boolean {
   standalone: true,
   imports: [
     CommonModule,
+    TaskResourcesComponent,
     LucideChevronDown,
     LucideGripVertical,
     LucidePalette,
@@ -316,7 +319,7 @@ function inputChecked(event: Event): boolean {
                       (dragend)="onDragEnd()"
                     >
                       <div class="task-card-head">
-                        <h3 class="task-title">{{ task.title }}</h3>
+                        <h3 class="task-title"><button type="button" class="task-detail-trigger" [attr.aria-label]="'Ver detalle de ' + task.title" (click)="showResources(task)">{{ task.title }}</button></h3>
                         <div class="task-card-actions">
                           <button
                             type="button"
@@ -730,6 +733,15 @@ function inputChecked(event: Event): boolean {
                 </div>
               }
 
+              @if (!editingTaskId()) {
+                <label class="board-field" for="task-creation-files">
+                  <span class="field-label">Archivos adjuntos (opcional)</span>
+                  <input id="task-creation-files" class="sage-input" type="file" multiple [disabled]="saving()" (change)="selectCreationFiles($event)">
+                  <span class="muted">Máximo 50 MiB por archivo. Se subirán después de crear la tarea.</span>
+                </label>
+                @if (creationFileError()) { <p class="form-error" role="alert">{{ creationFileError() }}</p> }
+                <ul>@for (file of creationFiles(); track $index) { <li>{{ file.name }}</li> }</ul>
+              }
               <div class="task-add-actions">
                 <button type="submit" class="sage-button sage-button--primary" [disabled]="saving() || !newTitle().trim()">
                   {{ saving() ? 'Guardando…' : (editingTaskId() ? 'Guardar cambios' : 'Guardar tarea') }}
@@ -742,8 +754,12 @@ function inputChecked(event: Event): boolean {
           </section>
         </div>
       }
+      @if (resourceTask(); as task) {
+        <app-task-resources [task]="task" [initialFiles]="resourceFiles()" [createdNow]="resourcesCreatedNow()" (closed)="resourceTask.set(null)" />
+      }
     </div>
-  `
+  `,
+  styles: [`.task-detail-trigger { border: 0; padding: 0; text-align: left; background: transparent; color: inherit; font: inherit; cursor: pointer; } .task-detail-trigger:hover { text-decoration: underline; } .task-detail-trigger:focus-visible { outline: 2px solid var(--sage-accent); outline-offset: 3px; }`]
 })
 export class TaskBoardComponent implements OnInit, OnDestroy {
   private readonly tasks = inject(TaskService);
@@ -751,6 +767,20 @@ export class TaskBoardComponent implements OnInit, OnDestroy {
   private readonly realtime = inject(RealtimeService);
   readonly activeProject = inject(ActiveProjectService);
   private stopWatchingChanges: (() => void) | null = null;
+
+  readonly resourceTask = signal<Task | null>(null);
+  readonly resourceFiles = signal<File[]>([]);
+  readonly resourcesCreatedNow = signal(false);
+  readonly creationFiles = signal<File[]>([]);
+  readonly creationFileError = signal<string | null>(null);
+
+  showResources(task: Task, files: File[] = [], createdNow = false): void {
+    this.resourceFiles.set(files); this.resourcesCreatedNow.set(createdNow); this.resourceTask.set(task);
+  }
+  selectCreationFiles(event: Event): void {
+    const files = Array.from((event.target as HTMLInputElement).files ?? []);
+    this.creationFiles.set(files); this.creationFileError.set(taskFileError(files));
+  }
 
   readonly noStageKey = NO_STAGE_KEY;
   readonly emptyColumn: BoardColumn = {
@@ -968,6 +998,7 @@ export class TaskBoardComponent implements OnInit, OnDestroy {
   }
 
   openAdd(column: BoardColumn): void {
+    this.creationFiles.set([]); this.creationFileError.set(null);
     this.actionError.set(null);
     this.editingTaskId.set(null);
     this.addingIn.set(column.key);
@@ -1004,6 +1035,7 @@ export class TaskBoardComponent implements OnInit, OnDestroy {
   }
 
   closeAdd(): void {
+    this.creationFiles.set([]); this.creationFileError.set(null);
     this.addingIn.set(null);
     this.editingTaskId.set(null);
   }
@@ -1073,6 +1105,9 @@ export class TaskBoardComponent implements OnInit, OnDestroy {
     event.preventDefault();
     if (this.saving()) return;
 
+    const files = this.editingTaskId() ? [] : this.creationFiles();
+    this.creationFileError.set(taskFileError(files));
+    if (this.creationFileError()) return;
     const title = this.newTitle().trim();
     const projectId = this.activeProject.projectId() || this.newProjectId();
     if (!title) {
@@ -1118,10 +1153,11 @@ export class TaskBoardComponent implements OnInit, OnDestroy {
       ? this.tasks.update(editingId, request)
       : this.tasks.create(projectId, request);
     operation.subscribe({
-      next: () => {
+      next: task => {
         this.saving.set(false);
         this.closeAdd();
         this.load();
+        if (!editingId && files.length) this.showResources(task, files, true);
       },
       error: err => {
         this.saving.set(false);
