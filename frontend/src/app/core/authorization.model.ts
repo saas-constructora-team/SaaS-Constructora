@@ -23,6 +23,9 @@ export interface AuthorizationUserResponse {
   active: boolean;
   canCreatePersonnel: boolean;
   canManageSiteLog: boolean;
+  canCreateTasks?: boolean;
+  canViewInventory?: boolean;
+  canRegisterInventoryConsumption?: boolean;
 }
 
 /** Scope captured when a request starts, to reject stale or cross-tenant data. */

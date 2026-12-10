@@ -63,6 +63,8 @@ export interface ProjectAssignment {
   userFullName: string | null;
   userEmail: string | null;
   userRole: string | null;
+  /** Returned by the API; legacy locally synthesized entries may omit it. */
+  projectRole?: 'MEMBER' | 'LEAD';
   assignedAt: string;
 }
 

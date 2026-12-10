@@ -1,0 +1,68 @@
+<app-ui-dialog [title]="task.title" [busy]="uploading() || consuming() || !!downloading()" (closed)="closed.emit()">
+  @if (createdNow) { <p role="status">La tarea ya fue creada. Los errores de archivos o consumos no volverán a crearla.</p> }
+  @if (task.description) { <p>{{ task.description }}</p> }
+  <section aria-labelledby="task-attachments-title">
+    <h3 id="task-attachments-title">Archivos adjuntos</h3>
+    @if (attachmentsLoading()) { <p role="status">Consultando adjuntos…</p> }
+    @if (attachmentsError()) { <p class="error" role="alert">{{ attachmentsError() }}</p><button type="button" (click)="refreshAttachments()" [disabled]="attachmentsLoading()">Volver a consultar</button> }
+    <ul>@for (attachment of attachments(); track attachment.id) {
+      <li>{{ attachment.originalName }} · {{ attachment.sizeBytes | number }} bytes
+        <button type="button" (click)="download(attachment)" [disabled]="!!downloading()">{{ downloading() === attachment.id ? 'Descargando…' : 'Descargar' }}</button>
+      </li>
+    } @empty { @if (!attachmentsLoading() && !attachmentsError()) { <li>No hay archivos adjuntos.</li> } }</ul>
+    @if (canUpload()) {
+      <label class="field" for="task-resource-files">Adjuntar archivos (máximo 50 MiB por archivo)
+        <input id="task-resource-files" type="file" multiple [disabled]="uploading()" (change)="filesSelected($event)">
+      </label>
+    } @else { <p>No tienes un permiso confirmado para subir archivos a esta tarea.</p> }
+    @if (fileError()) { <p class="error" role="alert">{{ fileError() }}</p> }
+    <ul aria-live="polite">@for (row of uploads(); track row) {
+      <li>{{ row.file.name }} — {{ row.status === 'done' ? 'Subido' : row.status === 'failed' ? 'No se pudo subir' : row.status === 'uploading' ? 'Subiendo…' : 'Pendiente' }}
+        @if (row.error) { <span class="error">{{ row.error }}</span> }
+        @if (row.uncertain) { <p>El resultado no pudo confirmarse. Consulta los adjuntos antes de reintentar.</p> }
+        @if (row.status === 'failed' && canUpload()) { <button type="button" [disabled]="uploading()" (click)="retryUpload(row)">Reintentar archivo</button> }
+      </li>
+    }</ul>
+  </section>
+
+  <section aria-labelledby="task-materials-title">
+    <h3 id="task-materials-title">Materiales utilizados</h3>
+    <p>Registrar un consumo descuenta existencias inmediatamente. No es una reserva ni genera un nuevo gasto.</p>
+    @if (!canViewMaterials()) {
+      <p>No tienes un permiso confirmado para consultar el inventario de este proyecto.</p>
+    } @else {
+      @if (materialsLoading()) { <p role="status">Consultando materiales…</p> }
+      @if (materialsError()) { <p class="error" role="alert">{{ materialsError() }}</p><button type="button" [disabled]="materialsLoading()" (click)="loadMaterials()">Reintentar consulta</button> }
+      <div class="pagination">
+        <button type="button" [disabled]="page() === 0 || materialsLoading() || consuming() || uncertainConsumption()" (click)="loadMaterials(page() - 1)">Anterior</button>
+        <span>Página {{ page() + 1 }} de {{ totalPages() || 1 }}</span>
+        <button type="button" [disabled]="page() + 1 >= totalPages() || materialsLoading() || consuming() || uncertainConsumption()" (click)="loadMaterials(page() + 1)">Siguiente</button>
+      </div>
+      @if (!canConsume()) { <p>No tienes un permiso confirmado para registrar consumos.</p> }
+      @if (consumptionError()) { <p class="error" role="alert">{{ consumptionError() }}</p> }
+      @if (uncertainConsumption()) { <p role="alert">El resultado no pudo confirmarse. Reintenta el mismo consumo para evitar descontarlo dos veces; los datos permanecerán bloqueados hasta confirmar el resultado.</p> }
+      @if (consumptionSuccess()) { <p role="status">{{ consumptionSuccess() }}</p> }
+      <form [formGroup]="consumption" (ngSubmit)="consume()" novalidate>
+        <fieldset [disabled]="!canConsume() || consuming() || uncertainConsumption()">
+          <label class="field" for="task-consumption-material">Material
+            <select id="task-consumption-material" formControlName="materialId" [attr.aria-invalid]="consumption.controls.materialId.touched && consumption.controls.materialId.invalid">
+              <option value="">Selecciona un material</option>@for (material of materials(); track material.id) { <option [value]="material.id">{{ material.name }} · {{ material.unit }}</option> }
+            </select>
+          </label>
+          @if (selectedMaterial(); as material) { <p>Existencias disponibles: {{ material.quantityAvailable | number:'1.0-4' }} {{ material.unit }}</p> }
+          <label class="field" for="task-consumption-quantity">Cantidad utilizada
+            <input id="task-consumption-quantity" type="number" min="0.0001" step="0.0001" formControlName="quantity" [attr.aria-invalid]="consumption.controls.quantity.touched && consumption.controls.quantity.invalid">
+          </label>
+          @if (consumption.controls.quantity.touched && consumption.controls.quantity.invalid) { <p class="error">Introduce una cantidad positiva con hasta cuatro decimales.</p> }
+          <label class="field" for="task-consumption-reason">Motivo del consumo
+            <textarea id="task-consumption-reason" formControlName="reason" maxlength="2000" [attr.aria-invalid]="consumption.controls.reason.touched && consumption.controls.reason.invalid"></textarea>
+          </label>
+          @if (consumption.controls.reason.touched && consumption.controls.reason.invalid) { <p class="error">Indica un motivo de hasta 2000 caracteres.</p> }
+          <label class="confirmation"><input type="checkbox" formControlName="confirmed"> Confirmo que este consumo descontará las existencias del proyecto.</label>
+          @if (consumption.controls.confirmed.touched && consumption.controls.confirmed.invalid) { <p class="error">Confirma el descuento de existencias antes de continuar.</p> }
+        </fieldset>
+        <button type="submit" [disabled]="!canConsume() || consuming() || materialsLoading()">{{ consuming() ? 'Registrando…' : uncertainConsumption() ? 'Reintentar mismo consumo' : 'Registrar consumo' }}</button>
+      </form>
+    }
+  </section>
+</app-ui-dialog>

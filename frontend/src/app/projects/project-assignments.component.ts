@@ -1,3 +1,4 @@
+import { AssignmentDetailsComponent } from './assignment-details.component';
 import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Input, OnInit, Output, computed, inject, signal } from '@angular/core';
 import { forkJoin } from 'rxjs';
@@ -13,7 +14,7 @@ import { UserService } from '../users/user.service';
 @Component({
   selector: 'app-project-assignments',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, AssignmentDetailsComponent],
   template: `
     <section class="sage-panel">
       <header class="panel-header">
@@ -66,7 +67,7 @@ import { UserService } from '../users/user.service';
             @for (assignment of assignments(); track assignment.id) {
               <li class="assignment-item">
                 <div>
-                  <p class="assignment-name">{{ assignment.userFullName ?? 'Usuario' }}</p>
+                  <button class="assignment-name assignment-person-button" type="button" (click)="showAssignment(assignment, $event)">{{ assignment.userFullName ?? 'Usuario' }}</button>
                   <p class="assignment-meta">
                     {{ assignment.userEmail ?? '—' }} · Rol: {{ assignment.userRole ?? '—' }}
                   </p>
@@ -85,10 +86,21 @@ import { UserService } from '../users/user.service';
         }
       }
     </section>
+
+    @if (selectedAssignment(); as assignment) {
+      <app-assignment-details [assignment]="assignment" [returnFocusTo]="assignmentTrigger" (closed)="selectedAssignment.set(null)" />
+    }
   `,
-  styles: []
+  styles: [`.assignment-person-button { border: 0; padding: 0; background: transparent; color: inherit; text-align: left; cursor: pointer; } .assignment-person-button:hover { text-decoration: underline; } .assignment-person-button:focus-visible { outline: 2px solid var(--sage-accent); }`]
 })
 export class ProjectAssignmentsComponent implements OnInit {
+  readonly selectedAssignment = signal<ProjectAssignment | null>(null);
+  assignmentTrigger: HTMLElement | null = null;
+  showAssignment(assignment: ProjectAssignment, event: Event): void {
+    this.assignmentTrigger = event.currentTarget as HTMLElement;
+    this.selectedAssignment.set(assignment);
+  }
+
   private readonly projects = inject(ProjectService);
   private readonly usersService = inject(UserService);
 

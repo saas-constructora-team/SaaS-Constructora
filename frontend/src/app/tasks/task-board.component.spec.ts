@@ -1,3 +1,6 @@
+import { signal } from '@angular/core';
+import { AuthService } from '../auth/auth.service';
+import { InventoryService } from '../inventory/inventory.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
@@ -12,7 +15,7 @@ describe('TaskBoardComponent', () => {
   let fixture: ComponentFixture<TaskBoardComponent>;
   let component: TaskBoardComponent;
   const taskService = jasmine.createSpyObj<TaskService>('TaskService',
-    ['getBoard', 'create', 'moveToStage', 'listStatuses', 'listAreas']);
+    ['getBoard', 'create', 'moveToStage', 'listStatuses', 'listAreas', 'uploadAttachment', 'listAttachments']);
   const projectService = jasmine.createSpyObj<ProjectService>('ProjectService',
     ['list', 'listAssignments', 'updateStageColors']);
   const realtimeService = jasmine.createSpyObj<RealtimeService>('RealtimeService', ['changes']);
@@ -67,6 +70,8 @@ describe('TaskBoardComponent', () => {
 
   beforeEach(async () => {
     sessionStorage.removeItem('sage.active-project');
+    taskService.create.calls.reset(); taskService.uploadAttachment.calls.reset();
+    taskService.listAttachments.and.returnValue(of([]));
     taskService.getBoard.and.returnValue(of(board));
     taskService.create.and.returnValue(of(task('created', 'Nueva tarea', null)));
     taskService.moveToStage.and.returnValue(of(task('task-1', 'Colocar encofrado', null)));
@@ -83,6 +88,8 @@ describe('TaskBoardComponent', () => {
     await TestBed.configureTestingModule({
       imports: [TaskBoardComponent],
       providers: [
+        { provide: AuthService, useValue: { session: signal({ accessToken: 'token', user: { id: 'admin', tenantId: 'tenant', role: 'ADMIN' } }) } },
+        { provide: InventoryService, useValue: { listMaterials: () => of({ materials: [], totalPages: 0 }) } },
         { provide: TaskService, useValue: taskService },
         { provide: ProjectService, useValue: projectService },
         { provide: RealtimeService, useValue: realtimeService }
@@ -279,4 +286,19 @@ describe('TaskBoardComponent', () => {
 
     expect(stop).toHaveBeenCalled();
   });
+  it('validates attachments before creating and never recreates a task after an upload failure', () => {
+    component.openAdd(component.emptyColumn); component.newTitle.set('Nueva tarea');
+    component.creationFiles.set([new File([], 'empty')]);
+    component.submitAdd(component.emptyColumn, new Event('submit')); expect(taskService.create).not.toHaveBeenCalled();
+    const file = new File(['data'], 'plan.pdf'); component.creationFiles.set([file]);
+    taskService.uploadAttachment.and.returnValue(throwError(() => ({ status: 400 })));
+    component.submitAdd(component.emptyColumn, new Event('submit')); fixture.detectChanges();
+    expect(taskService.create).toHaveBeenCalledTimes(1);
+    expect(taskService.create.calls.mostRecent().args[1]).not.toEqual(jasmine.objectContaining({ files: jasmine.anything() }));
+    expect(taskService.uploadAttachment).toHaveBeenCalledOnceWith('project-1', 'created', file);
+    expect(component.resourceTask()?.id).toBe('created');
+    expect(fixture.nativeElement.textContent).toContain('La tarea ya fue creada');
+    expect(fixture.nativeElement.textContent).toContain('No se pudo subir');
+  });
+
 });

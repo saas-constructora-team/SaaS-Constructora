@@ -51,6 +51,7 @@ describe('ProjectDetailComponent', () => {
     userFullName: 'Ana Gómez',
     userEmail: 'ana@example.com',
     userRole: 'MEMBER',
+    projectRole: 'MEMBER',
     assignedAt: '2026-01-02T00:00:00Z'
   }];
 
@@ -126,4 +127,30 @@ describe('ProjectDetailComponent', () => {
     button!.click();
     expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(['/app/proyecto', project.id, 'inventario']);
   });
+  it('opens assignment information from the name without requesting more user data', () => {
+    // Native focus changes can also focus the browser window. That legitimate
+    // refresh is tested separately; here opening/closing the ficha must be local.
+    spyOn(fixture.componentInstance, 'onWindowFocus').and.stub();
+    fixture.detectChanges();
+    expect(projectService.listAssignments).toHaveBeenCalledOnceWith(project.id);
+    const callsBeforeOpening = projectService.listAssignments.calls.count();
+    const trigger = fixture.nativeElement.querySelector('.detail-person-button') as HTMLButtonElement;
+    trigger.focus(); trigger.click(); fixture.detectChanges();
+    const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
+    expect(dialog.open).toBeTrue(); expect(dialog.textContent).toContain('Ana Gómez');
+    expect(dialog.textContent).toContain('Rol en el proyecto'); expect(dialog.textContent).toContain('MEMBER');
+    expect(projectService.listAssignments).toHaveBeenCalledTimes(callsBeforeOpening);
+    (dialog.querySelector('[aria-label="Cerrar"]') as HTMLButtonElement).click(); fixture.detectChanges();
+    expect(fixture.componentInstance.selectedAssignment()).toBeNull(); expect(document.activeElement).toBe(trigger);
+    expect(projectService.listAssignments).toHaveBeenCalledTimes(callsBeforeOpening);
+  });
+
+  it('refreshes project assignments when the window regains focus', () => {
+    fixture.detectChanges();
+    const callsBeforeFocus = projectService.listAssignments.calls.count();
+    window.dispatchEvent(new Event('focus'));
+    expect(projectService.listAssignments).toHaveBeenCalledTimes(callsBeforeFocus + 1);
+    expect(projectService.listAssignments.calls.mostRecent().args).toEqual([project.id]);
+  });
+
 });

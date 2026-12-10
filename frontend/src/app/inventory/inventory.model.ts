@@ -128,7 +128,15 @@ export interface AddConsumptionRequest {
   quantity: number;
   reason: string;
   stageId?: string | null;
+  taskId?: string | null;
   idempotencyKey: string;
+}
+
+/** Exact result of inventory consumption, including a task-linked consumption. */
+export interface ConsumptionResultResponse {
+  material: { id: string; projectId: string; name: string; description: string | null; category: string | null; unit: string; availableQuantity: number; createdAt: string; updatedAt: string };
+  consumption: { id: string; materialId: string; quantity: number; reason: string; stageId: string | null; taskId: string | null; createdBy: string; createdAt: string };
+  budget: { approvedBudget: number | null; inventoryExpenses: number; availableBudget: number | null; currency: string };
 }
 
 export interface CreateExpenseRequest {

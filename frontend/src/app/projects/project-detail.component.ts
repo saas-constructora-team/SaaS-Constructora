@@ -1,3 +1,4 @@
+import { AssignmentDetailsComponent } from './assignment-details.component';
 import { CommonModule } from '@angular/common';
 import { Component, HostListener, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -22,6 +23,7 @@ import { stageColorToken as resolveStageColorToken } from './stage-colors';
   standalone: true,
   imports: [
     CommonModule,
+    AssignmentDetailsComponent,
     LucideArrowLeft,
     LucidePalette,
     LucideSquarePen,
@@ -181,7 +183,7 @@ import { stageColorToken as resolveStageColorToken } from './stage-colors';
               @for (assignment of assignments(); track assignment.id) {
                 <li class="detail-list-item">
                   <div>
-                    <p class="detail-item-title">{{ assignment.userFullName ?? 'Usuario' }}</p>
+                    <button class="detail-item-title detail-person-button" type="button" (click)="showAssignment(assignment, $event)">{{ assignment.userFullName ?? 'Usuario' }}</button>
                     <p class="detail-item-meta">
                       {{ assignment.userEmail ?? '—' }} · Rol: {{ assignment.userRole ?? '—' }}
                     </p>
@@ -243,10 +245,21 @@ import { stageColorToken as resolveStageColorToken } from './stage-colors';
         </section>
       }
     </div>
+
+    @if (selectedAssignment(); as assignment) {
+      <app-assignment-details [assignment]="assignment" [returnFocusTo]="assignmentTrigger" (closed)="selectedAssignment.set(null)" />
+    }
   `,
-  styles: []
+  styles: [`.detail-person-button { border: 0; padding: 0; background: transparent; color: inherit; text-align: left; cursor: pointer; } .detail-person-button:hover { text-decoration: underline; } .detail-person-button:focus-visible { outline: 2px solid var(--sage-accent); }`]
 })
 export class ProjectDetailComponent implements OnInit, OnDestroy {
+  readonly selectedAssignment = signal<ProjectAssignment | null>(null);
+  assignmentTrigger: HTMLElement | null = null;
+  showAssignment(assignment: ProjectAssignment, event: Event): void {
+    this.assignmentTrigger = event.currentTarget as HTMLElement;
+    this.selectedAssignment.set(assignment);
+  }
+
   private readonly projectsService = inject(ProjectService);
   private readonly realtime = inject(RealtimeService);
   private readonly auth = inject(AuthService);
