@@ -124,7 +124,7 @@ describe('ProjectInventoryComponent', () => {
     inventory.load.and.returnValue(of(emptyInventory));
     const { harness, component } = await render();
     const add = Array.from(harness.routeNativeElement!.querySelectorAll('button')).find(
-      button => button.textContent === 'Agregar material'
+      button => button.textContent?.trim() === 'Agregar material'
     )!;
     add.click();
     harness.detectChanges();
@@ -388,7 +388,7 @@ describe('ProjectInventoryComponent', () => {
     inventory.load.and.returnValue(of(emptyInventory));
     const { harness, component } = await render();
     const trigger = Array.from(harness.routeNativeElement!.querySelectorAll('button')).find(
-      button => button.textContent === 'Agregar material'
+      button => button.textContent?.trim() === 'Agregar material'
     )!;
     trigger.click();
     harness.detectChanges();
@@ -401,7 +401,7 @@ describe('ProjectInventoryComponent', () => {
     trigger.click();
     harness.detectChanges();
     const close = Array.from(harness.routeNativeElement!.querySelectorAll('dialog button')).find(
-      button => button.textContent === 'Cerrar formulario'
+      button => button.textContent?.trim() === 'Cerrar formulario'
     ) as HTMLButtonElement;
     close.click();
     harness.detectChanges();

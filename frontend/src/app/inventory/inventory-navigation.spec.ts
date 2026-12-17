@@ -95,17 +95,17 @@ describe('Inventory sidebar navigation', () => {
     expect(item.getAttribute('aria-current')).toBe('page');
     expect(harness.routeNativeElement!.querySelector('.welcome-title')!.textContent).toBe('Inventario');
     const add = Array.from(harness.routeNativeElement!.querySelectorAll('button')).find(
-      button => button.textContent === 'Agregar material'
+      button => button.textContent?.trim() === 'Agregar material'
     )!;
     add.click();
     harness.detectChanges();
     const dialog = harness.routeNativeElement!.querySelector('dialog') as HTMLDialogElement;
     expect(dialog.open).toBeTrue();
     expect(
-      Array.from(dialog.querySelectorAll('button')).find(button => button.textContent === 'Guardar')!.disabled
+      Array.from(dialog.querySelectorAll('button')).find(button => button.textContent?.trim() === 'Guardar')!.disabled
     ).toBeFalse();
     Array.from(dialog.querySelectorAll('button'))
-      .find(button => button.textContent === 'Cancelar')!
+      .find(button => button.textContent?.trim() === 'Cancelar')!
       .click();
     harness.detectChanges();
     expect(harness.routeNativeElement!.querySelector('dialog')).toBeNull();

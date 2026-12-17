@@ -66,8 +66,11 @@ jobs:
         run: npm run build
 
       # --- Etapa 5: tests unitarios/de integración (modo no interactivo) ---
+      # ChromeHeadlessNoSandbox ya viene definido en la config de Karma que
+      # genera el builder de Angular 21 (flags --no-sandbox, --disable-gpu y
+      # --disable-dev-shm-usage), necesarios en runners de GitHub Actions.
       - name: Unit tests (headless Chrome, sin watch)
-        run: npm run test -- --watch=false --browsers=ChromeHeadless --source-map=false
+        run: npm run test -- --watch=false --browsers=ChromeHeadlessNoSandbox --source-map=false
 
       # --- Etapa 6: AI engineering (offline, sin llamadas LLM en cada commit) ---
       # Valida la integridad de contratos/schemas y de los clientes que consumen
