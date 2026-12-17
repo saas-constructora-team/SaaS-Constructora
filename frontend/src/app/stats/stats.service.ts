@@ -32,11 +32,17 @@ export function statsErrorMessage(error: HttpErrorResponse): string {
     return 'El servicio de estadísticas no está disponible. Intenta de nuevo en unos segundos.';
   }
   switch (error.status) {
-    case 400: return apiMessage ?? 'Los filtros de estadísticas no son válidos.';
-    case 401: return 'Tu sesión expiró. Vuelve a iniciar sesión.';
-    case 403: return 'No tienes permiso para consultar estas estadísticas.';
-    case 404: return apiMessage ?? 'No se encontró el proyecto solicitado.';
-    case 0: return 'No se pudo conectar con el servidor. Verifica que esté en ejecución.';
-    default: return apiMessage ?? 'Ocurrió un error al cargar las estadísticas.';
+    case 400:
+      return apiMessage ?? 'Los filtros de estadísticas no son válidos.';
+    case 401:
+      return 'Tu sesión expiró. Vuelve a iniciar sesión.';
+    case 403:
+      return 'No tienes permiso para consultar estas estadísticas.';
+    case 404:
+      return apiMessage ?? 'No se encontró el proyecto solicitado.';
+    case 0:
+      return 'No se pudo conectar con el servidor. Verifica que esté en ejecución.';
+    default:
+      return apiMessage ?? 'Ocurrió un error al cargar las estadísticas.';
   }
 }

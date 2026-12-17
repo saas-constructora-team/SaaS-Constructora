@@ -16,8 +16,12 @@ import { InvitationService } from './auth/invitation.service';
 import { SessionNavigationService } from './core/session-navigation.service';
 import { StatsService } from './stats/stats.service';
 
-const loggedIn: LoginResponse = { accessToken: 'opaque-test-token', tokenType: 'Bearer', expiresInSeconds: 3600,
-  user: { id: 'user', tenantId: 'tenant', email: 'admin@example.com', fullName: 'Admin', role: 'ADMIN' } };
+const loggedIn: LoginResponse = {
+  accessToken: 'opaque-test-token',
+  tokenType: 'Bearer',
+  expiresInSeconds: 3600,
+  user: { id: 'user', tenantId: 'tenant', email: 'admin@example.com', fullName: 'Admin', role: 'ADMIN' }
+};
 
 describe('Application routes', () => {
   let session: ReturnType<typeof signal<LoginResponse | null>>;
@@ -26,20 +30,30 @@ describe('Application routes', () => {
   beforeEach(() => {
     session = signal<LoginResponse | null>(null);
     login = jasmine.createSpy('login').and.callFake(() => of(loggedIn).pipe(tap(value => session.set(value))));
-    TestBed.configureTestingModule({ providers: [
-      provideRouter(routes, withComponentInputBinding()),
-      provideLocationMocks(),
-      { provide: InvitationService, useValue: { preview: () => of({ companyName: 'Company', email: 'worker@example.com', expiresAt: '2027-01-01T12:00:00' }) } },
-      { provide: AuthService, useValue: {
-        session,
-        login,
-        logout: () => session.set(null),
-        listTenants: () => of([{ tenantId: 'tenant', name: 'Empresa', slug: 'empresa', role: 'ADMIN' }])
-      } },
-      { provide: ProjectService, useValue: { list: () => of([]) } },
-      { provide: StatsService, useValue: { get: () => NEVER } },
-      { provide: UserService, useValue: { list: () => of([]) } }
-    ] });
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter(routes, withComponentInputBinding()),
+        provideLocationMocks(),
+        {
+          provide: InvitationService,
+          useValue: {
+            preview: () => of({ companyName: 'Company', email: 'worker@example.com', expiresAt: '2027-01-01T12:00:00' })
+          }
+        },
+        {
+          provide: AuthService,
+          useValue: {
+            session,
+            login,
+            logout: () => session.set(null),
+            listTenants: () => of([{ tenantId: 'tenant', name: 'Empresa', slug: 'empresa', role: 'ADMIN' }])
+          }
+        },
+        { provide: ProjectService, useValue: { list: () => of([]) } },
+        { provide: StatsService, useValue: { get: () => NEVER } },
+        { provide: UserService, useValue: { list: () => of([]) } }
+      ]
+    });
     router = TestBed.inject(Router);
     TestBed.inject(SessionNavigationService);
   });
@@ -56,7 +70,8 @@ describe('Application routes', () => {
     expect(router.url).toBe('/app/proyectos');
     const project = harness.routeDebugElement?.query(
       // Query by its existing standalone component through the nested outlet.
-      debug => debug.componentInstance instanceof ProjectListComponent);
+      debug => debug.componentInstance instanceof ProjectListComponent
+    );
     expect(project?.componentInstance.role).toBe('ADMIN');
   });
 
@@ -111,12 +126,16 @@ describe('Application routes', () => {
     expect(router.url).toBe('/login?returnUrl=%2Fapp%2Fusuarios');
     const email = harness.routeNativeElement!.querySelector('input[type="email"]') as HTMLInputElement;
     const password = harness.routeNativeElement!.querySelector('input[type="password"]') as HTMLInputElement;
-    email.value = 'admin@example.com'; email.dispatchEvent(new Event('input'));
-    password.value = 'Password123!'; password.dispatchEvent(new Event('input'));
+    email.value = 'admin@example.com';
+    email.dispatchEvent(new Event('input'));
+    password.value = 'Password123!';
+    password.dispatchEvent(new Event('input'));
     // Subscribe before submitting: login updates a signal, whose component effect
     // starts navigation during Angular synchronization, not during whenStable().
     const navigation = firstValueFrom(router.events.pipe(filter(event => event instanceof NavigationEnd)));
-    harness.routeNativeElement!.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    harness
+      .routeNativeElement!.querySelector('form')!
+      .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     TestBed.tick();
     await navigation;
     await harness.fixture.whenStable();

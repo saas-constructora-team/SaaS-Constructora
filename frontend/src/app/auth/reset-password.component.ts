@@ -33,7 +33,7 @@ import { AuthService, authErrorMessage } from './auth.service';
             formControlName="newPassword"
             autocomplete="new-password"
             placeholder="Mínimo 8 caracteres"
-          >
+          />
           @if (showError('newPassword')) {
             <span class="auth-field-error">{{ newPasswordError() }}</span>
           }
@@ -48,8 +48,10 @@ import { AuthService, authErrorMessage } from './auth.service';
             formControlName="confirmPassword"
             autocomplete="new-password"
             placeholder="Repite la contraseña"
-          >
-          @if (showError('confirmPassword') || (form.controls.confirmPassword.touched && form.hasError('passwordMismatch'))) {
+          />
+          @if (
+            showError('confirmPassword') || (form.controls.confirmPassword.touched && form.hasError('passwordMismatch'))
+          ) {
             <span class="auth-field-error">Las contraseñas no coinciden</span>
           }
         </div>
@@ -73,10 +75,13 @@ export class ResetPasswordComponent {
   readonly error = signal<string | null>(null);
   readonly result = signal<string | null>(null);
 
-  readonly form = this.fb.nonNullable.group({
-    newPassword: ['', [Validators.required, passwordPolicy]],
-    confirmPassword: ['', [Validators.required]]
-  }, { validators: ResetPasswordComponent.passwordsMatch });
+  readonly form = this.fb.nonNullable.group(
+    {
+      newPassword: ['', [Validators.required, passwordPolicy]],
+      confirmPassword: ['', [Validators.required]]
+    },
+    { validators: ResetPasswordComponent.passwordsMatch }
+  );
 
   showError(control: 'newPassword' | 'confirmPassword'): boolean {
     const c = this.form.controls[control];
@@ -95,27 +100,27 @@ export class ResetPasswordComponent {
     }
     this.error.set(null);
     this.loading.set(true);
-    this.auth.resetPassword({
-      token: this.token,
-      newPassword: this.form.controls.newPassword.value
-    }).subscribe({
-      next: (res) => {
-        this.loading.set(false);
-        this.result.set(res.message);
-      },
-      error: (err) => {
-        this.loading.set(false);
-        applyValidationErrors(this.form, err);
-        this.error.set(authErrorMessage(err));
-      }
-    });
+    this.auth
+      .resetPassword({
+        token: this.token,
+        newPassword: this.form.controls.newPassword.value
+      })
+      .subscribe({
+        next: res => {
+          this.loading.set(false);
+          this.result.set(res.message);
+        },
+        error: err => {
+          this.loading.set(false);
+          applyValidationErrors(this.form, err);
+          this.error.set(authErrorMessage(err));
+        }
+      });
   }
 
   private static passwordsMatch(group: AbstractControl): ValidationErrors | null {
     const newPassword = group.get('newPassword')?.value;
     const confirmPassword = group.get('confirmPassword')?.value;
-    return newPassword && confirmPassword && newPassword !== confirmPassword
-      ? { passwordMismatch: true }
-      : null;
+    return newPassword && confirmPassword && newPassword !== confirmPassword ? { passwordMismatch: true } : null;
   }
 }

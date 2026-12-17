@@ -31,7 +31,7 @@ import { AuthService, authErrorMessage } from './auth.service';
             formControlName="email"
             autocomplete="email"
             placeholder="tu@empresa.com"
-          >
+          />
           @if (showError()) {
             <span class="auth-field-error">{{ emailError() }}</span>
           }
@@ -81,11 +81,11 @@ export class ForgotPasswordComponent {
     this.error.set(null);
     this.loading.set(true);
     this.auth.forgotPassword(this.form.getRawValue()).subscribe({
-      next: (res) => {
+      next: res => {
         this.loading.set(false);
         this.sent.set(res.message);
       },
-      error: (err) => {
+      error: err => {
         this.loading.set(false);
         this.error.set(authErrorMessage(err));
       }

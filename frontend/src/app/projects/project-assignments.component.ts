@@ -67,7 +67,13 @@ import { UserService } from '../users/user.service';
             @for (assignment of assignments(); track assignment.id) {
               <li class="assignment-item">
                 <div>
-                  <button class="assignment-name assignment-person-button" type="button" (click)="showAssignment(assignment, $event)">{{ assignment.userFullName ?? 'Usuario' }}</button>
+                  <button
+                    class="assignment-name assignment-person-button"
+                    type="button"
+                    (click)="showAssignment(assignment, $event)"
+                  >
+                    {{ assignment.userFullName ?? 'Usuario' }}
+                  </button>
                   <p class="assignment-meta">
                     {{ assignment.userEmail ?? '—' }} · Rol: {{ assignment.userRole ?? '—' }}
                   </p>
@@ -88,10 +94,31 @@ import { UserService } from '../users/user.service';
     </section>
 
     @if (selectedAssignment(); as assignment) {
-      <app-assignment-details [assignment]="assignment" [returnFocusTo]="assignmentTrigger" (closed)="selectedAssignment.set(null)" />
+      <app-assignment-details
+        [assignment]="assignment"
+        [returnFocusTo]="assignmentTrigger"
+        (closed)="selectedAssignment.set(null)"
+      />
     }
   `,
-  styles: [`.assignment-person-button { border: 0; padding: 0; background: transparent; color: inherit; text-align: left; cursor: pointer; } .assignment-person-button:hover { text-decoration: underline; } .assignment-person-button:focus-visible { outline: 2px solid var(--sage-accent); }`]
+  styles: [
+    `
+      .assignment-person-button {
+        border: 0;
+        padding: 0;
+        background: transparent;
+        color: inherit;
+        text-align: left;
+        cursor: pointer;
+      }
+      .assignment-person-button:hover {
+        text-decoration: underline;
+      }
+      .assignment-person-button:focus-visible {
+        outline: 2px solid var(--sage-accent);
+      }
+    `
+  ]
 })
 export class ProjectAssignmentsComponent implements OnInit {
   readonly selectedAssignment = signal<ProjectAssignment | null>(null);

@@ -18,10 +18,7 @@ export interface WatchProjectChangesOptions {
  * agrupa las recargas en un solo timer y vuelve a consultar al reconectar.
  * Devuelve una función que cancela el canal y limpia el timer pendiente.
  */
-export function watchProjectChanges(
-  realtime: RealtimeService,
-  options: WatchProjectChangesOptions
-): () => void {
+export function watchProjectChanges(realtime: RealtimeService, options: WatchProjectChangesOptions): () => void {
   let timer: number | undefined;
   let pendingEvent: ProjectChangeEvent | undefined;
 

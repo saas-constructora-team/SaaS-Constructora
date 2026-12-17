@@ -18,18 +18,13 @@ interface ProjectChangeSubscriber {
  */
 @Injectable({ providedIn: 'root' })
 export class RealtimeService {
-
   private readonly auth = inject(AuthService);
   private readonly zone = inject(NgZone);
   private readonly subscribers = new Set<ProjectChangeSubscriber>();
   private controller: AbortController | null = null;
   private retryTimer: number | undefined;
 
-  changes(
-    onEvent: (event: ProjectChangeEvent) => void,
-    projectId?: string,
-    onConnected?: () => void
-  ): () => void {
+  changes(onEvent: (event: ProjectChangeEvent) => void, projectId?: string, onConnected?: () => void): () => void {
     const subscriber: ProjectChangeSubscriber = { onEvent, projectId, onConnected };
     this.subscribers.add(subscriber);
     this.connectIfNeeded();
@@ -107,7 +102,8 @@ export class RealtimeService {
         const blocks = buffer.split('\n\n');
         buffer = blocks.pop() ?? '';
         for (const block of blocks) {
-          const data = block.split('\n')
+          const data = block
+            .split('\n')
             .filter(line => line.startsWith('data:'))
             .map(line => line.slice(5).trimStart())
             .join('\n');

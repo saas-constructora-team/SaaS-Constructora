@@ -44,21 +44,21 @@ describe('ProjectDetailComponent', () => {
     { id: 'stage-2', projectId: project.id, name: 'Construcción', order: 2, color: 'TOSCA', createdAt: '' }
   ];
 
-  const assignments: ProjectAssignment[] = [{
-    id: 'assignment-1',
-    projectId: project.id,
-    userId: 'user-2',
-    userFullName: 'Ana Gómez',
-    userEmail: 'ana@example.com',
-    userRole: 'MEMBER',
-    projectRole: 'MEMBER',
-    assignedAt: '2026-01-02T00:00:00Z'
-  }];
+  const assignments: ProjectAssignment[] = [
+    {
+      id: 'assignment-1',
+      projectId: project.id,
+      userId: 'user-2',
+      userFullName: 'Ana Gómez',
+      userEmail: 'ana@example.com',
+      userRole: 'MEMBER',
+      projectRole: 'MEMBER',
+      assignedAt: '2026-01-02T00:00:00Z'
+    }
+  ];
 
   beforeEach(async () => {
-    projectService = jasmine.createSpyObj<ProjectService>('ProjectService', [
-      'list', 'listStages', 'listAssignments'
-    ]);
+    projectService = jasmine.createSpyObj<ProjectService>('ProjectService', ['list', 'listStages', 'listAssignments']);
     projectService.list.and.returnValue(of([project]));
     projectService.listStages.and.returnValue(of(stages));
     projectService.listAssignments.and.returnValue(of(assignments));
@@ -68,10 +68,15 @@ describe('ProjectDetailComponent', () => {
     const auth = {
       session: signal({
         user: {
-          id: 'admin', tenantId: 'tenant', email: 'admin@example.com',
-          fullName: 'Admin', role: 'ADMIN'
+          id: 'admin',
+          tenantId: 'tenant',
+          email: 'admin@example.com',
+          fullName: 'Admin',
+          role: 'ADMIN'
         },
-        accessToken: 'token', tokenType: 'Bearer', expiresInSeconds: 3600
+        accessToken: 'token',
+        tokenType: 'Bearer',
+        expiresInSeconds: 3600
       }),
       logout: jasmine.createSpy('logout')
     };
@@ -108,10 +113,15 @@ describe('ProjectDetailComponent', () => {
   it('no muestra el editor de usuarios a un rol que no es administrador', () => {
     (TestBed.inject(AuthService).session as unknown as ReturnType<typeof signal>).set({
       user: {
-        id: 'member', tenantId: 'tenant', email: 'member@example.com',
-        fullName: 'Miembro', role: 'MEMBER'
+        id: 'member',
+        tenantId: 'tenant',
+        email: 'member@example.com',
+        fullName: 'Miembro',
+        role: 'MEMBER'
       },
-      accessToken: 'token', tokenType: 'Bearer', expiresInSeconds: 3600
+      accessToken: 'token',
+      tokenType: 'Bearer',
+      expiresInSeconds: 3600
     });
     fixture.detectChanges();
 
@@ -121,8 +131,9 @@ describe('ProjectDetailComponent', () => {
 
   it('abre el inventario con el identificador real del proyecto', () => {
     fixture.detectChanges();
-    const button = Array.from(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>)
-      .find(item => item.textContent?.trim() === 'Inventario');
+    const button = Array.from(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>).find(
+      item => item.textContent?.trim() === 'Inventario'
+    );
     expect(button).toBeDefined();
     button!.click();
     expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(['/app/proyecto', project.id, 'inventario']);
@@ -135,13 +146,19 @@ describe('ProjectDetailComponent', () => {
     expect(projectService.listAssignments).toHaveBeenCalledOnceWith(project.id);
     const callsBeforeOpening = projectService.listAssignments.calls.count();
     const trigger = fixture.nativeElement.querySelector('.detail-person-button') as HTMLButtonElement;
-    trigger.focus(); trigger.click(); fixture.detectChanges();
+    trigger.focus();
+    trigger.click();
+    fixture.detectChanges();
     const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
-    expect(dialog.open).toBeTrue(); expect(dialog.textContent).toContain('Ana Gómez');
-    expect(dialog.textContent).toContain('Rol en el proyecto'); expect(dialog.textContent).toContain('MEMBER');
+    expect(dialog.open).toBeTrue();
+    expect(dialog.textContent).toContain('Ana Gómez');
+    expect(dialog.textContent).toContain('Rol en el proyecto');
+    expect(dialog.textContent).toContain('MEMBER');
     expect(projectService.listAssignments).toHaveBeenCalledTimes(callsBeforeOpening);
-    (dialog.querySelector('[aria-label="Cerrar"]') as HTMLButtonElement).click(); fixture.detectChanges();
-    expect(fixture.componentInstance.selectedAssignment()).toBeNull(); expect(document.activeElement).toBe(trigger);
+    (dialog.querySelector('[aria-label="Cerrar"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.selectedAssignment()).toBeNull();
+    expect(document.activeElement).toBe(trigger);
     expect(projectService.listAssignments).toHaveBeenCalledTimes(callsBeforeOpening);
   });
 
@@ -152,5 +169,4 @@ describe('ProjectDetailComponent', () => {
     expect(projectService.listAssignments).toHaveBeenCalledTimes(callsBeforeFocus + 1);
     expect(projectService.listAssignments.calls.mostRecent().args).toEqual([project.id]);
   });
-
 });

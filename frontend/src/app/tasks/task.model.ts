@@ -9,40 +9,17 @@ export type AreaTipo =
   | 'CONTABILIDAD_FINANZAS'
   | 'PERSONALIZADA';
 
-export type PermisoSst =
-  | 'TRABAJO_EN_ALTURAS'
-  | 'ESPACIO_CONFINADO'
-  | 'TRABAJO_EN_CALIENTE'
-  | 'OTRO';
+export type PermisoSst = 'TRABAJO_EN_ALTURAS' | 'ESPACIO_CONFINADO' | 'TRABAJO_EN_CALIENTE' | 'OTRO';
 
-export type CapituloPresupuestal =
-  | 'CIMENTACION'
-  | 'ESTRUCTURA'
-  | 'MAMPOSTERIA'
-  | 'ACABADOS'
-  | 'INSTALACIONES'
-  | 'OTRO';
+export type CapituloPresupuestal = 'CIMENTACION' | 'ESTRUCTURA' | 'MAMPOSTERIA' | 'ACABADOS' | 'INSTALACIONES' | 'OTRO';
 
 export type UnidadMedida = 'M2' | 'M3' | 'ML' | 'KG' | 'UNIDAD' | 'GLOBAL';
 
-export type CategoriaInsumo =
-  | 'MATERIALES'
-  | 'ALQUILER_MAQUINARIA'
-  | 'HERRAMIENTAS'
-  | 'DOTACION_EPP';
+export type CategoriaInsumo = 'MATERIALES' | 'ALQUILER_MAQUINARIA' | 'HERRAMIENTAS' | 'DOTACION_EPP';
 
-export type Disciplina =
-  | 'ARQUITECTONICO'
-  | 'ESTRUCTURAL'
-  | 'HIDROSANITARIO'
-  | 'ELECTRICO'
-  | 'REDES_GAS';
+export type Disciplina = 'ARQUITECTONICO' | 'ESTRUCTURAL' | 'HIDROSANITARIO' | 'ELECTRICO' | 'REDES_GAS';
 
-export type TipoDocumentoContable =
-  | 'FACTURA'
-  | 'ACTA_CORTE_OBRA'
-  | 'ANTICIPO'
-  | 'CUENTA_COBRO';
+export type TipoDocumentoContable = 'FACTURA' | 'ACTA_CORTE_OBRA' | 'ANTICIPO' | 'CUENTA_COBRO';
 
 export interface AssignedUser {
   assignmentId: string;

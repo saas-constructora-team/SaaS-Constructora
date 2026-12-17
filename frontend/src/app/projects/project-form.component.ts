@@ -1,21 +1,8 @@
 import { CommonModule } from '@angular/common';
 import { LucideChevronDown } from '@lucide/angular';
-import {
-  Component,
-  EventEmitter,
-  Input,
-  OnChanges,
-  Output,
-  inject,
-  signal
-} from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, Output, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import {
-  CreateProjectRequest,
-  LotOwnership,
-  Project,
-  ProjectType
-} from './project.model';
+import { CreateProjectRequest, LotOwnership, Project, ProjectType } from './project.model';
 import { ProjectService, projectErrorMessage } from './project.service';
 
 type FieldName =
@@ -44,7 +31,9 @@ type FieldName =
         <div>
           <h2 class="panel-title">{{ isEdit ? 'Editar proyecto' : 'Nuevo proyecto' }}</h2>
           <p class="panel-subtitle">
-            {{ isEdit ? 'Actualiza los datos del proyecto.' : 'Registra los datos iniciales del proyecto y del cliente.' }}
+            {{
+              isEdit ? 'Actualiza los datos del proyecto.' : 'Registra los datos iniciales del proyecto y del cliente.'
+            }}
           </p>
         </div>
         <button class="sage-button sage-button--ghost" type="button" (click)="cancelled.emit()">Cerrar</button>
@@ -61,47 +50,47 @@ type FieldName =
             <svg lucideChevronDown [size]="16" [strokeWidth]="1.8" aria-hidden="true"></svg>
           </summary>
           <div class="form-section-body">
-        <div class="form-grid">
-          <div class="form-field field--wide">
-            <label class="field-label" for="project-name">Nombre del proyecto *</label>
-            <input
-              class="sage-input"
-              id="project-name"
-              type="text"
-              formControlName="name"
-              maxlength="200"
-              placeholder="Edificio Torres del Valle"
-            >
-            @if (errorFor('name'); as message) {
-              <span class="form-error">{{ message }}</span>
-            }
-          </div>
+            <div class="form-grid">
+              <div class="form-field field--wide">
+                <label class="field-label" for="project-name">Nombre del proyecto *</label>
+                <input
+                  class="sage-input"
+                  id="project-name"
+                  type="text"
+                  formControlName="name"
+                  maxlength="200"
+                  placeholder="Edificio Torres del Valle"
+                />
+                @if (errorFor('name'); as message) {
+                  <span class="form-error">{{ message }}</span>
+                }
+              </div>
 
-          <div class="form-field">
-            <label class="field-label" for="project-location">Ubicación</label>
-            <input
-              class="sage-input"
-              id="project-location"
-              type="text"
-              formControlName="location"
-              maxlength="300"
-              placeholder="Tuluá, Valle del Cauca"
-            >
-            @if (errorFor('location'); as message) {
-              <span class="form-error">{{ message }}</span>
-            }
-          </div>
+              <div class="form-field">
+                <label class="field-label" for="project-location">Ubicación</label>
+                <input
+                  class="sage-input"
+                  id="project-location"
+                  type="text"
+                  formControlName="location"
+                  maxlength="300"
+                  placeholder="Tuluá, Valle del Cauca"
+                />
+                @if (errorFor('location'); as message) {
+                  <span class="form-error">{{ message }}</span>
+                }
+              </div>
 
-          <div class="form-field">
-            <label class="field-label" for="project-lot">Propiedad del lote / inmueble</label>
-            <select class="sage-input" id="project-lot" formControlName="lotOwnership">
-              <option value="">Selecciona una opción</option>
-              @for (option of lotOwnerships; track option.value) {
-                <option [value]="option.value">{{ option.label }}</option>
-              }
-            </select>
-          </div>
-        </div>
+              <div class="form-field">
+                <label class="field-label" for="project-lot">Propiedad del lote / inmueble</label>
+                <select class="sage-input" id="project-lot" formControlName="lotOwnership">
+                  <option value="">Selecciona una opción</option>
+                  @for (option of lotOwnerships; track option.value) {
+                    <option [value]="option.value">{{ option.label }}</option>
+                  }
+                </select>
+              </div>
+            </div>
           </div>
         </details>
 
@@ -111,52 +100,52 @@ type FieldName =
             <svg lucideChevronDown [size]="16" [strokeWidth]="1.8" aria-hidden="true"></svg>
           </summary>
           <div class="form-section-body">
-        <div class="form-grid">
-          <div class="form-field">
-            <label class="field-label" for="project-client">Nombre completo / Razón social</label>
-            <input
-              class="sage-input"
-              id="project-client"
-              type="text"
-              formControlName="clientName"
-              maxlength="200"
-              placeholder="Inmobiliaria XYZ S.A.S."
-            >
-            @if (errorFor('clientName'); as message) {
-              <span class="form-error">{{ message }}</span>
-            }
-          </div>
+            <div class="form-grid">
+              <div class="form-field">
+                <label class="field-label" for="project-client">Nombre completo / Razón social</label>
+                <input
+                  class="sage-input"
+                  id="project-client"
+                  type="text"
+                  formControlName="clientName"
+                  maxlength="200"
+                  placeholder="Inmobiliaria XYZ S.A.S."
+                />
+                @if (errorFor('clientName'); as message) {
+                  <span class="form-error">{{ message }}</span>
+                }
+              </div>
 
-          <div class="form-field">
-            <label class="field-label" for="project-email">Correo electrónico</label>
-            <input
-              class="sage-input"
-              id="project-email"
-              type="email"
-              formControlName="contactEmail"
-              maxlength="200"
-              placeholder="contacto@cliente.com"
-            >
-            @if (errorFor('contactEmail'); as message) {
-              <span class="form-error">{{ message }}</span>
-            }
-          </div>
+              <div class="form-field">
+                <label class="field-label" for="project-email">Correo electrónico</label>
+                <input
+                  class="sage-input"
+                  id="project-email"
+                  type="email"
+                  formControlName="contactEmail"
+                  maxlength="200"
+                  placeholder="contacto@cliente.com"
+                />
+                @if (errorFor('contactEmail'); as message) {
+                  <span class="form-error">{{ message }}</span>
+                }
+              </div>
 
-          <div class="form-field">
-            <label class="field-label" for="project-phone">Teléfono</label>
-            <input
-              class="sage-input"
-              id="project-phone"
-              type="tel"
-              formControlName="contactPhone"
-              maxlength="50"
-              placeholder="+57 300 123 4567"
-            >
-            @if (errorFor('contactPhone'); as message) {
-              <span class="form-error">{{ message }}</span>
-            }
-          </div>
-        </div>
+              <div class="form-field">
+                <label class="field-label" for="project-phone">Teléfono</label>
+                <input
+                  class="sage-input"
+                  id="project-phone"
+                  type="tel"
+                  formControlName="contactPhone"
+                  maxlength="50"
+                  placeholder="+57 300 123 4567"
+                />
+                @if (errorFor('contactPhone'); as message) {
+                  <span class="form-error">{{ message }}</span>
+                }
+              </div>
+            </div>
           </div>
         </details>
 
@@ -166,59 +155,59 @@ type FieldName =
             <svg lucideChevronDown [size]="16" [strokeWidth]="1.8" aria-hidden="true"></svg>
           </summary>
           <div class="form-section-body">
-        <div class="form-grid">
-          <div class="form-field">
-            <label class="field-label" for="project-type">Tipo de obra</label>
-            <select class="sage-input" id="project-type" formControlName="projectType">
-              <option value="">Selecciona una opción</option>
-              @for (type of projectTypes; track type.value) {
-                <option [value]="type.value">{{ type.label }}</option>
-              }
-            </select>
-          </div>
+            <div class="form-grid">
+              <div class="form-field">
+                <label class="field-label" for="project-type">Tipo de obra</label>
+                <select class="sage-input" id="project-type" formControlName="projectType">
+                  <option value="">Selecciona una opción</option>
+                  @for (type of projectTypes; track type.value) {
+                    <option [value]="type.value">{{ type.label }}</option>
+                  }
+                </select>
+              </div>
 
-          <div class="form-field">
-            <label class="field-label" for="project-use">Uso del inmueble</label>
-            <select class="sage-input" id="project-use" formControlName="propertyUse">
-              <option value="">Selecciona una opción</option>
-              @for (type of projectTypes; track type.value) {
-                <option [value]="type.value">{{ type.label }}</option>
-              }
-            </select>
-          </div>
+              <div class="form-field">
+                <label class="field-label" for="project-use">Uso del inmueble</label>
+                <select class="sage-input" id="project-use" formControlName="propertyUse">
+                  <option value="">Selecciona una opción</option>
+                  @for (type of projectTypes; track type.value) {
+                    <option [value]="type.value">{{ type.label }}</option>
+                  }
+                </select>
+              </div>
 
-          <div class="form-field">
-            <label class="field-label" for="project-area">Área estimada (m², opcional)</label>
-            <input
-              class="sage-input"
-              id="project-area"
-              type="number"
-              formControlName="estimatedArea"
-              min="0"
-              step="0.01"
-              placeholder="120"
-            >
-            @if (errorFor('estimatedArea'); as message) {
-              <span class="form-error">{{ message }}</span>
-            }
-          </div>
+              <div class="form-field">
+                <label class="field-label" for="project-area">Área estimada (m², opcional)</label>
+                <input
+                  class="sage-input"
+                  id="project-area"
+                  type="number"
+                  formControlName="estimatedArea"
+                  min="0"
+                  step="0.01"
+                  placeholder="120"
+                />
+                @if (errorFor('estimatedArea'); as message) {
+                  <span class="form-error">{{ message }}</span>
+                }
+              </div>
 
-          <div class="form-field">
-            <label class="field-label" for="project-occupants">Número de usuarios</label>
-            <input
-              class="sage-input"
-              id="project-occupants"
-              type="number"
-              formControlName="occupantCount"
-              min="0"
-              step="1"
-              placeholder="4"
-            >
-            @if (errorFor('occupantCount'); as message) {
-              <span class="form-error">{{ message }}</span>
-            }
-          </div>
-        </div>
+              <div class="form-field">
+                <label class="field-label" for="project-occupants">Número de usuarios</label>
+                <input
+                  class="sage-input"
+                  id="project-occupants"
+                  type="number"
+                  formControlName="occupantCount"
+                  min="0"
+                  step="1"
+                  placeholder="4"
+                />
+                @if (errorFor('occupantCount'); as message) {
+                  <span class="form-error">{{ message }}</span>
+                }
+              </div>
+            </div>
           </div>
         </details>
 
@@ -228,63 +217,63 @@ type FieldName =
             <svg lucideChevronDown [size]="16" [strokeWidth]="1.8" aria-hidden="true"></svg>
           </summary>
           <div class="form-section-body">
-        <div class="form-grid">
-          <div class="form-field field--wide">
-            <label class="field-label" for="project-spaces">Espacios indispensables</label>
-            <textarea
-              class="sage-input"
-              id="project-spaces"
-              formControlName="requiredSpaces"
-              rows="3"
-              maxlength="1000"
-              placeholder="Ej.: 4 habitaciones, 3 baños, estacionamiento para 2 carros, jardín y estudio para teletrabajo."
-            ></textarea>
-            @if (errorFor('requiredSpaces'); as message) {
-              <span class="form-error">{{ message }}</span>
-            }
-          </div>
+            <div class="form-grid">
+              <div class="form-field field--wide">
+                <label class="field-label" for="project-spaces">Espacios indispensables</label>
+                <textarea
+                  class="sage-input"
+                  id="project-spaces"
+                  formControlName="requiredSpaces"
+                  rows="3"
+                  maxlength="1000"
+                  placeholder="Ej.: 4 habitaciones, 3 baños, estacionamiento para 2 carros, jardín y estudio para teletrabajo."
+                ></textarea>
+                @if (errorFor('requiredSpaces'); as message) {
+                  <span class="form-error">{{ message }}</span>
+                }
+              </div>
 
-          <div class="form-field field--wide">
-            <label class="field-label" for="project-style">Estilo o referencias</label>
-            <textarea
-              class="sage-input"
-              id="project-style"
-              formControlName="styleReferences"
-              rows="3"
-              maxlength="2000"
-              placeholder="Estilo moderno y minimalista. Enlaces de referencia: https://..."
-            ></textarea>
-            @if (errorFor('styleReferences'); as message) {
-              <span class="form-error">{{ message }}</span>
-            }
-          </div>
+              <div class="form-field field--wide">
+                <label class="field-label" for="project-style">Estilo o referencias</label>
+                <textarea
+                  class="sage-input"
+                  id="project-style"
+                  formControlName="styleReferences"
+                  rows="3"
+                  maxlength="2000"
+                  placeholder="Estilo moderno y minimalista. Enlaces de referencia: https://..."
+                ></textarea>
+                @if (errorFor('styleReferences'); as message) {
+                  <span class="form-error">{{ message }}</span>
+                }
+              </div>
 
-          <div class="form-field">
-            <label class="field-label" for="project-budget">Presupuesto estimado (miles de pesos)</label>
-            <input
-              class="sage-input"
-              id="project-budget"
-              type="number"
-              min="0"
-              step="0.01"
-              formControlName="estimatedBudgetThousands"
-              placeholder="Ej.: 50000"
-            >
-            @if (errorFor('estimatedBudgetThousands'); as message) {
-              <span class="form-error">{{ message }}</span>
-            }
-          </div>
+              <div class="form-field">
+                <label class="field-label" for="project-budget">Presupuesto estimado (miles de pesos)</label>
+                <input
+                  class="sage-input"
+                  id="project-budget"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  formControlName="estimatedBudgetThousands"
+                  placeholder="Ej.: 50000"
+                />
+                @if (errorFor('estimatedBudgetThousands'); as message) {
+                  <span class="form-error">{{ message }}</span>
+                }
+              </div>
 
-          <div class="form-field">
-            <label class="field-label" for="project-start">Fecha estimada de inicio</label>
-            <input class="sage-input" id="project-start" type="date" formControlName="estimatedStartDate">
-          </div>
+              <div class="form-field">
+                <label class="field-label" for="project-start">Fecha estimada de inicio</label>
+                <input class="sage-input" id="project-start" type="date" formControlName="estimatedStartDate" />
+              </div>
 
-          <div class="form-field">
-            <label class="field-label" for="project-delivery">Fecha estimada de entrega</label>
-            <input class="sage-input" id="project-delivery" type="date" formControlName="estimatedDeliveryDate">
-          </div>
-        </div>
+              <div class="form-field">
+                <label class="field-label" for="project-delivery">Fecha estimada de entrega</label>
+                <input class="sage-input" id="project-delivery" type="date" formControlName="estimatedDeliveryDate" />
+              </div>
+            </div>
           </div>
         </details>
 
@@ -294,20 +283,18 @@ type FieldName =
             <svg lucideChevronDown [size]="16" [strokeWidth]="1.8" aria-hidden="true"></svg>
           </summary>
           <div class="form-section-body">
-        <div class="checkbox-grid">
-          <label class="checkbox-item">
-            <input type="checkbox" formControlName="hasDeeds"> Escrituras
-          </label>
-          <label class="checkbox-item">
-            <input type="checkbox" formControlName="hasTopographicSurvey"> Levantamiento topográfico
-          </label>
-          <label class="checkbox-item">
-            <input type="checkbox" formControlName="hasPreviousPlans"> Planos previos
-          </label>
-          <label class="checkbox-item">
-            <input type="checkbox" formControlName="hasSitePhotos"> Fotos del sitio
-          </label>
-        </div>
+            <div class="checkbox-grid">
+              <label class="checkbox-item"> <input type="checkbox" formControlName="hasDeeds" /> Escrituras </label>
+              <label class="checkbox-item">
+                <input type="checkbox" formControlName="hasTopographicSurvey" /> Levantamiento topográfico
+              </label>
+              <label class="checkbox-item">
+                <input type="checkbox" formControlName="hasPreviousPlans" /> Planos previos
+              </label>
+              <label class="checkbox-item">
+                <input type="checkbox" formControlName="hasSitePhotos" /> Fotos del sitio
+              </label>
+            </div>
           </div>
         </details>
 
@@ -316,7 +303,7 @@ type FieldName =
             Cancelar
           </button>
           <button class="sage-button sage-button--primary" type="submit" [disabled]="saving()">
-            {{ saving() ? 'Guardando…' : (isEdit ? 'Guardar cambios' : 'Crear proyecto') }}
+            {{ saving() ? 'Guardando…' : isEdit ? 'Guardar cambios' : 'Crear proyecto' }}
           </button>
         </div>
       </form>
@@ -357,10 +344,7 @@ export class ProjectFormComponent implements OnChanges {
     projectType: this.fb.nonNullable.control(''),
     propertyUse: this.fb.nonNullable.control(''),
     estimatedArea: this.fb.control<number | null>(null, [Validators.min(0)]),
-    occupantCount: this.fb.control<number | null>(null, [
-      Validators.min(0),
-      Validators.pattern(/^\d+$/)
-    ]),
+    occupantCount: this.fb.control<number | null>(null, [Validators.min(0), Validators.pattern(/^\d+$/)]),
     requiredSpaces: this.fb.nonNullable.control('', [Validators.maxLength(1000)]),
     styleReferences: this.fb.nonNullable.control('', [Validators.maxLength(2000)]),
     estimatedBudgetThousands: this.fb.control<number | null>(null, [Validators.min(0)]),
@@ -441,8 +425,8 @@ export class ProjectFormComponent implements OnChanges {
       location: textOrNull(value.location),
       contactEmail: textOrNull(value.contactEmail),
       contactPhone: textOrNull(value.contactPhone),
-      projectType: value.projectType ? value.projectType as ProjectType : null,
-      propertyUse: value.propertyUse ? value.propertyUse as ProjectType : null,
+      projectType: value.projectType ? (value.projectType as ProjectType) : null,
+      propertyUse: value.propertyUse ? (value.propertyUse as ProjectType) : null,
       estimatedArea: value.estimatedArea,
       occupantCount: value.occupantCount,
       requiredSpaces: textOrNull(value.requiredSpaces),
@@ -450,7 +434,7 @@ export class ProjectFormComponent implements OnChanges {
       estimatedBudgetThousands: value.estimatedBudgetThousands,
       estimatedStartDate: value.estimatedStartDate || null,
       estimatedDeliveryDate: value.estimatedDeliveryDate || null,
-      lotOwnership: value.lotOwnership ? value.lotOwnership as LotOwnership : null,
+      lotOwnership: value.lotOwnership ? (value.lotOwnership as LotOwnership) : null,
       hasDeeds: value.hasDeeds,
       hasTopographicSurvey: value.hasTopographicSurvey,
       hasPreviousPlans: value.hasPreviousPlans,
@@ -460,16 +444,14 @@ export class ProjectFormComponent implements OnChanges {
     this.saving.set(true);
     this.error.set(null);
 
-    const operation = this.project
-      ? this.projects.update(this.project.id, request)
-      : this.projects.create(request);
+    const operation = this.project ? this.projects.update(this.project.id, request) : this.projects.create(request);
 
     operation.subscribe({
       next: () => {
         this.saving.set(false);
         this.saved.emit();
       },
-      error: (err) => {
+      error: err => {
         this.saving.set(false);
         this.error.set(projectErrorMessage(err));
       }

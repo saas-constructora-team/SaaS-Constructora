@@ -1,12 +1,27 @@
 import { DOCUMENT, CommonModule } from '@angular/common';
-import { AfterViewInit, Component, ElementRef, EventEmitter, Input, OnChanges, OnDestroy, Output, SimpleChanges, ViewChild, computed, inject, signal } from '@angular/core';
+import {
+  AfterViewInit,
+  Component,
+  ElementRef,
+  EventEmitter,
+  Input,
+  OnChanges,
+  OnDestroy,
+  Output,
+  SimpleChanges,
+  ViewChild,
+  computed,
+  inject,
+  signal
+} from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { toSignal, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { InventoryMaterial, InventoryOperation, InventoryOperationDraft } from './inventory.model';
 import { finiteNumber, notBlank, purchaseDate } from './inventory.validators';
 
 @Component({
-  selector: 'app-inventory-operation-form', standalone: true,
+  selector: 'app-inventory-operation-form',
+  standalone: true,
   imports: [CommonModule, ReactiveFormsModule],
   templateUrl: './inventory-operation-form.component.html',
   styleUrl: './inventory.css'
@@ -21,45 +36,63 @@ export class InventoryOperationFormComponent implements OnChanges, AfterViewInit
   @ViewChild('dialog', { static: true }) private dialog!: ElementRef<HTMLDialogElement>;
   private readonly document = inject(DOCUMENT);
   private previousFocus: HTMLElement | null = null;
-  private readonly scrollStyles: { style: CSSStyleDeclaration; property: string; value: string; priority: string }[] = [];
+  private readonly scrollStyles: { style: CSSStyleDeclaration; property: string; value: string; priority: string }[] =
+    [];
   @Output() readonly closed = new EventEmitter<void>();
   @Output() readonly save = new EventEmitter<InventoryOperationDraft>();
   private readonly fb = inject(FormBuilder);
   readonly notice = signal<string | null>(null);
-  readonly form = this.fb.group({
-    name: [''], description: [''], category: [''], unit: [''], materialId: [''],
-    quantity: this.fb.control<number | null>(null),
-    unitPrice: this.fb.control<number | null>(null),
-    amount: this.fb.control<number | null>(null),
-    purchasedOn: [''], reason: [''], notes: ['']
-  }, { validators: group => {
-    if (this.mode === 'purchase' || this.mode === 'consumption') {
-      const materialId = group.get('materialId')?.value;
-      const material = this.materials.find(item => item.id === materialId);
-      if (materialId && !material) return { unavailableMaterial: true };
-      if (this.mode === 'consumption' && material) {
-        const quantity = group.get('quantity')?.value;
-        if (typeof quantity === 'number' && quantity > material.quantityAvailable) {
-          return { insufficientStock: true };
+  readonly form = this.fb.group(
+    {
+      name: [''],
+      description: [''],
+      category: [''],
+      unit: [''],
+      materialId: [''],
+      quantity: this.fb.control<number | null>(null),
+      unitPrice: this.fb.control<number | null>(null),
+      amount: this.fb.control<number | null>(null),
+      purchasedOn: [''],
+      reason: [''],
+      notes: ['']
+    },
+    {
+      validators: group => {
+        if (this.mode === 'purchase' || this.mode === 'consumption') {
+          const materialId = group.get('materialId')?.value;
+          const material = this.materials.find(item => item.id === materialId);
+          if (materialId && !material) return { unavailableMaterial: true };
+          if (this.mode === 'consumption' && material) {
+            const quantity = group.get('quantity')?.value;
+            if (typeof quantity === 'number' && quantity > material.quantityAvailable) {
+              return { insufficientStock: true };
+            }
+          }
         }
+        if (this.mode === 'material' || this.mode === 'purchase') {
+          const quantity = group.get('quantity')?.value;
+          const price = group.get('unitPrice')?.value;
+          if (typeof quantity === 'number' && typeof price === 'number' && !Number.isFinite(quantity * price)) {
+            return { totalOverflow: true };
+          }
+        }
+        return null;
       }
     }
-    if (this.mode === 'material' || this.mode === 'purchase') {
-      const quantity = group.get('quantity')?.value;
-      const price = group.get('unitPrice')?.value;
-      if (typeof quantity === 'number' && typeof price === 'number' && !Number.isFinite(quantity * price)) {
-        return { totalOverflow: true };
-      }
-    }
-    return null;
-  } });
+  );
   private readonly values = toSignal(this.form.valueChanges, { initialValue: this.form.value });
   readonly selectedMaterial = computed(() => this.materials.find(item => item.id === this.values().materialId));
   readonly total = computed(() => {
     const { quantity, unitPrice } = this.values();
-    return typeof quantity === 'number' && Number.isFinite(quantity) && quantity > 0
-      && typeof unitPrice === 'number' && Number.isFinite(unitPrice) && unitPrice >= 0
-      && Number.isFinite(quantity * unitPrice) ? quantity * unitPrice : null;
+    return typeof quantity === 'number' &&
+      Number.isFinite(quantity) &&
+      quantity > 0 &&
+      typeof unitPrice === 'number' &&
+      Number.isFinite(unitPrice) &&
+      unitPrice >= 0 &&
+      Number.isFinite(quantity * unitPrice)
+      ? quantity * unitPrice
+      : null;
   });
   readonly moneyAmount = computed(() => {
     const amount = this.values().amount;
@@ -72,27 +105,45 @@ export class InventoryOperationFormComponent implements OnChanges, AfterViewInit
 
   get title(): string {
     switch (this.mode) {
-      case 'material': return 'Registrar material comprado';
-      case 'purchase': return 'Compra adicional';
-      case 'consumption': return 'Consumo de material';
-      case 'expense': return 'Registrar gasto';
-      case 'income': return 'Registrar entrada de dinero';
+      case 'material':
+        return 'Registrar material comprado';
+      case 'purchase':
+        return 'Compra adicional';
+      case 'consumption':
+        return 'Consumo de material';
+      case 'expense':
+        return 'Registrar gasto';
+      case 'income':
+        return 'Registrar entrada de dinero';
     }
   }
 
-  get isMaterialMode(): boolean { return this.mode === 'material'; }
-  get isMoneyMode(): boolean { return this.mode === 'expense' || this.mode === 'income'; }
-  get isConsumptionMode(): boolean { return this.mode === 'consumption'; }
-  get needsMaterial(): boolean { return this.mode === 'purchase' || this.mode === 'consumption'; }
+  get isMaterialMode(): boolean {
+    return this.mode === 'material';
+  }
+  get isMoneyMode(): boolean {
+    return this.mode === 'expense' || this.mode === 'income';
+  }
+  get isConsumptionMode(): boolean {
+    return this.mode === 'consumption';
+  }
+  get needsMaterial(): boolean {
+    return this.mode === 'purchase' || this.mode === 'consumption';
+  }
 
   ngAfterViewInit(): void {
-    this.previousFocus = this.returnFocusTo ?? this.document.activeElement as HTMLElement | null;
+    this.previousFocus = this.returnFocusTo ?? (this.document.activeElement as HTMLElement | null);
     this.dialog.nativeElement.showModal();
     // Lock both possible document scroll roots, preserving their existing inline settings.
     for (const element of [this.document.documentElement, this.document.body]) {
       for (const property of ['overflow-x', 'overflow-y']) {
         const style = element.style;
-        this.scrollStyles.push({ style, property, value: style.getPropertyValue(property), priority: style.getPropertyPriority(property) });
+        this.scrollStyles.push({
+          style,
+          property,
+          value: style.getPropertyValue(property),
+          priority: style.getPropertyPriority(property)
+        });
         style.setProperty(property, 'hidden');
       }
     }
@@ -100,28 +151,42 @@ export class InventoryOperationFormComponent implements OnChanges, AfterViewInit
   }
 
   close(event?: Event): void {
-    if (this.saving) { event?.preventDefault(); return; }
+    if (this.saving) {
+      event?.preventDefault();
+      return;
+    }
     event?.preventDefault(); // Native Escape cancellation follows the same Angular teardown path.
     this.releaseModal();
     this.closed.emit();
   }
 
   handleKeydown(event: KeyboardEvent): void {
-    if (event.key === 'Escape') { this.close(event); return; }
+    if (event.key === 'Escape') {
+      this.close(event);
+      return;
+    }
     if (event.key !== 'Tab') return;
-    const elements = Array.from(this.dialog.nativeElement.querySelectorAll<HTMLElement>(
-      'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])'
-    )).filter(element => element.tabIndex >= 0 && element.getClientRects().length > 0);
-    const first = elements[0]; const last = elements[elements.length - 1];
+    const elements = Array.from(
+      this.dialog.nativeElement.querySelectorAll<HTMLElement>(
+        'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])'
+      )
+    ).filter(element => element.tabIndex >= 0 && element.getClientRects().length > 0);
+    const first = elements[0];
+    const last = elements[elements.length - 1];
     const current = this.document.activeElement;
-    if (!first) { event.preventDefault(); return; }
+    if (!first) {
+      event.preventDefault();
+      return;
+    }
     if (!elements.includes(current as HTMLElement) || (event.shiftKey ? current === first : current === last)) {
       event.preventDefault();
       (event.shiftKey ? last : first).focus();
     }
   }
 
-  ngOnDestroy(): void { this.releaseModal(); }
+  ngOnDestroy(): void {
+    this.releaseModal();
+  }
 
   private releaseModal(): void {
     if (this.dialog?.nativeElement.open) this.dialog.nativeElement.close();

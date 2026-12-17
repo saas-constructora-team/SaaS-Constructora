@@ -62,7 +62,7 @@ import { STAGE_COLORS, stageColorToken as resolveStageColorToken, stageNameKey }
             [disabled]="saving()"
             (input)="onNewStageInput($event)"
             (keyup.enter)="addStage()"
-          >
+          />
           <button
             class="sage-button sage-button--primary"
             type="button"
@@ -79,12 +79,7 @@ import { STAGE_COLORS, stageColorToken as resolveStageColorToken, stageNameKey }
       } @else if (stages().length === 0) {
         <p class="muted">Este proyecto todavía no tiene etapas.</p>
       } @else {
-        <ol
-          class="stage-list"
-          cdkDropList
-          [cdkDropListDisabled]="saving()"
-          (cdkDropListDropped)="onStageDrop($event)"
-        >
+        <ol class="stage-list" cdkDropList [cdkDropListDisabled]="saving()" (cdkDropListDropped)="onStageDrop($event)">
           @for (stage of stages(); track stage.id; let stageIndex = $index) {
             <li
               class="stage-item"
@@ -115,7 +110,7 @@ import { STAGE_COLORS, stageColorToken as resolveStageColorToken, stageNameKey }
                   (input)="onEditingInput($event)"
                   (keyup.enter)="saveEditing(stage)"
                   (keyup.escape)="cancelEditing()"
-                >
+                />
                 <div class="stage-actions">
                   <button
                     class="sage-button sage-button--primary sage-button--small"
@@ -279,12 +274,11 @@ export class ProjectStagesComponent implements OnChanges, OnDestroy {
     this.notice.set(null);
     this.projects.list().subscribe({
       next: projects => {
-        forkJoin(projects.map(project => this.projects.listStages(project.id).pipe(
-          catchError(() => of<ProjectStage[]>([]))
-        ))).subscribe({
+        forkJoin(
+          projects.map(project => this.projects.listStages(project.id).pipe(catchError(() => of<ProjectStage[]>([]))))
+        ).subscribe({
           next: lists => {
-            const targets = lists.flat()
-              .filter(item => stageNameKey(item.name) === stageNameKey(stage.name));
+            const targets = lists.flat().filter(item => stageNameKey(item.name) === stageNameKey(stage.name));
             if (targets.length === 0) {
               this.failColorChange(null);
               return;
@@ -307,9 +301,9 @@ export class ProjectStagesComponent implements OnChanges, OnDestroy {
   private finishColorChange(affected: number): void {
     this.colorSaving.set(null);
     this.colorPickerFor.set(null);
-    this.notice.set(affected > 1
-      ? `Color actualizado en ${affected} etapas con este nombre.`
-      : 'Color de la etapa actualizado.');
+    this.notice.set(
+      affected > 1 ? `Color actualizado en ${affected} etapas con este nombre.` : 'Color de la etapa actualizado.'
+    );
     this.load();
   }
 
@@ -344,18 +338,23 @@ export class ProjectStagesComponent implements OnChanges, OnDestroy {
     this.error.set(null);
     this.notice.set(null);
 
-    this.projects.reorderStages(this.projectId, reordered.map(stage => stage.id)).subscribe({
-      next: () => {
-        this.saving.set(false);
-        this.notice.set('Orden de las etapas actualizado.');
-        this.load();
-      },
-      error: err => {
-        this.saving.set(false);
-        this.stages.set(previous);
-        this.error.set(projectErrorMessage(err));
-      }
-    });
+    this.projects
+      .reorderStages(
+        this.projectId,
+        reordered.map(stage => stage.id)
+      )
+      .subscribe({
+        next: () => {
+          this.saving.set(false);
+          this.notice.set('Orden de las etapas actualizado.');
+          this.load();
+        },
+        error: err => {
+          this.saving.set(false);
+          this.stages.set(previous);
+          this.error.set(projectErrorMessage(err));
+        }
+      });
   }
 
   addStage(): void {
@@ -417,9 +416,7 @@ export class ProjectStagesComponent implements OnChanges, OnDestroy {
   }
 
   confirmDelete(stage: ProjectStage): void {
-    const confirmed = window.confirm(
-      `¿Eliminar la etapa "${stage.name}"? Esta acción no se puede deshacer.`
-    );
+    const confirmed = window.confirm(`¿Eliminar la etapa "${stage.name}"? Esta acción no se puede deshacer.`);
     if (!confirmed || this.saving()) {
       return;
     }

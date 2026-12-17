@@ -31,8 +31,6 @@ import { AuthService } from '../auth/auth.service';
   template: `
     <div class="page-shell projects-page">
       <header class="topbar">
-        
-
         <div class="topbar-actions">
           @if (!formOpen()) {
             <button class="sage-button sage-button--primary" type="button" (click)="openCreate()">
@@ -52,11 +50,7 @@ import { AuthService } from '../auth/auth.service';
       }
 
       @if (formOpen()) {
-        <app-project-form
-          [project]="editing()"
-          (saved)="onSaved()"
-          (cancelled)="closeForm()"
-        />
+        <app-project-form [project]="editing()" (saved)="onSaved()" (cancelled)="closeForm()" />
       }
 
       @if (assigning(); as project) {
@@ -68,11 +62,7 @@ import { AuthService } from '../auth/auth.service';
       }
 
       @if (stagesOf(); as project) {
-        <app-project-stages
-          [projectId]="project.id"
-          [projectName]="project.name"
-          (closed)="onStagesClosed()"
-        />
+        <app-project-stages [projectId]="project.id" [projectName]="project.name" (closed)="onStagesClosed()" />
       }
 
       @if (!loading() && !stagesLoading() && projects().length > 0) {
@@ -148,10 +138,7 @@ import { AuthService } from '../auth/auth.service';
                   <td>{{ project.clientName || '—' }}</td>
                   <td>{{ project.location || '—' }}</td>
                   <td>
-                    <span
-                      class="status-badge"
-                      [class.status-completed]="projectStatus(project) === 'COMPLETED'"
-                    >
+                    <span class="status-badge" [class.status-completed]="projectStatus(project) === 'COMPLETED'">
                       {{ statusLabel(projectStatus(project)) }}
                     </span>
                     @if (stagesFor(project.id).length > 0) {
@@ -166,13 +153,14 @@ import { AuthService } from '../auth/auth.service';
                           {{ currentStageLabel(project.id) }}
                           <svg lucideChevronDown [size]="15" [strokeWidth]="1.8" aria-hidden="true"></svg>
                         </button>
-                        <div class="stage-options" popover="manual" role="group" [attr.aria-label]="'Etapas de ' + project.name">
+                        <div
+                          class="stage-options"
+                          popover="manual"
+                          role="group"
+                          [attr.aria-label]="'Etapas de ' + project.name"
+                        >
                           @for (stage of stagesFor(project.id); track stage.id) {
-                            <button
-                              class="stage-option"
-                              type="button"
-                              (click)="changeStage(project, stage)"
-                            >
+                            <button class="stage-option" type="button" (click)="changeStage(project, stage)">
                               {{ stage.order }}. {{ stage.name }}
                             </button>
                           }
@@ -191,10 +179,7 @@ import { AuthService } from '../auth/auth.service';
                       } @else {
                         <div class="assigned-users" [attr.aria-label]="'Personal asignado a ' + project.name">
                           @for (assignment of assignmentsFor(project.id); track assignment.id) {
-                            <span
-                              class="assigned-user"
-                              [attr.title]="assignment.userEmail ?? undefined"
-                            >
+                            <span class="assigned-user" [attr.title]="assignment.userEmail ?? undefined">
                               {{ assignment.userFullName ?? 'Usuario' }}
                             </span>
                           }
@@ -211,47 +196,55 @@ import { AuthService } from '../auth/auth.service';
       }
     </div>
   `,
-  styles: [`
-    .stage-control { display: inline-flex; margin-top: 8px; }
-    .stage-trigger {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 5px 9px;
-      border: 1px solid var(--sage-separator);
-      border-radius: var(--sage-radius-compact);
-      color: var(--sage-text-primary);
-      background: var(--sage-surface);
-      cursor: pointer;
-      font: 500 12px/18px var(--sage-font-meta);
-    }
-    .stage-options {
-      position: fixed;
-      z-index: 1000;
-      min-width: 180px;
-      max-height: min(320px, calc(100vh - 16px));
-      overflow-y: visible;
-      padding: 6px;
-      border: 1px solid var(--sage-separator);
-      border-radius: var(--sage-radius-compact);
-      color: var(--sage-text-primary);
-      background: var(--sage-surface);
-      box-shadow: 0 8px 24px rgb(22 35 29 / 16%);
-    }
-    .stage-option {
-      display: block;
-      width: 100%;
-      padding: 8px 10px;
-      border: 0;
-      border-radius: 4px;
-      color: inherit;
-      background: transparent;
-      cursor: pointer;
-      font: 500 13px/20px var(--sage-font-display);
-      text-align: left;
-    }
-    .stage-option:hover, .stage-option:focus-visible { background: var(--sage-surface-accent); }
-  `]
+  styles: [
+    `
+      .stage-control {
+        display: inline-flex;
+        margin-top: 8px;
+      }
+      .stage-trigger {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 9px;
+        border: 1px solid var(--sage-separator);
+        border-radius: var(--sage-radius-compact);
+        color: var(--sage-text-primary);
+        background: var(--sage-surface);
+        cursor: pointer;
+        font: 500 12px/18px var(--sage-font-meta);
+      }
+      .stage-options {
+        position: fixed;
+        z-index: 1000;
+        min-width: 180px;
+        max-height: min(320px, calc(100vh - 16px));
+        overflow-y: visible;
+        padding: 6px;
+        border: 1px solid var(--sage-separator);
+        border-radius: var(--sage-radius-compact);
+        color: var(--sage-text-primary);
+        background: var(--sage-surface);
+        box-shadow: 0 8px 24px rgb(22 35 29 / 16%);
+      }
+      .stage-option {
+        display: block;
+        width: 100%;
+        padding: 8px 10px;
+        border: 0;
+        border-radius: 4px;
+        color: inherit;
+        background: transparent;
+        cursor: pointer;
+        font: 500 13px/20px var(--sage-font-display);
+        text-align: left;
+      }
+      .stage-option:hover,
+      .stage-option:focus-visible {
+        background: var(--sage-surface-accent);
+      }
+    `
+  ]
 })
 export class ProjectListComponent implements OnInit, OnDestroy {
   private readonly projectsService = inject(ProjectService);
@@ -322,11 +315,13 @@ export class ProjectListComponent implements OnInit, OnDestroy {
 
   /** Permite URLs como /app/proyecto/proyectoUnivalle. */
   private projectReference(project: Project): string {
-    return project.name
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase()
-      .replace(/[^a-z0-9]/g, '') || project.id;
+    return (
+      project.name
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, '') || project.id
+    );
   }
 
   /** La fila es seleccionable, salvo en sus controles interactivos. */
@@ -437,11 +432,8 @@ export class ProjectListComponent implements OnInit, OnDestroy {
       return project.status;
     }
 
-    const currentStage = this.stagesFor(project.id)
-      .find(stage => stage.id === this.currentStageId(project.id));
-    return project.status === 'ACTIVE' && currentStage?.order === 6
-      ? 'COMPLETED'
-      : project.status;
+    const currentStage = this.stagesFor(project.id).find(stage => stage.id === this.currentStageId(project.id));
+    return project.status === 'ACTIVE' && currentStage?.order === 6 ? 'COMPLETED' : project.status;
   }
 
   toggleStageOptions(event: MouseEvent): void {
@@ -476,12 +468,11 @@ export class ProjectListComponent implements OnInit, OnDestroy {
     const belowTop = triggerBounds.bottom + gap;
     const fitsBelow = belowTop + popoverBounds.height <= window.innerHeight - viewportPadding;
     const fitsAbove = triggerBounds.top - popoverBounds.height - gap >= viewportPadding;
-    const top = fitsBelow || !fitsAbove
-      ? Math.min(belowTop, window.innerHeight - popoverBounds.height - viewportPadding)
-      : triggerBounds.top - popoverBounds.height - gap;
-    const preferredLeft = alignRight
-      ? triggerBounds.right - popoverBounds.width
-      : triggerBounds.left;
+    const top =
+      fitsBelow || !fitsAbove
+        ? Math.min(belowTop, window.innerHeight - popoverBounds.height - viewportPadding)
+        : triggerBounds.top - popoverBounds.height - gap;
+    const preferredLeft = alignRight ? triggerBounds.right - popoverBounds.width : triggerBounds.left;
     const left = Math.min(
       Math.max(viewportPadding, preferredLeft),
       window.innerWidth - popoverBounds.width - viewportPadding
@@ -498,11 +489,13 @@ export class ProjectListComponent implements OnInit, OnDestroy {
     }
     const target = event.target;
 
-    document.querySelectorAll<HTMLElement>('.stage-options:popover-open, .action-menu:popover-open').forEach(options => {
-      if (!options.parentElement?.contains(target)) {
-        options.hidePopover();
-      }
-    });
+    document
+      .querySelectorAll<HTMLElement>('.stage-options:popover-open, .action-menu:popover-open')
+      .forEach(options => {
+        if (!options.parentElement?.contains(target)) {
+          options.hidePopover();
+        }
+      });
   }
 
   changeStage(project: Project, stage: ProjectStage): void {
@@ -513,9 +506,9 @@ export class ProjectListComponent implements OnInit, OnDestroy {
     this.error.set(null);
     this.projectsService.selectStage(project.id, stage.id).subscribe({
       next: progress => {
-        this.projects.update(items => items.map(item => item.id === project.id
-          ? { ...item, currentStageId: progress.currentStageId }
-          : item));
+        this.projects.update(items =>
+          items.map(item => (item.id === project.id ? { ...item, currentStageId: progress.currentStageId } : item))
+        );
         this.notice.set(`"${project.name}" ahora está en la etapa "${stage.name}".`);
       },
       error: err => this.error.set(projectErrorMessage(err))
@@ -523,9 +516,7 @@ export class ProjectListComponent implements OnInit, OnDestroy {
   }
 
   confirmDelete(project: Project): void {
-    const confirmed = window.confirm(
-      `¿Eliminar el proyecto "${project.name}"? Esta acción no se puede deshacer.`
-    );
+    const confirmed = window.confirm(`¿Eliminar el proyecto "${project.name}"? Esta acción no se puede deshacer.`);
     if (!confirmed) {
       return;
     }
@@ -591,9 +582,7 @@ export class ProjectListComponent implements OnInit, OnDestroy {
     this.stagesLoading.set(true);
     forkJoin(
       projects.map(project =>
-        this.projectsService.listStages(project.id).pipe(
-          catchError(() => of<ProjectStage[]>([]))
-        )
+        this.projectsService.listStages(project.id).pipe(catchError(() => of<ProjectStage[]>([])))
       )
     ).subscribe(stageLists => {
       const byProject: Record<string, ProjectStage[]> = {};

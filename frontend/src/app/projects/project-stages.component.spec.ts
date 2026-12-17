@@ -24,7 +24,10 @@ describe('ProjectStagesComponent', () => {
 
   beforeEach(async () => {
     projectService = jasmine.createSpyObj<ProjectService>('ProjectService', [
-      'list', 'listStages', 'reorderStages', 'updateStageColors'
+      'list',
+      'listStages',
+      'reorderStages',
+      'updateStageColors'
     ]);
     projectService.list.and.returnValue(of([{ id: 'project-1' } as Project]));
     projectService.listStages.and.returnValue(of([]));
@@ -46,14 +49,18 @@ describe('ProjectStagesComponent', () => {
 
   it('guarda el color de la etapa con la transacción atómica del tablero', () => {
     projectService.updateStageColors.and.returnValue(of(undefined));
-    projectService.listStages.and.returnValue(of([{
-      id: 'stage-1',
-      projectId: 'project-1',
-      name: 'Diseño',
-      order: 1,
-      color: 'SAGE',
-      createdAt: ''
-    }]));
+    projectService.listStages.and.returnValue(
+      of([
+        {
+          id: 'stage-1',
+          projectId: 'project-1',
+          name: 'Diseño',
+          order: 1,
+          color: 'SAGE',
+          createdAt: ''
+        }
+      ])
+    );
     const stage: ProjectStage = {
       id: 'stage-1',
       projectId: 'project-1',
@@ -73,12 +80,20 @@ describe('ProjectStagesComponent', () => {
 
   it('mueve una etapa arrastrando y persiste el orden completo', () => {
     const first: ProjectStage = {
-      id: 'stage-1', projectId: 'project-1', name: 'Diseño',
-      order: 1, color: 'SAGE', createdAt: ''
+      id: 'stage-1',
+      projectId: 'project-1',
+      name: 'Diseño',
+      order: 1,
+      color: 'SAGE',
+      createdAt: ''
     };
     const second: ProjectStage = {
-      id: 'stage-2', projectId: 'project-1', name: 'Construcción',
-      order: 2, color: 'TOSCA', createdAt: ''
+      id: 'stage-2',
+      projectId: 'project-1',
+      name: 'Construcción',
+      order: 2,
+      color: 'TOSCA',
+      createdAt: ''
     };
     projectService.reorderStages.and.returnValue(of(undefined));
     projectService.listStages.and.returnValue(of([second, first]));
@@ -90,9 +105,7 @@ describe('ProjectStagesComponent', () => {
     } as CdkDragDrop<ProjectStage[]>);
     fixture.detectChanges();
 
-    expect(projectService.reorderStages).toHaveBeenCalledWith(
-      'project-1', ['stage-2', 'stage-1']
-    );
+    expect(projectService.reorderStages).toHaveBeenCalledWith('project-1', ['stage-2', 'stage-1']);
     const orders = Array.from(
       fixture.nativeElement.querySelectorAll('.stage-order') as NodeListOf<HTMLElement>,
       element => element.textContent?.trim()
@@ -102,19 +115,30 @@ describe('ProjectStagesComponent', () => {
 
   it('deshace el reordenamiento si el backend rechaza el cambio', () => {
     const first: ProjectStage = {
-      id: 'stage-1', projectId: 'project-1', name: 'Diseño',
-      order: 1, color: 'SAGE', createdAt: ''
+      id: 'stage-1',
+      projectId: 'project-1',
+      name: 'Diseño',
+      order: 1,
+      color: 'SAGE',
+      createdAt: ''
     };
     const second: ProjectStage = {
-      id: 'stage-2', projectId: 'project-1', name: 'Construcción',
-      order: 2, color: 'TOSCA', createdAt: ''
+      id: 'stage-2',
+      projectId: 'project-1',
+      name: 'Construcción',
+      order: 2,
+      color: 'TOSCA',
+      createdAt: ''
     };
-    projectService.reorderStages.and.returnValue(throwError(() =>
-      new HttpErrorResponse({
-        status: 409,
-        error: { message: 'Otra persona realizó un cambio antes' }
-      })
-    ));
+    projectService.reorderStages.and.returnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 409,
+            error: { message: 'Otra persona realizó un cambio antes' }
+          })
+      )
+    );
     fixture.componentInstance.stages.set([first, second]);
 
     fixture.componentInstance.onStageDrop({
@@ -122,16 +146,13 @@ describe('ProjectStagesComponent', () => {
       currentIndex: 0
     } as CdkDragDrop<ProjectStage[]>);
 
-    expect(fixture.componentInstance.stages().map(stage => stage.id)).toEqual([
-      'stage-1', 'stage-2'
-    ]);
+    expect(fixture.componentInstance.stages().map(stage => stage.id)).toEqual(['stage-1', 'stage-2']);
     expect(fixture.componentInstance.error()).toBe('Otra persona realizó un cambio antes');
   });
 
   it('recarga las etapas ante STAGE/PROJECT del proyecto y agrupa los avisos', fakeAsync(() => {
     projectService.listStages.calls.reset();
-    const handler = realtime.changes.calls.mostRecent().args[0] as
-      (event: ProjectChangeEvent) => void;
+    const handler = realtime.changes.calls.mostRecent().args[0] as (event: ProjectChangeEvent) => void;
 
     handler(changeEvent('project-1', 'STAGE'));
     handler(changeEvent('project-1', 'PROJECT'));
@@ -142,8 +163,7 @@ describe('ProjectStagesComponent', () => {
 
   it('ignora eventos de otro proyecto', fakeAsync(() => {
     projectService.listStages.calls.reset();
-    const handler = realtime.changes.calls.mostRecent().args[0] as
-      (event: ProjectChangeEvent) => void;
+    const handler = realtime.changes.calls.mostRecent().args[0] as (event: ProjectChangeEvent) => void;
 
     handler(changeEvent('project-2', 'STAGE'));
     tick(150);

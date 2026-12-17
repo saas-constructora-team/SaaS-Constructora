@@ -78,14 +78,28 @@ export class InventoryService {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = '/api/projects';
 
-  listMaterials(projectId: string, page = 0, size = 100): Observable<{ materials: InventoryMaterial[]; totalPages: number }> {
-    return this.http.get<PageResponse<MaterialDto> & { totalPages: number }>(`${this.apiUrl}/${projectId}/inventory/materials`, {
-      params: new HttpParams().set('page', page).set('size', size)
-    }).pipe(map(result => ({ materials: result.content.map(toMaterial), totalPages: result.totalPages })));
+  listMaterials(
+    projectId: string,
+    page = 0,
+    size = 100
+  ): Observable<{ materials: InventoryMaterial[]; totalPages: number }> {
+    return this.http
+      .get<PageResponse<MaterialDto> & { totalPages: number }>(`${this.apiUrl}/${projectId}/inventory/materials`, {
+        params: new HttpParams().set('page', page).set('size', size)
+      })
+      .pipe(map(result => ({ materials: result.content.map(toMaterial), totalPages: result.totalPages })));
   }
 
-  consumeForTask(projectId: string, taskId: string, materialId: string, request: AddConsumptionRequest): Observable<ConsumptionResultResponse> {
-    return this.http.post<ConsumptionResultResponse>(`${this.apiUrl}/${projectId}/tasks/${taskId}/materials/${materialId}/consumptions`, request);
+  consumeForTask(
+    projectId: string,
+    taskId: string,
+    materialId: string,
+    request: AddConsumptionRequest
+  ): Observable<ConsumptionResultResponse> {
+    return this.http.post<ConsumptionResultResponse>(
+      `${this.apiUrl}/${projectId}/tasks/${taskId}/materials/${materialId}/consumptions`,
+      request
+    );
   }
 
   load(projectId: string): Observable<InventorySnapshot> {
@@ -93,26 +107,36 @@ export class InventoryService {
     const params = new HttpParams().set('page', '0').set('size', '100');
     return forkJoin({
       summary: this.http.get<SummaryDto>(`${base}/summary`).pipe(catchError(() => of(null))),
-      materials: this.http.get<PageResponse<MaterialDto>>(`${base}/materials`, { params }).pipe(map(page => page.content ?? [])),
-      movements: this.http.get<PageResponse<MovementDto>>(`${base}/movements`, { params }).pipe(map(page => page.content ?? [])),
-      expenses: this.http.get<PageResponse<ExpenseDto>>(`${base}/expenses`, { params }).pipe(map(page => page.content ?? [])),
-      incomes: this.http.get<PageResponse<IncomeDto>>(`${base}/incomes`, { params }).pipe(map(page => page.content ?? []))
-    }).pipe(map(result => {
-      const materials = result.materials.map(toMaterial);
-      const movements = [
-        ...toMovements(result.movements, materials),
-        ...result.incomes.map(toIncomeMovement),
-        ...result.expenses.map(toExpenseMovement)
-      ].sort((a, b) => Date.parse(b.occurredOn) - Date.parse(a.occurredOn));
-      return {
-        availability: 'available' as const,
-        materials,
-        movements,
-        expenses: result.expenses.map(toExpense),
-        incomes: result.incomes.map(toIncome),
-        summary: result.summary ? toSummary(result.summary) : null
-      };
-    }));
+      materials: this.http
+        .get<PageResponse<MaterialDto>>(`${base}/materials`, { params })
+        .pipe(map(page => page.content ?? [])),
+      movements: this.http
+        .get<PageResponse<MovementDto>>(`${base}/movements`, { params })
+        .pipe(map(page => page.content ?? [])),
+      expenses: this.http
+        .get<PageResponse<ExpenseDto>>(`${base}/expenses`, { params })
+        .pipe(map(page => page.content ?? [])),
+      incomes: this.http
+        .get<PageResponse<IncomeDto>>(`${base}/incomes`, { params })
+        .pipe(map(page => page.content ?? []))
+    }).pipe(
+      map(result => {
+        const materials = result.materials.map(toMaterial);
+        const movements = [
+          ...toMovements(result.movements, materials),
+          ...result.incomes.map(toIncomeMovement),
+          ...result.expenses.map(toExpenseMovement)
+        ].sort((a, b) => Date.parse(b.occurredOn) - Date.parse(a.occurredOn));
+        return {
+          availability: 'available' as const,
+          materials,
+          movements,
+          expenses: result.expenses.map(toExpense),
+          incomes: result.incomes.map(toIncome),
+          summary: result.summary ? toSummary(result.summary) : null
+        };
+      })
+    );
   }
 
   createMaterial(projectId: string, request: CreateMaterialRequest): Observable<unknown> {
@@ -154,12 +178,18 @@ function toMaterial(dto: MaterialDto): InventoryMaterial {
 
 function toMovementType(type: string): InventoryMovement['type'] {
   switch (type) {
-    case 'PURCHASE': return 'purchase';
-    case 'CONSUMPTION': return 'consumption';
-    case 'PURCHASE_REVERSAL': return 'purchase_reversal';
-    case 'INCOME': return 'income';
-    case 'EXPENSE': return 'expense';
-    default: return 'adjustment';
+    case 'PURCHASE':
+      return 'purchase';
+    case 'CONSUMPTION':
+      return 'consumption';
+    case 'PURCHASE_REVERSAL':
+      return 'purchase_reversal';
+    case 'INCOME':
+      return 'income';
+    case 'EXPENSE':
+      return 'expense';
+    default:
+      return 'adjustment';
   }
 }
 

@@ -17,34 +17,34 @@ export const routes: Routes = [
   { path: 'recuperar-password', component: AuthComponent, data: { view: 'forgot' } },
   { path: 'reset-password', component: AuthComponent, data: { view: 'reset' } },
   {
-    path: 'app', component: PrivateShellComponent, canActivate: [authGuard], canActivateChild: [authGuard],
+    path: 'app',
+    component: PrivateShellComponent,
+    canActivate: [authGuard],
+    canActivateChild: [authGuard],
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'proyectos' },
       {
         path: 'dashboard',
-        loadComponent: () => import('./stats/stats.component')
-          .then(module => module.StatsComponent)
+        loadComponent: () => import('./stats/stats.component').then(module => module.StatsComponent)
       },
       { path: 'proyectos', component: ProjectListComponent, resolve: { role: routeRole } },
       {
         path: 'inventario',
-        loadComponent: () => import('./inventory/inventory-project-list.component')
-          .then(module => module.InventoryProjectListComponent)
+        loadComponent: () =>
+          import('./inventory/inventory-project-list.component').then(module => module.InventoryProjectListComponent)
       },
       {
         path: 'proyecto/:projectRef/inventario',
-        loadComponent: () => import('./inventory/project-inventory.component')
-          .then(module => module.ProjectInventoryComponent)
+        loadComponent: () =>
+          import('./inventory/project-inventory.component').then(module => module.ProjectInventoryComponent)
       },
       {
         path: 'proyecto/:projectRef',
-        loadComponent: () => import('./projects/project-detail.component')
-          .then(module => module.ProjectDetailComponent)
+        loadComponent: () => import('./projects/project-detail.component').then(module => module.ProjectDetailComponent)
       },
       {
         path: 'tablero',
-        loadComponent: () => import('./tasks/task-board.component')
-          .then(module => module.TaskBoardComponent)
+        loadComponent: () => import('./tasks/task-board.component').then(module => module.TaskBoardComponent)
       },
       { path: 'bitacora', component: SiteLogComponent },
       { path: 'cuenta', loadComponent: () => import('./account/account.component').then(m => m.AccountComponent) },

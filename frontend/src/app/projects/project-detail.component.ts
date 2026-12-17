@@ -40,7 +40,9 @@ import { stageColorToken as resolveStageColorToken } from './stage-colors';
           Volver a proyectos
         </button>
         @if (project(); as project) {
-          <button class="sage-button sage-button--ghost" type="button" (click)="openInventory(project.id)">Inventario</button>
+          <button class="sage-button sage-button--ghost" type="button" (click)="openInventory(project.id)">
+            Inventario
+          </button>
         }
       </header>
 
@@ -60,9 +62,7 @@ import { stageColorToken as resolveStageColorToken } from './stage-colors';
             <div>
               <p class="project-detail-caption">Proyecto seleccionado</p>
               <h2 class="panel-title">{{ project.name }}</h2>
-              <p class="panel-subtitle">
-                {{ statusLabel(project.status) }} · Etapa actual: {{ currentStageLabel() }}
-              </p>
+              <p class="panel-subtitle">{{ statusLabel(project.status) }} · Etapa actual: {{ currentStageLabel() }}</p>
             </div>
             @if (!editingInfo()) {
               <button class="sage-button sage-button--ghost" type="button" (click)="editingInfo.set(true)">
@@ -73,11 +73,7 @@ import { stageColorToken as resolveStageColorToken } from './stage-colors';
           </header>
 
           @if (editingInfo()) {
-            <app-project-form
-              [project]="project"
-              (saved)="onSaved()"
-              (cancelled)="editingInfo.set(false)"
-            />
+            <app-project-form [project]="project" (saved)="onSaved()" (cancelled)="editingInfo.set(false)" />
           } @else {
             <dl class="detail-grid">
               <div class="detail-field">
@@ -171,11 +167,7 @@ import { stageColorToken as resolveStageColorToken } from './stage-colors';
           </header>
 
           @if (editingUsers()) {
-            <app-project-assignments
-              [projectId]="project.id"
-              [projectName]="project.name"
-              (closed)="finishUsers()"
-            />
+            <app-project-assignments [projectId]="project.id" [projectName]="project.name" (closed)="finishUsers()" />
           } @else if (assignments().length === 0) {
             <p class="muted">Este proyecto todavía no tiene usuarios asignados.</p>
           } @else {
@@ -183,7 +175,13 @@ import { stageColorToken as resolveStageColorToken } from './stage-colors';
               @for (assignment of assignments(); track assignment.id) {
                 <li class="detail-list-item">
                   <div>
-                    <button class="detail-item-title detail-person-button" type="button" (click)="showAssignment(assignment, $event)">{{ assignment.userFullName ?? 'Usuario' }}</button>
+                    <button
+                      class="detail-item-title detail-person-button"
+                      type="button"
+                      (click)="showAssignment(assignment, $event)"
+                    >
+                      {{ assignment.userFullName ?? 'Usuario' }}
+                    </button>
                     <p class="detail-item-meta">
                       {{ assignment.userEmail ?? '—' }} · Rol: {{ assignment.userRole ?? '—' }}
                     </p>
@@ -209,11 +207,7 @@ import { stageColorToken as resolveStageColorToken } from './stage-colors';
           </header>
 
           @if (editingStages()) {
-            <app-project-stages
-              [projectId]="project.id"
-              [projectName]="project.name"
-              (closed)="finishStages()"
-            />
+            <app-project-stages [projectId]="project.id" [projectName]="project.name" (closed)="finishStages()" />
           } @else if (stages().length === 0) {
             <p class="muted">Este proyecto todavía no tiene etapas.</p>
           } @else {
@@ -239,18 +233,37 @@ import { stageColorToken as resolveStageColorToken } from './stage-colors';
         <section class="empty-state">
           <h2 class="panel-title">No se encontró el proyecto</h2>
           <p class="muted">Puede que haya sido eliminado o que no tengas acceso a él.</p>
-          <button class="sage-button sage-button--primary" type="button" (click)="back()">
-            Volver a proyectos
-          </button>
+          <button class="sage-button sage-button--primary" type="button" (click)="back()">Volver a proyectos</button>
         </section>
       }
     </div>
 
     @if (selectedAssignment(); as assignment) {
-      <app-assignment-details [assignment]="assignment" [returnFocusTo]="assignmentTrigger" (closed)="selectedAssignment.set(null)" />
+      <app-assignment-details
+        [assignment]="assignment"
+        [returnFocusTo]="assignmentTrigger"
+        (closed)="selectedAssignment.set(null)"
+      />
     }
   `,
-  styles: [`.detail-person-button { border: 0; padding: 0; background: transparent; color: inherit; text-align: left; cursor: pointer; } .detail-person-button:hover { text-decoration: underline; } .detail-person-button:focus-visible { outline: 2px solid var(--sage-accent); }`]
+  styles: [
+    `
+      .detail-person-button {
+        border: 0;
+        padding: 0;
+        background: transparent;
+        color: inherit;
+        text-align: left;
+        cursor: pointer;
+      }
+      .detail-person-button:hover {
+        text-decoration: underline;
+      }
+      .detail-person-button:focus-visible {
+        outline: 2px solid var(--sage-accent);
+      }
+    `
+  ]
 })
 export class ProjectDetailComponent implements OnInit, OnDestroy {
   readonly selectedAssignment = signal<ProjectAssignment | null>(null);
@@ -354,11 +367,16 @@ export class ProjectDetailComponent implements OnInit, OnDestroy {
 
   projectTypeLabel(type: Project['projectType']): string {
     switch (type) {
-      case 'RESIDENTIAL': return 'Residencial';
-      case 'COMMERCIAL': return 'Comercial';
-      case 'INDUSTRIAL': return 'Industrial';
-      case 'MIXED': return 'Mixto';
-      default: return '—';
+      case 'RESIDENTIAL':
+        return 'Residencial';
+      case 'COMMERCIAL':
+        return 'Comercial';
+      case 'INDUSTRIAL':
+        return 'Industrial';
+      case 'MIXED':
+        return 'Mixto';
+      default:
+        return '—';
     }
   }
 
@@ -372,10 +390,14 @@ export class ProjectDetailComponent implements OnInit, OnDestroy {
 
   ownershipLabel(ownership: Project['lotOwnership']): string {
     switch (ownership) {
-      case 'OWNED': return 'Propio';
-      case 'IN_PURCHASE': return 'En compra';
-      case 'RENTED': return 'Arrendado';
-      default: return '—';
+      case 'OWNED':
+        return 'Propio';
+      case 'IN_PURCHASE':
+        return 'En compra';
+      case 'RENTED':
+        return 'Arrendado';
+      default:
+        return '—';
     }
   }
 
@@ -385,8 +407,10 @@ export class ProjectDetailComponent implements OnInit, OnDestroy {
     this.projectsService.list().subscribe({
       next: projects => {
         const reference = this.reference();
-        const found = projects.find(item => item.id === reference) ??
-          projects.find(item => this.compact(item.name) === this.compact(reference)) ?? null;
+        const found =
+          projects.find(item => item.id === reference) ??
+          projects.find(item => this.compact(item.name) === this.compact(reference)) ??
+          null;
         this.project.set(found);
         this.loading.set(false);
         if (found) {

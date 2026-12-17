@@ -23,33 +23,127 @@ describe('InventoryService', () => {
     service.load(projectId).subscribe(result => (snapshot = result));
 
     http.expectOne(`${base}/summary`).flush({
-      approvedBudget: 1000, purchaseExpenses: 200, otherExpenses: 50, totalExpenses: 250,
-      totalIncome: 100, availableBudget: 850, currency: 'COP'
+      approvedBudget: 1000,
+      purchaseExpenses: 200,
+      otherExpenses: 50,
+      totalExpenses: 250,
+      totalIncome: 100,
+      availableBudget: 850,
+      currency: 'COP'
     });
-    http.expectOne(request => request.url === `${base}/materials`).flush({ content: [
-      { id: 'm1', projectId, name: 'Cemento', description: null, category: 'Obra', unit: 'kg', availableQuantity: 10 }
-    ] });
-    http.expectOne(request => request.url === `${base}/movements`).flush({ content: [
-      { id: 'mov1', materialId: 'm1', type: 'PURCHASE', quantity: 10, unitPrice: 20, total: 200, occurredAt: '2026-01-01T00:00:00Z' }
-    ] });
-    http.expectOne(request => request.url === `${base}/expenses`).flush({ content: [
-      { id: 'e1', projectId, description: 'Mano de obra', amount: 50, date: '2026-01-02', category: null, notes: null }
-    ] });
-    http.expectOne(request => request.url === `${base}/incomes`).flush({ content: [
-      { id: 'i1', projectId, description: 'Aporte', amount: 100, date: '2026-01-03', category: null, notes: null }
-    ] });
+    http
+      .expectOne(request => request.url === `${base}/materials`)
+      .flush({
+        content: [
+          {
+            id: 'm1',
+            projectId,
+            name: 'Cemento',
+            description: null,
+            category: 'Obra',
+            unit: 'kg',
+            availableQuantity: 10
+          }
+        ]
+      });
+    http
+      .expectOne(request => request.url === `${base}/movements`)
+      .flush({
+        content: [
+          {
+            id: 'mov1',
+            materialId: 'm1',
+            type: 'PURCHASE',
+            quantity: 10,
+            unitPrice: 20,
+            total: 200,
+            occurredAt: '2026-01-01T00:00:00Z'
+          }
+        ]
+      });
+    http
+      .expectOne(request => request.url === `${base}/expenses`)
+      .flush({
+        content: [
+          {
+            id: 'e1',
+            projectId,
+            description: 'Mano de obra',
+            amount: 50,
+            date: '2026-01-02',
+            category: null,
+            notes: null
+          }
+        ]
+      });
+    http
+      .expectOne(request => request.url === `${base}/incomes`)
+      .flush({
+        content: [
+          { id: 'i1', projectId, description: 'Aporte', amount: 100, date: '2026-01-03', category: null, notes: null }
+        ]
+      });
 
     expect(snapshot).toEqual({
       availability: 'available',
-      materials: [{ id: 'm1', projectId, name: 'Cemento', description: '', category: 'Obra', unit: 'kg', quantityAvailable: 10 }],
-      movements: [
-        { id: 'i1', materialId: null, materialName: 'Aporte', type: 'income', quantity: null, unit: '', totalCost: 100, occurredOn: '2026-01-03' },
-        { id: 'e1', materialId: null, materialName: 'Mano de obra', type: 'expense', quantity: null, unit: '', totalCost: 50, occurredOn: '2026-01-02' },
-        { id: 'mov1', materialId: 'm1', materialName: 'Cemento', type: 'purchase', quantity: 10, unit: 'kg', totalCost: 200, occurredOn: '2026-01-01T00:00:00Z' }
+      materials: [
+        { id: 'm1', projectId, name: 'Cemento', description: '', category: 'Obra', unit: 'kg', quantityAvailable: 10 }
       ],
-      expenses: [{ id: 'e1', projectId, description: 'Mano de obra', amount: 50, date: '2026-01-02', category: null, notes: null }],
-      incomes: [{ id: 'i1', projectId, description: 'Aporte', amount: 100, date: '2026-01-03', category: null, notes: null }],
-      summary: { approvedBudget: 1000, purchaseExpenses: 200, otherExpenses: 50, totalExpenses: 250, totalIncome: 100, availableBudget: 850, currency: 'COP' }
+      movements: [
+        {
+          id: 'i1',
+          materialId: null,
+          materialName: 'Aporte',
+          type: 'income',
+          quantity: null,
+          unit: '',
+          totalCost: 100,
+          occurredOn: '2026-01-03'
+        },
+        {
+          id: 'e1',
+          materialId: null,
+          materialName: 'Mano de obra',
+          type: 'expense',
+          quantity: null,
+          unit: '',
+          totalCost: 50,
+          occurredOn: '2026-01-02'
+        },
+        {
+          id: 'mov1',
+          materialId: 'm1',
+          materialName: 'Cemento',
+          type: 'purchase',
+          quantity: 10,
+          unit: 'kg',
+          totalCost: 200,
+          occurredOn: '2026-01-01T00:00:00Z'
+        }
+      ],
+      expenses: [
+        {
+          id: 'e1',
+          projectId,
+          description: 'Mano de obra',
+          amount: 50,
+          date: '2026-01-02',
+          category: null,
+          notes: null
+        }
+      ],
+      incomes: [
+        { id: 'i1', projectId, description: 'Aporte', amount: 100, date: '2026-01-03', category: null, notes: null }
+      ],
+      summary: {
+        approvedBudget: 1000,
+        purchaseExpenses: 200,
+        otherExpenses: 50,
+        totalExpenses: 250,
+        totalIncome: 100,
+        availableBudget: 850,
+        currency: 'COP'
+      }
     });
   });
 
@@ -66,13 +160,31 @@ describe('InventoryService', () => {
   });
 
   it('posts expenses and incomes to their endpoints', () => {
-    service.createExpense(projectId, { description: 'Servicio', amount: 50, date: '2026-01-02', category: null, notes: null, idempotencyKey: 'k1' }).subscribe();
+    service
+      .createExpense(projectId, {
+        description: 'Servicio',
+        amount: 50,
+        date: '2026-01-02',
+        category: null,
+        notes: null,
+        idempotencyKey: 'k1'
+      })
+      .subscribe();
     const expense = http.expectOne(`${base}/expenses`);
     expect(expense.request.method).toBe('POST');
     expect(expense.request.body.description).toBe('Servicio');
     expense.flush({});
 
-    service.createIncome(projectId, { description: 'Aporte', amount: 100, date: '2026-01-03', category: null, notes: null, idempotencyKey: 'k2' }).subscribe();
+    service
+      .createIncome(projectId, {
+        description: 'Aporte',
+        amount: 100,
+        date: '2026-01-03',
+        category: null,
+        notes: null,
+        idempotencyKey: 'k2'
+      })
+      .subscribe();
     const income = http.expectOne(`${base}/incomes`);
     expect(income.request.method).toBe('POST');
     expect(income.request.body.amount).toBe(100);

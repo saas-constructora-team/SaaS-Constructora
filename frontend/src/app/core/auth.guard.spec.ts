@@ -8,19 +8,26 @@ import { permissionGuard } from './permission.guard';
 import { PermissionService } from './permission.service';
 import { safeReturnUrl, tokenExpiresAt } from './navigation.utils';
 
-const sessionValue: LoginResponse = { accessToken: 'opaque', tokenType: 'Bearer', expiresInSeconds: 3600,
-  user: { id: 'user', tenantId: 'tenant', email: 'user@example.com', fullName: 'User', role: 'ADMIN' } };
+const sessionValue: LoginResponse = {
+  accessToken: 'opaque',
+  tokenType: 'Bearer',
+  expiresInSeconds: 3600,
+  user: { id: 'user', tenantId: 'tenant', email: 'user@example.com', fullName: 'User', role: 'ADMIN' }
+};
 
 describe('Route guards and return destinations', () => {
   let session: ReturnType<typeof signal<LoginResponse | null>>;
   let logout: jasmine.Spy;
-  const evaluateAuth = () => TestBed.runInInjectionContext(() => authGuard(
-    {} as ActivatedRouteSnapshot, { url: '/app/proyectos' } as RouterStateSnapshot));
+  const evaluateAuth = () =>
+    TestBed.runInInjectionContext(() =>
+      authGuard({} as ActivatedRouteSnapshot, { url: '/app/proyectos' } as RouterStateSnapshot)
+    );
   beforeEach(() => {
     session = signal<LoginResponse | null>(null);
     logout = jasmine.createSpy('logout').and.callFake(() => session.set(null));
-    TestBed.configureTestingModule({ providers: [provideRouter([]),
-      { provide: AuthService, useValue: { session, logout } }] });
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), { provide: AuthService, useValue: { session, logout } }]
+    });
   });
 
   it('returns a login UrlTree with returnUrl for an unauthenticated user', () => {
@@ -51,8 +58,9 @@ describe('Route guards and return destinations', () => {
     it(`permits administrative routes only for granted capability (${state})`, () => {
       const service = TestBed.inject(PermissionService);
       spyOn(service, 'capabilities').and.returnValue({ ...service.capabilities(), administerUsers: state });
-      const result = TestBed.runInInjectionContext(() => permissionGuard(
-        {} as ActivatedRouteSnapshot, {} as RouterStateSnapshot));
+      const result = TestBed.runInInjectionContext(() =>
+        permissionGuard({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot)
+      );
       expect(result === true).toBe(state === 'granted');
     });
   }
@@ -60,8 +68,9 @@ describe('Route guards and return destinations', () => {
   for (const role of ['MEMBER', 'UNKNOWN']) {
     it(`redirects ${role} to projects rather than closing the session`, () => {
       session.set({ ...sessionValue, user: { ...sessionValue.user, role } });
-      const result = TestBed.runInInjectionContext(() => permissionGuard(
-        {} as ActivatedRouteSnapshot, {} as RouterStateSnapshot)) as UrlTree;
+      const result = TestBed.runInInjectionContext(() =>
+        permissionGuard({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot)
+      ) as UrlTree;
       expect(TestBed.inject(Router).serializeUrl(result)).toBe('/app/proyectos?access=denied');
       expect(logout).not.toHaveBeenCalled();
     });
@@ -72,7 +81,16 @@ describe('Route guards and return destinations', () => {
     expect(safeReturnUrl('/app/inventario')).toBe('/app/inventario');
     const inventory = '/app/proyecto/b13fa5fa-5d7a-4df7-84ca-a3c40248eb0c/inventario';
     expect(safeReturnUrl(inventory + '?view=materials')).toBe(inventory + '?view=materials');
-    for (const value of ['https://evil.example', '//evil.example', '/app/../login', '/app/inventario-inexistente', '/app\\evil', '/login', '/app/proyecto/../inventario', '/app/proyecto/%2F%2Fevil/inventario']) {
+    for (const value of [
+      'https://evil.example',
+      '//evil.example',
+      '/app/../login',
+      '/app/inventario-inexistente',
+      '/app\\evil',
+      '/login',
+      '/app/proyecto/../inventario',
+      '/app/proyecto/%2F%2Fevil/inventario'
+    ]) {
       expect(safeReturnUrl(value)).toBe('/app/proyectos');
     }
   });

@@ -44,7 +44,10 @@ describe('ProjectListComponent', () => {
   };
 
   const activeFinal: Project = {
-    ...activeFirst, id: 'active-final', name: 'Proyecto Dos', currentStageId: 'stage-6'
+    ...activeFirst,
+    id: 'active-final',
+    name: 'Proyecto Dos',
+    currentStageId: 'stage-6'
   };
   const completed: Project = { ...activeFirst, id: 'completed', status: 'COMPLETED' };
 
@@ -54,7 +57,14 @@ describe('ProjectListComponent', () => {
     { id: 'stage-3', projectId: 'active-first', name: 'Estructura', order: 3, color: 'SAGE', createdAt: '' },
     { id: 'stage-4', projectId: 'active-first', name: 'Acabados', order: 4, color: 'SAGE', createdAt: '' },
     { id: 'stage-5', projectId: 'active-first', name: 'Inspección', order: 5, color: 'SAGE', createdAt: '' },
-    { id: 'stage-6', projectId: 'active-first', name: 'Cierre, Liquidación y Entrega', order: 6, color: 'SAGE', createdAt: '' }
+    {
+      id: 'stage-6',
+      projectId: 'active-first',
+      name: 'Cierre, Liquidación y Entrega',
+      order: 6,
+      color: 'SAGE',
+      createdAt: ''
+    }
   ];
 
   const assignment: ProjectAssignment = {
@@ -69,29 +79,29 @@ describe('ProjectListComponent', () => {
   };
 
   beforeEach(async () => {
-    projectService = jasmine.createSpyObj<ProjectService>(
-      'ProjectService',
-      ['list', 'listStages', 'listAssignments', 'selectStage']
-    );
+    projectService = jasmine.createSpyObj<ProjectService>('ProjectService', [
+      'list',
+      'listStages',
+      'listAssignments',
+      'selectStage'
+    ]);
     realtime = jasmine.createSpyObj<RealtimeService>('RealtimeService', ['changes']);
     realtime.changes.and.returnValue(() => {});
     router = jasmine.createSpyObj<Router>('Router', ['navigate']);
     userService = jasmine.createSpyObj<UserService>('UserService', ['list']);
     projectService.list.and.returnValue(of([activeFirst, activeFinal, completed]));
-    projectService.listStages.and.callFake(projectId =>
-      of(stages.map(stage => ({ ...stage, projectId })))
-    );
-    projectService.listAssignments.and.callFake(projectId =>
-      of(projectId === activeFirst.id ? [assignment] : [])
-    );
+    projectService.listStages.and.callFake(projectId => of(stages.map(stage => ({ ...stage, projectId }))));
+    projectService.listAssignments.and.callFake(projectId => of(projectId === activeFirst.id ? [assignment] : []));
     userService.list.and.returnValue(of([]));
-    projectService.selectStage.and.returnValue(of({
-      projectId: activeFirst.id,
-      currentStageId: 'stage-1',
-      version: 1,
-      updatedAt: null,
-      updatedBy: null
-    }));
+    projectService.selectStage.and.returnValue(
+      of({
+        projectId: activeFirst.id,
+        currentStageId: 'stage-1',
+        version: 1,
+        updatedAt: null,
+        updatedBy: null
+      })
+    );
 
     const auth = {
       session: signal({
@@ -223,8 +233,7 @@ describe('ProjectListComponent', () => {
   it('ignora SITE_LOG y DOCUMENT pero recarga con otros cambios', fakeAsync(() => {
     fixture.detectChanges();
     projectService.list.calls.reset();
-    const handler = realtime.changes.calls.mostRecent().args[0] as
-      (event: ProjectChangeEvent) => void;
+    const handler = realtime.changes.calls.mostRecent().args[0] as (event: ProjectChangeEvent) => void;
 
     handler(changeEvent('SITE_LOG'));
     handler(changeEvent('DOCUMENT'));

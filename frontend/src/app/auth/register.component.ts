@@ -37,7 +37,14 @@ import { AuthService, authErrorMessage } from './auth.service';
         <div class="auth-fields-grid">
           <div class="auth-field">
             <label class="auth-label" for="register-company">Razón social</label>
-            <input class="auth-input" id="register-company" type="text" formControlName="companyName" autocomplete="organization" placeholder="Constructora Andes S.A.S.">
+            <input
+              class="auth-input"
+              id="register-company"
+              type="text"
+              formControlName="companyName"
+              autocomplete="organization"
+              placeholder="Constructora Andes S.A.S."
+            />
             @if (showError('companyName')) {
               <span class="auth-field-error">{{ fieldError('companyName', 'La razón social') }}</span>
             }
@@ -45,7 +52,14 @@ import { AuthService, authErrorMessage } from './auth.service';
 
           <div class="auth-field">
             <label class="auth-label" for="register-trade-name">Nombre comercial</label>
-            <input class="auth-input" id="register-trade-name" type="text" formControlName="tradeName" autocomplete="organization" placeholder="Andes Construcciones">
+            <input
+              class="auth-input"
+              id="register-trade-name"
+              type="text"
+              formControlName="tradeName"
+              autocomplete="organization"
+              placeholder="Andes Construcciones"
+            />
             @if (showError('tradeName')) {
               <span class="auth-field-error">{{ fieldError('tradeName', 'El nombre comercial') }}</span>
             }
@@ -53,7 +67,14 @@ import { AuthService, authErrorMessage } from './auth.service';
 
           <div class="auth-field">
             <label class="auth-label" for="register-tax-id">NIT</label>
-            <input class="auth-input" id="register-tax-id" type="text" inputmode="numeric" formControlName="taxId" placeholder="900123456-7">
+            <input
+              class="auth-input"
+              id="register-tax-id"
+              type="text"
+              inputmode="numeric"
+              formControlName="taxId"
+              placeholder="900123456-7"
+            />
             @if (showError('taxId')) {
               <span class="auth-field-error">{{ fieldError('taxId', 'El NIT') }}</span>
             }
@@ -61,7 +82,14 @@ import { AuthService, authErrorMessage } from './auth.service';
 
           <div class="auth-field">
             <label class="auth-label" for="register-phone">Teléfono de contacto</label>
-            <input class="auth-input" id="register-phone" type="tel" formControlName="contactPhone" autocomplete="tel" placeholder="(601) 555 0100">
+            <input
+              class="auth-input"
+              id="register-phone"
+              type="tel"
+              formControlName="contactPhone"
+              autocomplete="tel"
+              placeholder="(601) 555 0100"
+            />
             @if (showError('contactPhone')) {
               <span class="auth-field-error">{{ fieldError('contactPhone', 'El teléfono') }}</span>
             }
@@ -69,7 +97,14 @@ import { AuthService, authErrorMessage } from './auth.service';
 
           <div class="auth-field auth-field--wide">
             <label class="auth-label" for="register-address">Dirección</label>
-            <input class="auth-input" id="register-address" type="text" formControlName="address" autocomplete="street-address" placeholder="Dirección de la sede principal">
+            <input
+              class="auth-input"
+              id="register-address"
+              type="text"
+              formControlName="address"
+              autocomplete="street-address"
+              placeholder="Dirección de la sede principal"
+            />
             @if (showError('address')) {
               <span class="auth-field-error">{{ fieldError('address', 'La dirección') }}</span>
             }
@@ -77,7 +112,14 @@ import { AuthService, authErrorMessage } from './auth.service';
 
           <div class="auth-field auth-field--wide">
             <label class="auth-label" for="register-company-email">Correo corporativo</label>
-            <input class="auth-input" id="register-company-email" type="email" formControlName="companyEmail" autocomplete="email" placeholder="contacto@constructora.com">
+            <input
+              class="auth-input"
+              id="register-company-email"
+              type="email"
+              formControlName="companyEmail"
+              autocomplete="email"
+              placeholder="contacto@constructora.com"
+            />
             @if (showError('companyEmail')) {
               <span class="auth-field-error">{{ fieldError('companyEmail', 'El correo corporativo') }}</span>
             }
@@ -97,7 +139,14 @@ import { AuthService, authErrorMessage } from './auth.service';
         <div class="auth-fields-grid">
           <div class="auth-field auth-field--wide">
             <label class="auth-label" for="register-name">Nombre completo</label>
-            <input class="auth-input" id="register-name" type="text" formControlName="adminFullName" autocomplete="name" placeholder="Ana Pérez">
+            <input
+              class="auth-input"
+              id="register-name"
+              type="text"
+              formControlName="adminFullName"
+              autocomplete="name"
+              placeholder="Ana Pérez"
+            />
             @if (showError('adminFullName')) {
               <span class="auth-field-error">{{ fieldError('adminFullName', 'El nombre del administrador') }}</span>
             }
@@ -105,7 +154,14 @@ import { AuthService, authErrorMessage } from './auth.service';
 
           <div class="auth-field auth-field--wide">
             <label class="auth-label" for="register-email">Correo electrónico de acceso</label>
-            <input class="auth-input" id="register-email" type="email" formControlName="adminEmail" autocomplete="email" placeholder="ana@constructora.com">
+            <input
+              class="auth-input"
+              id="register-email"
+              type="email"
+              formControlName="adminEmail"
+              autocomplete="email"
+              placeholder="ana@constructora.com"
+            />
             @if (showError('adminEmail')) {
               <span class="auth-field-error">{{ emailError() }}</span>
             }
@@ -113,7 +169,14 @@ import { AuthService, authErrorMessage } from './auth.service';
 
           <div class="auth-field">
             <label class="auth-label" for="register-password">Contraseña</label>
-            <input class="auth-input" id="register-password" type="password" formControlName="adminPassword" autocomplete="new-password" placeholder="Mínimo 8 caracteres">
+            <input
+              class="auth-input"
+              id="register-password"
+              type="password"
+              formControlName="adminPassword"
+              autocomplete="new-password"
+              placeholder="Mínimo 8 caracteres"
+            />
             @if (showError('adminPassword')) {
               <span class="auth-field-error">{{ adminPasswordError() }}</span>
             }
@@ -121,9 +184,20 @@ import { AuthService, authErrorMessage } from './auth.service';
 
           <div class="auth-field">
             <label class="auth-label" for="register-confirm">Confirmar contraseña</label>
-            <input class="auth-input" id="register-confirm" type="password" formControlName="confirmPassword" autocomplete="new-password" placeholder="Repite la contraseña">
+            <input
+              class="auth-input"
+              id="register-confirm"
+              type="password"
+              formControlName="confirmPassword"
+              autocomplete="new-password"
+              placeholder="Repite la contraseña"
+            />
             @if (showConfirmPasswordError()) {
-              <span class="auth-field-error">{{ form.controls.confirmPassword.hasError('required') ? 'Confirma la contraseña' : 'Las contraseñas no coinciden' }}</span>
+              <span class="auth-field-error">{{
+                form.controls.confirmPassword.hasError('required')
+                  ? 'Confirma la contraseña'
+                  : 'Las contraseñas no coinciden'
+              }}</span>
             }
           </div>
         </div>
@@ -149,18 +223,21 @@ export class RegisterComponent {
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
 
-  readonly form = this.fb.nonNullable.group({
-    companyName: ['', [RegisterComponent.notBlank, Validators.maxLength(100)]],
-    tradeName: ['', Validators.maxLength(150)],
-    taxId: ['', [RegisterComponent.notBlank, Validators.maxLength(50)]],
-    address: ['', [RegisterComponent.notBlank, Validators.maxLength(255)]],
-    contactPhone: ['', Validators.maxLength(50)],
-    companyEmail: ['', [Validators.email, Validators.maxLength(255)]],
-    adminFullName: ['', [RegisterComponent.notBlank, Validators.maxLength(150)]],
-    adminEmail: ['', [Validators.required, Validators.email, Validators.maxLength(255)]],
-    adminPassword: ['', [Validators.required, passwordPolicy]],
-    confirmPassword: ['', [Validators.required]]
-  }, { validators: RegisterComponent.passwordsMatch });
+  readonly form = this.fb.nonNullable.group(
+    {
+      companyName: ['', [RegisterComponent.notBlank, Validators.maxLength(100)]],
+      tradeName: ['', Validators.maxLength(150)],
+      taxId: ['', [RegisterComponent.notBlank, Validators.maxLength(50)]],
+      address: ['', [RegisterComponent.notBlank, Validators.maxLength(255)]],
+      contactPhone: ['', Validators.maxLength(50)],
+      companyEmail: ['', [Validators.email, Validators.maxLength(255)]],
+      adminFullName: ['', [RegisterComponent.notBlank, Validators.maxLength(150)]],
+      adminEmail: ['', [Validators.required, Validators.email, Validators.maxLength(255)]],
+      adminPassword: ['', [Validators.required, passwordPolicy]],
+      confirmPassword: ['', [Validators.required]]
+    },
+    { validators: RegisterComponent.passwordsMatch }
+  );
 
   showError(control: keyof typeof this.form.controls): boolean {
     const c = this.form.controls[control];
@@ -177,8 +254,7 @@ export class RegisterComponent {
 
   showConfirmPasswordError(): boolean {
     const control = this.form.controls.confirmPassword;
-    return (control.touched || control.dirty)
-      && (control.invalid || this.form.hasError('passwordMismatch'));
+    return (control.touched || control.dirty) && (control.invalid || this.form.hasError('passwordMismatch'));
   }
 
   private static notBlank(control: AbstractControl): ValidationErrors | null {
@@ -203,26 +279,26 @@ export class RegisterComponent {
     const optional = (value: string): string | null => value.trim() || null;
     this.error.set(null);
     this.loading.set(true);
-    this.auth.register({
-      ...values,
-      tradeName: optional(values.tradeName),
-      contactPhone: optional(values.contactPhone),
-      companyEmail: optional(values.companyEmail)
-    }).subscribe({
-      next: () => this.loading.set(false),
-      error: (err) => {
-        this.loading.set(false);
-        applyValidationErrors(this.form, err);
-        this.error.set(authErrorMessage(err));
-      }
-    });
+    this.auth
+      .register({
+        ...values,
+        tradeName: optional(values.tradeName),
+        contactPhone: optional(values.contactPhone),
+        companyEmail: optional(values.companyEmail)
+      })
+      .subscribe({
+        next: () => this.loading.set(false),
+        error: err => {
+          this.loading.set(false);
+          applyValidationErrors(this.form, err);
+          this.error.set(authErrorMessage(err));
+        }
+      });
   }
 
   private static passwordsMatch(group: AbstractControl): ValidationErrors | null {
     const adminPassword = group.get('adminPassword')?.value;
     const confirmPassword = group.get('confirmPassword')?.value;
-    return adminPassword && confirmPassword && adminPassword !== confirmPassword
-      ? { passwordMismatch: true }
-      : null;
+    return adminPassword && confirmPassword && adminPassword !== confirmPassword ? { passwordMismatch: true } : null;
   }
 }

@@ -11,14 +11,35 @@ import { LoginResponse } from '../auth/auth.model';
 import { UserDirectoryRecord } from './user.model';
 import { ActiveProjectService } from '../core/active-project.service';
 
-const admin: UserDirectoryRecord = { id: '1', email: 'admin@example.com', fullName: 'Admin User',
-  role: 'ADMIN', active: true, canCreatePersonnel: true, canManageSiteLog: true,
-  canViewAssignmentCandidates: true, canCreateTasks: true };
-const member: UserDirectoryRecord = { id: '2', email: 'member@example.com', fullName: 'Member User',
-  username: 'member.user', role: 'MEMBER', active: true, canCreatePersonnel: false, canManageSiteLog: false,
-  canViewAssignmentCandidates: false, canCreateTasks: false };
-const initialSession: LoginResponse = { accessToken: 'token', tokenType: 'Bearer', expiresInSeconds: 3600,
-  user: { ...admin, tenantId: 'tenant' } };
+const admin: UserDirectoryRecord = {
+  id: '1',
+  email: 'admin@example.com',
+  fullName: 'Admin User',
+  role: 'ADMIN',
+  active: true,
+  canCreatePersonnel: true,
+  canManageSiteLog: true,
+  canViewAssignmentCandidates: true,
+  canCreateTasks: true
+};
+const member: UserDirectoryRecord = {
+  id: '2',
+  email: 'member@example.com',
+  fullName: 'Member User',
+  username: 'member.user',
+  role: 'MEMBER',
+  active: true,
+  canCreatePersonnel: false,
+  canManageSiteLog: false,
+  canViewAssignmentCandidates: false,
+  canCreateTasks: false
+};
+const initialSession: LoginResponse = {
+  accessToken: 'token',
+  tokenType: 'Bearer',
+  expiresInSeconds: 3600,
+  user: { ...admin, tenantId: 'tenant' }
+};
 const defaultProject = { id: 'p1', name: 'Torre Norte' } as unknown as Project;
 const defaultAssignments = [
   { projectId: defaultProject.id, userId: admin.id },
@@ -44,8 +65,9 @@ describe('UserManagementComponent', () => {
   }
 
   function menuItem(label: string): HTMLButtonElement {
-    const item = Array.from(document.querySelectorAll<HTMLButtonElement>('.permission-menu__item'))
-      .find(button => (button.textContent ?? '').includes(label));
+    const item = Array.from(document.querySelectorAll<HTMLButtonElement>('.permission-menu__item')).find(button =>
+      (button.textContent ?? '').includes(label)
+    );
     if (!item) throw new Error(`No hay opción de menú "${label}"`);
     return item;
   }
@@ -54,15 +76,26 @@ describe('UserManagementComponent', () => {
     session = signal<LoginResponse | null>(initialSession);
     activeProjectId = signal(defaultProject.id);
     logout = jasmine.createSpy('logout').and.callFake(() => session.set(null));
-    api = jasmine.createSpyObj<UserService>('UserService', ['list', 'enablePermissions',
-      'disablePermissions', 'enablePersonnelCreation', 'disablePersonnelCreation',
-      'enableAssignmentCandidatesView', 'disableAssignmentCandidatesView',
-      'enableTaskCreation', 'disableTaskCreation', 'enableSiteLogManagement', 'disableSiteLogManagement']);
+    api = jasmine.createSpyObj<UserService>('UserService', [
+      'list',
+      'enablePermissions',
+      'disablePermissions',
+      'enablePersonnelCreation',
+      'disablePersonnelCreation',
+      'enableAssignmentCandidatesView',
+      'disableAssignmentCandidatesView',
+      'enableTaskCreation',
+      'disableTaskCreation',
+      'enableSiteLogManagement',
+      'disableSiteLogManagement'
+    ]);
     api.list.and.returnValue(of([admin, member]));
-    api.enablePermissions.and.returnValue(of({ ...member, role: 'ADMIN', canCreatePersonnel: true,
-      canManageSiteLog: true }));
-    api.disablePermissions.and.returnValue(of({ ...admin, role: 'MEMBER', canCreatePersonnel: false,
-      canManageSiteLog: false }));
+    api.enablePermissions.and.returnValue(
+      of({ ...member, role: 'ADMIN', canCreatePersonnel: true, canManageSiteLog: true })
+    );
+    api.disablePermissions.and.returnValue(
+      of({ ...admin, role: 'MEMBER', canCreatePersonnel: false, canManageSiteLog: false })
+    );
     api.enablePersonnelCreation.and.returnValue(of({ ...member, canCreatePersonnel: true }));
     api.disablePersonnelCreation.and.returnValue(of(member));
     api.enableAssignmentCandidatesView.and.returnValue(of({ ...member, canViewAssignmentCandidates: true }));
@@ -75,12 +108,15 @@ describe('UserManagementComponent', () => {
     projectsApi.list.and.returnValue(of([defaultProject]));
     projectsApi.listAssignments.and.returnValue(of(defaultAssignments));
     confirm = spyOn(window, 'confirm').and.returnValue(true);
-    TestBed.configureTestingModule({ imports: [UserManagementComponent], providers: [
-      { provide: UserService, useValue: api },
-      { provide: ProjectService, useValue: projectsApi },
-      { provide: ActiveProjectService, useValue: { projectId: activeProjectId } },
-      { provide: AuthService, useValue: { session, logout } }
-    ] });
+    TestBed.configureTestingModule({
+      imports: [UserManagementComponent],
+      providers: [
+        { provide: UserService, useValue: api },
+        { provide: ProjectService, useValue: projectsApi },
+        { provide: ActiveProjectService, useValue: { projectId: activeProjectId } },
+        { provide: AuthService, useValue: { session, logout } }
+      ]
+    });
     fixture = TestBed.createComponent(UserManagementComponent);
     component = fixture.componentInstance;
   });
@@ -92,8 +128,10 @@ describe('UserManagementComponent', () => {
   it('shows the invite button only when personnel management is granted', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Invitar trabajador');
-    component.permissions.receivePersonnelPermissions({ tenantId: 'tenant', accessToken: 'token' },
-      { ...admin, canCreatePersonnel: false });
+    component.permissions.receivePersonnelPermissions(
+      { tenantId: 'tenant', accessToken: 'token' },
+      { ...admin, canCreatePersonnel: false }
+    );
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).not.toContain('Invitar trabajador');
   });
@@ -116,8 +154,9 @@ describe('UserManagementComponent', () => {
   it('offers all permission options when the cell is pressed', () => {
     fixture.detectChanges();
     openPermissionMenu(1);
-    const labels = Array.from(document.querySelectorAll<HTMLButtonElement>('.permission-menu__item'))
-      .map(button => button.textContent ?? '');
+    const labels = Array.from(document.querySelectorAll<HTMLButtonElement>('.permission-menu__item')).map(
+      button => button.textContent ?? ''
+    );
     expect(labels).toContain('Convertir en ADMIN');
     expect(labels).toContain('Permitir personal');
     expect(labels).toContain('Permitir consulta de candidatos');
@@ -251,8 +290,9 @@ describe('UserManagementComponent', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelectorAll('tbody tr')[0].querySelectorAll('button').length).toBe(1);
     openPermissionMenu(0);
-    const labels = Array.from(document.querySelectorAll<HTMLButtonElement>('.permission-menu__item'))
-      .map(button => button.textContent ?? '');
+    const labels = Array.from(document.querySelectorAll<HTMLButtonElement>('.permission-menu__item')).map(
+      button => button.textContent ?? ''
+    );
     expect(labels).toEqual(['Cambiar a miembro']);
     component.changePermission(admin, 'revokeSiteLog');
     component.changePermission(admin, 'revokePersonnel');
@@ -276,7 +316,9 @@ describe('UserManagementComponent', () => {
     fixture.detectChanges();
     component.changePermission(member, 'promote');
     fixture.detectChanges();
-    const buttons = fixture.nativeElement.querySelectorAll('.user-permission-actions button') as NodeListOf<HTMLButtonElement>;
+    const buttons = fixture.nativeElement.querySelectorAll(
+      '.user-permission-actions button'
+    ) as NodeListOf<HTMLButtonElement>;
     expect(Array.from(buttons).every(button => button.disabled)).toBeTrue();
     component.changePermission(member, 'promote');
     expect(api.enablePermissions).toHaveBeenCalledTimes(1);
@@ -288,9 +330,15 @@ describe('UserManagementComponent', () => {
   for (const status of [401, 403, 404, 409, 500, 0]) {
     it(`handles mutation HTTP ${status} without exposing internal messages`, () => {
       fixture.detectChanges();
-      api.enablePermissions.and.returnValue(throwError(() => new HttpErrorResponse({
-        status, error: { message: 'SQL INTERNAL SECRET' }
-      })));
+      api.enablePermissions.and.returnValue(
+        throwError(
+          () =>
+            new HttpErrorResponse({
+              status,
+              error: { message: 'SQL INTERNAL SECRET' }
+            })
+        )
+      );
       component.changePermission(member, 'promote');
       expect(component.error()).toBeTruthy();
       expect(component.error()).not.toContain('SQL INTERNAL');

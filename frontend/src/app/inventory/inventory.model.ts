@@ -30,7 +30,8 @@ export interface InventoryConsumption {
   occurredOn: string;
 }
 
-export type InventoryMovementType = 'purchase' | 'consumption' | 'purchase_reversal' | 'adjustment' | 'income' | 'expense';
+export type InventoryMovementType =
+  'purchase' | 'consumption' | 'purchase_reversal' | 'adjustment' | 'income' | 'expense';
 
 export interface InventoryMovement {
   id: string;
@@ -134,9 +135,33 @@ export interface AddConsumptionRequest {
 
 /** Exact result of inventory consumption, including a task-linked consumption. */
 export interface ConsumptionResultResponse {
-  material: { id: string; projectId: string; name: string; description: string | null; category: string | null; unit: string; availableQuantity: number; createdAt: string; updatedAt: string };
-  consumption: { id: string; materialId: string; quantity: number; reason: string; stageId: string | null; taskId: string | null; createdBy: string; createdAt: string };
-  budget: { approvedBudget: number | null; inventoryExpenses: number; availableBudget: number | null; currency: string };
+  material: {
+    id: string;
+    projectId: string;
+    name: string;
+    description: string | null;
+    category: string | null;
+    unit: string;
+    availableQuantity: number;
+    createdAt: string;
+    updatedAt: string;
+  };
+  consumption: {
+    id: string;
+    materialId: string;
+    quantity: number;
+    reason: string;
+    stageId: string | null;
+    taskId: string | null;
+    createdBy: string;
+    createdAt: string;
+  };
+  budget: {
+    approvedBudget: number | null;
+    inventoryExpenses: number;
+    availableBudget: number | null;
+    currency: string;
+  };
 }
 
 export interface CreateExpenseRequest {

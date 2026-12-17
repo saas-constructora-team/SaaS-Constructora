@@ -21,37 +21,56 @@ describe('Inventory sidebar navigation', () => {
   let session: ReturnType<typeof signal<LoginResponse | null>>;
   let inventory: jasmine.SpyObj<InventoryService>;
   let logout: jasmine.Spy;
-  const login: LoginResponse = { accessToken: 'test-token', tokenType: 'Bearer', expiresInSeconds: 3600,
-    user: { id: 'user', tenantId: 'tenant', fullName: 'Usuario', email: 'user@example.com', role: 'ADMIN' } };
+  const login: LoginResponse = {
+    accessToken: 'test-token',
+    tokenType: 'Bearer',
+    expiresInSeconds: 3600,
+    user: { id: 'user', tenantId: 'tenant', fullName: 'Usuario', email: 'user@example.com', role: 'ADMIN' }
+  };
   beforeEach(() => {
     sessionStorage.removeItem('sage.active-project');
-    session = signal<LoginResponse | null>(login); logout = jasmine.createSpy('logout');
-    inventory = jasmine.createSpyObj('InventoryService', ['load']); inventory.load.and.returnValue(of({ availability: 'unavailable' }));
-    TestBed.configureTestingModule({ providers: [
-      provideRouter([
-        { path: 'login', component: OtherSectionComponent },
-        { path: 'app', component: PrivateShellComponent, canActivate: [authGuard], canActivateChild: [authGuard], children: [
-          { path: 'inventario', component: InventoryProjectListComponent },
-          { path: 'proyecto/:projectRef/inventario', component: ProjectInventoryComponent },
-          { path: 'proyectos', component: OtherSectionComponent },
-          { path: 'tablero', component: OtherSectionComponent },
-          { path: 'inventario-inexistente', component: OtherSectionComponent },
-          { path: 'usuarios', component: OtherSectionComponent, canActivate: [permissionGuard] }
-        ] }
-      ]),
-      { provide: AuthService, useValue: { session, logout, listTenants: () => of([]) } },
-      { provide: ProjectService, useValue: { list: () => of([{ id: projectId, tenantId: 'tenant', name: 'Obra Uno' }]) } },
-      { provide: InventoryService, useValue: inventory }
-    ] });
+    session = signal<LoginResponse | null>(login);
+    logout = jasmine.createSpy('logout');
+    inventory = jasmine.createSpyObj('InventoryService', ['load']);
+    inventory.load.and.returnValue(of({ availability: 'unavailable' }));
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([
+          { path: 'login', component: OtherSectionComponent },
+          {
+            path: 'app',
+            component: PrivateShellComponent,
+            canActivate: [authGuard],
+            canActivateChild: [authGuard],
+            children: [
+              { path: 'inventario', component: InventoryProjectListComponent },
+              { path: 'proyecto/:projectRef/inventario', component: ProjectInventoryComponent },
+              { path: 'proyectos', component: OtherSectionComponent },
+              { path: 'tablero', component: OtherSectionComponent },
+              { path: 'inventario-inexistente', component: OtherSectionComponent },
+              { path: 'usuarios', component: OtherSectionComponent, canActivate: [permissionGuard] }
+            ]
+          }
+        ]),
+        { provide: AuthService, useValue: { session, logout, listTenants: () => of([]) } },
+        {
+          provide: ProjectService,
+          useValue: { list: () => of([{ id: projectId, tenantId: 'tenant', name: 'Obra Uno' }]) }
+        },
+        { provide: InventoryService, useValue: inventory }
+      ]
+    });
   });
 
   for (const role of ['ADMIN', 'MEMBER', 'WORKER']) {
     it(`shows Inventario to an authenticated ${role} without exposing administrative navigation`, async () => {
       session.set({ ...login, user: { ...login.user, role } });
       const harness = await RouterTestingHarness.create('/app/inventario');
-      await harness.fixture.whenStable(); harness.detectChanges();
+      await harness.fixture.whenStable();
+      harness.detectChanges();
       const item = harness.routeNativeElement!.querySelector('[aria-label="Inventario"]') as HTMLAnchorElement;
-      expect(item.getAttribute('href')).toBe('/app/inventario'); expect(item.classList).toContain('active');
+      expect(item.getAttribute('href')).toBe('/app/inventario');
+      expect(item.classList).toContain('active');
       expect(item.getAttribute('aria-current')).toBe('page');
       expect(!!harness.routeNativeElement!.querySelector('[aria-label="Usuarios"]')).toBe(role === 'ADMIN');
       expect(inventory.load).not.toHaveBeenCalled();
@@ -59,32 +78,50 @@ describe('Inventory sidebar navigation', () => {
   }
 
   it('keeps Inventario active in the project inventory and preserves other active menu states', async () => {
-    inventory.load.and.returnValue(of({ availability: 'available', materials: [], movements: [], expenses: [], incomes: [], summary: null }));
+    inventory.load.and.returnValue(
+      of({ availability: 'available', materials: [], movements: [], expenses: [], incomes: [], summary: null })
+    );
     const harness = await RouterTestingHarness.create('/app/inventario');
-    await harness.fixture.whenStable(); harness.detectChanges();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
     const link = harness.routeNativeElement!.querySelector('.inventory-project-card a') as HTMLAnchorElement;
-    link.click(); await harness.fixture.whenStable(); harness.detectChanges();
+    link.click();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
     expect(TestBed.inject(Router).url).toBe(`/app/proyecto/${projectId}/inventario`);
     expect(inventory.load).toHaveBeenCalledOnceWith(projectId);
     const item = harness.routeNativeElement!.querySelector('[aria-label="Inventario"]') as HTMLAnchorElement;
-    expect(item.classList).toContain('active'); expect(item.getAttribute('aria-current')).toBe('page');
+    expect(item.classList).toContain('active');
+    expect(item.getAttribute('aria-current')).toBe('page');
     expect(harness.routeNativeElement!.querySelector('.welcome-title')!.textContent).toBe('Inventario');
-    const add = Array.from(harness.routeNativeElement!.querySelectorAll('button')).find(button => button.textContent === 'Agregar material')!;
-    add.click(); harness.detectChanges();
+    const add = Array.from(harness.routeNativeElement!.querySelectorAll('button')).find(
+      button => button.textContent === 'Agregar material'
+    )!;
+    add.click();
+    harness.detectChanges();
     const dialog = harness.routeNativeElement!.querySelector('dialog') as HTMLDialogElement;
     expect(dialog.open).toBeTrue();
-    expect(Array.from(dialog.querySelectorAll('button')).find(button => button.textContent === 'Guardar')!.disabled).toBeFalse();
-    Array.from(dialog.querySelectorAll('button')).find(button => button.textContent === 'Cancelar')!.click();
-    harness.detectChanges(); expect(harness.routeNativeElement!.querySelector('dialog')).toBeNull();
-    await harness.navigateByUrl('/app/tablero'); harness.detectChanges();
-    expect(item.classList).not.toContain('active'); expect(item.hasAttribute('aria-current')).toBeFalse();
+    expect(
+      Array.from(dialog.querySelectorAll('button')).find(button => button.textContent === 'Guardar')!.disabled
+    ).toBeFalse();
+    Array.from(dialog.querySelectorAll('button'))
+      .find(button => button.textContent === 'Cancelar')!
+      .click();
+    harness.detectChanges();
+    expect(harness.routeNativeElement!.querySelector('dialog')).toBeNull();
+    await harness.navigateByUrl('/app/tablero');
+    harness.detectChanges();
+    expect(item.classList).not.toContain('active');
+    expect(item.hasAttribute('aria-current')).toBeFalse();
     expect(harness.routeNativeElement!.querySelector('[aria-label="Tablero"]')!.classList).toContain('active');
-    await harness.navigateByUrl('/app/inventario-inexistente'); harness.detectChanges();
+    await harness.navigateByUrl('/app/inventario-inexistente');
+    harness.detectChanges();
     expect(item.classList).not.toContain('active');
   });
 
   it('protects the new general route with the existing authentication guard', async () => {
-    session.set(null); await RouterTestingHarness.create('/app/inventario');
+    session.set(null);
+    await RouterTestingHarness.create('/app/inventario');
     expect(TestBed.inject(Router).url).toBe('/login?returnUrl=%2Fapp%2Finventario');
   });
 
@@ -93,6 +130,7 @@ describe('Inventory sidebar navigation', () => {
     const harness = await RouterTestingHarness.create('/app/inventario');
     await harness.navigateByUrl('/app/usuarios');
     expect(TestBed.inject(Router).url).toBe('/app/proyectos?access=denied');
-    expect(logout).not.toHaveBeenCalled(); expect(session()).not.toBeNull();
+    expect(logout).not.toHaveBeenCalled();
+    expect(session()).not.toBeNull();
   });
 });

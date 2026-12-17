@@ -24,11 +24,10 @@ describe('RealtimeService', () => {
     const chunks = blocks.map(block => new TextEncoder().encode(block));
     let index = 0;
     const reader = {
-      read: () => Promise.resolve(
-        index < chunks.length
-          ? { done: false, value: chunks[index++] }
-          : { done: true, value: undefined }
-      )
+      read: () =>
+        Promise.resolve(
+          index < chunks.length ? { done: false, value: chunks[index++] } : { done: true, value: undefined }
+        )
     };
     return {
       ok: true,
@@ -74,30 +73,32 @@ describe('RealtimeService', () => {
   it('abre un único canal con el JWT y entrega solo eventos del proyecto suscrito', fakeAsync(() => {
     const first = event('project-1');
     const second = event('project-2');
-    fetchSpy.and.returnValue(Promise.resolve(responseWith([
-      `data: ${JSON.stringify(first)}\n\n`,
-      `data: ${JSON.stringify(second)}\n\n`
-    ])));
+    fetchSpy.and.returnValue(
+      Promise.resolve(responseWith([`data: ${JSON.stringify(first)}\n\n`, `data: ${JSON.stringify(second)}\n\n`]))
+    );
     const onEvent = jasmine.createSpy('onEvent');
 
     const stop = service.changes(onEvent, 'project-1');
     flushStream();
 
     expect(fetchSpy).toHaveBeenCalledTimes(1);
-    expect(fetchSpy).toHaveBeenCalledWith('/api/projects/events', jasmine.objectContaining({
-      headers: jasmine.objectContaining({ Authorization: 'Bearer token-123' })
-    }));
+    expect(fetchSpy).toHaveBeenCalledWith(
+      '/api/projects/events',
+      jasmine.objectContaining({
+        headers: jasmine.objectContaining({ Authorization: 'Bearer token-123' })
+      })
+    );
     expect(onEvent).toHaveBeenCalledOnceWith(first);
     stop();
   }));
 
   it('ignora bloques malformados sin cerrar el canal', fakeAsync(() => {
     const valid = event('project-1');
-    fetchSpy.and.returnValue(Promise.resolve(responseWith([
-      'data: {invalid json}\n\n',
-      'data: connected\n\n',
-      `data: ${JSON.stringify(valid)}\n\n`
-    ])));
+    fetchSpy.and.returnValue(
+      Promise.resolve(
+        responseWith(['data: {invalid json}\n\n', 'data: connected\n\n', `data: ${JSON.stringify(valid)}\n\n`])
+      )
+    );
     const onEvent = jasmine.createSpy('onEvent');
 
     const stop = service.changes(onEvent);
@@ -108,10 +109,7 @@ describe('RealtimeService', () => {
   }));
 
   it('avisa al conectar y al reconectar para que la UI pueda resincronizarse', fakeAsync(() => {
-    fetchSpy.and.returnValues(
-      Promise.resolve(responseWith([])),
-      Promise.resolve(responseWith([]))
-    );
+    fetchSpy.and.returnValues(Promise.resolve(responseWith([])), Promise.resolve(responseWith([])));
     const onConnected = jasmine.createSpy('onConnected');
 
     const stop = service.changes(() => undefined, undefined, onConnected);

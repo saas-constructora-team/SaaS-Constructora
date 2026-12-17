@@ -6,13 +6,24 @@ import { AuthorizationUserResponse, ProjectAuthorizationContext, TenantRole } fr
 import { PermissionService } from './permission.service';
 
 function login(role: TenantRole, tenantId = 'tenant', token = 'token'): LoginResponse {
-  return { accessToken: token, tokenType: 'Bearer', expiresInSeconds: 3600,
-    user: { id: 'user', tenantId, role, email: 'user@example.com', fullName: 'User' } };
+  return {
+    accessToken: token,
+    tokenType: 'Bearer',
+    expiresInSeconds: 3600,
+    user: { id: 'user', tenantId, role, email: 'user@example.com', fullName: 'User' }
+  };
 }
 
 function response(allowed: boolean): AuthorizationUserResponse {
-  return { id: 'user', email: 'user@example.com', fullName: 'User', role: 'MEMBER',
-    active: true, canCreatePersonnel: allowed, canManageSiteLog: allowed };
+  return {
+    id: 'user',
+    email: 'user@example.com',
+    fullName: 'User',
+    role: 'MEMBER',
+    active: true,
+    canCreatePersonnel: allowed,
+    canManageSiteLog: allowed
+  };
 }
 
 describe('PermissionService', () => {
@@ -33,9 +44,14 @@ describe('PermissionService', () => {
   for (const role of ['MEMBER'] as const) {
     it(`denies administrative capabilities but leaves personnel unknown for ${role}`, () => {
       session.set(login(role));
-      expect(service.capabilities()).toEqual({ administerUsers: 'denied', managePermissions: 'denied',
-        createProjects: 'denied', deleteProjects: 'denied', managePersonnel: 'unknown',
-        manageSiteLog: 'unknown' });
+      expect(service.capabilities()).toEqual({
+        administerUsers: 'denied',
+        managePermissions: 'denied',
+        createProjects: 'denied',
+        deleteProjects: 'denied',
+        managePersonnel: 'unknown',
+        manageSiteLog: 'unknown'
+      });
     });
   }
 
@@ -103,22 +119,45 @@ describe('PermissionService', () => {
 
   it('evaluates MEMBER and LEAD project assignments from scoped data', () => {
     session.set(login('MEMBER'));
-    const context: ProjectAuthorizationContext = { ...scope, projectId: 'project', assignment: {
-      projectId: 'project', userId: 'user', projectRole: 'MEMBER' } };
+    const context: ProjectAuthorizationContext = {
+      ...scope,
+      projectId: 'project',
+      assignment: {
+        projectId: 'project',
+        userId: 'user',
+        projectRole: 'MEMBER'
+      }
+    };
     expect(service.manageProjectAssignments(context)).toBe('denied');
-    expect(service.manageProjectAssignments({ ...context,
-      assignment: { ...context.assignment!, projectRole: 'LEAD' } })).toBe('granted');
+    expect(
+      service.manageProjectAssignments({ ...context, assignment: { ...context.assignment!, projectRole: 'LEAD' } })
+    ).toBe('granted');
     expect(service.manageProjectAssignments({ ...context, assignment: undefined })).toBe('unknown');
     expect(service.manageProjectAssignments({ ...context, assignment: null })).toBe('denied');
   });
 
   it('rejects mismatched project assignment evidence', () => {
     session.set(login('MEMBER'));
-    const context: ProjectAuthorizationContext = { ...scope, projectId: 'project', assignment: {
-      projectId: 'different', userId: 'user', projectRole: 'LEAD' } };
+    const context: ProjectAuthorizationContext = {
+      ...scope,
+      projectId: 'project',
+      assignment: {
+        projectId: 'different',
+        userId: 'user',
+        projectRole: 'LEAD'
+      }
+    };
     expect(service.manageProjectAssignments(context)).toBe('unknown');
-    expect(service.manageProjectAssignments({ ...context, assignment: {
-      projectId: 'project', userId: 'other', projectRole: 'LEAD' } })).toBe('unknown');
+    expect(
+      service.manageProjectAssignments({
+        ...context,
+        assignment: {
+          projectId: 'project',
+          userId: 'other',
+          projectRole: 'LEAD'
+        }
+      })
+    ).toBe('unknown');
     session.set(login('MEMBER', 'another', 'another-token'));
     expect(service.manageProjectAssignments(context)).toBe('unknown');
   });
