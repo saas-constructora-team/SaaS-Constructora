@@ -18,9 +18,7 @@ export class ActiveProjectService {
 
   readonly projectId = this.storedId.asReadonly();
   readonly projects = signal<Project[]>([]);
-  readonly selectedProject = computed(() =>
-    this.projects().find(project => project.id === this.storedId()) ?? null
-  );
+  readonly selectedProject = computed(() => this.projects().find(project => project.id === this.storedId()) ?? null);
 
   /** Carga los proyectos visibles y descarta una selección que ya no exista. */
   loadProjects(): void {

@@ -9,14 +9,32 @@ describe('SiteLogService', () => {
   let http: HttpTestingController;
 
   const request: SiteLogRecordRequest = {
-    type: 'AVANCE', status: 'ABIERTO', when: '2026-11-27T10:30',
-    where: 'Piso 3', what: 'Avance', how: 'Se registró', why: null, assigneeId: null
+    type: 'AVANCE',
+    status: 'ABIERTO',
+    when: '2026-11-27T10:30',
+    where: 'Piso 3',
+    what: 'Avance',
+    how: 'Se registró',
+    why: null,
+    assigneeId: null
   };
   const entry: SiteLogEntry = {
-    id: 'entry', projectId: 'project', projectName: 'Obra', type: 'AVANCE', status: 'ABIERTO',
-    what: 'Avance', how: 'Se registró', when: '2026-11-27T10:30:00', where: 'Piso 3', why: null,
-    author: 'Ana', assigneeId: null, assigneeName: null,
-    createdAt: '2026-11-27T10:31:00', updatedAt: '2026-11-27T10:31:00', photos: 0
+    id: 'entry',
+    projectId: 'project',
+    projectName: 'Obra',
+    type: 'AVANCE',
+    status: 'ABIERTO',
+    what: 'Avance',
+    how: 'Se registró',
+    when: '2026-11-27T10:30:00',
+    where: 'Piso 3',
+    why: null,
+    author: 'Ana',
+    assigneeId: null,
+    assigneeName: null,
+    createdAt: '2026-11-27T10:31:00',
+    updatedAt: '2026-11-27T10:31:00',
+    photos: 0
   };
 
   beforeEach(() => {
@@ -61,13 +79,11 @@ describe('SiteLogService', () => {
   });
 
   it('translates HTTP failures without exposing backend internals', () => {
-    expect(siteLogErrorMessage(new HttpErrorResponse({ status: 400,
-      error: { message: 'Los datos no son válidos' } }))).toBe('Los datos no son válidos');
-    expect(siteLogErrorMessage(new HttpErrorResponse({ status: 403 })))
-      .toContain('No tienes permiso');
-    expect(siteLogErrorMessage(new HttpErrorResponse({ status: 404 })))
-      .toContain('No se encontró');
-    expect(siteLogErrorMessage(new HttpErrorResponse({ status: 0 })))
-      .toContain('No se pudo conectar');
+    expect(
+      siteLogErrorMessage(new HttpErrorResponse({ status: 400, error: { message: 'Los datos no son válidos' } }))
+    ).toBe('Los datos no son válidos');
+    expect(siteLogErrorMessage(new HttpErrorResponse({ status: 403 }))).toContain('No tienes permiso');
+    expect(siteLogErrorMessage(new HttpErrorResponse({ status: 404 }))).toContain('No se encontró');
+    expect(siteLogErrorMessage(new HttpErrorResponse({ status: 0 }))).toContain('No se pudo conectar');
   });
 });

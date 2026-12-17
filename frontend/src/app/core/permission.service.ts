@@ -1,8 +1,12 @@
 import { computed, inject, Injectable, linkedSignal } from '@angular/core';
 import { AuthService } from '../auth/auth.service';
 import {
-  AuthorizationScope, AuthorizationUserResponse, CapabilityState,
-  KnownCapabilities, ProjectAuthorizationContext, TenantRole
+  AuthorizationScope,
+  AuthorizationUserResponse,
+  CapabilityState,
+  KnownCapabilities,
+  ProjectAuthorizationContext,
+  TenantRole
 } from './authorization.model';
 
 /** Navigation/UI decisions only. The API remains the authority for every operation. */
@@ -11,10 +15,14 @@ export class PermissionService {
   private readonly auth = inject(AuthService);
   private readonly taskResources = linkedSignal({
     source: this.auth.session,
-    computation: (): Partial<Record<'canCreateTasks' | 'canViewInventory' | 'canRegisterInventoryConsumption', boolean>> => ({})
+    computation: (): Partial<
+      Record<'canCreateTasks' | 'canViewInventory' | 'canRegisterInventoryConsumption', boolean>
+    > => ({})
   });
 
-  taskResourceCapability(field: 'canCreateTasks' | 'canViewInventory' | 'canRegisterInventoryConsumption'): CapabilityState {
+  taskResourceCapability(
+    field: 'canCreateTasks' | 'canViewInventory' | 'canRegisterInventoryConsumption'
+  ): CapabilityState {
     if (!this.auth.session()) return 'denied';
     const effective = this.taskResources()[field];
     if (typeof effective === 'boolean') return effective ? 'granted' : 'denied';
@@ -90,8 +98,8 @@ export class PermissionService {
     const assignment = context.assignment;
     if (assignment === undefined) return 'unknown';
     if (assignment === null) return 'denied';
-    if (assignment.projectId !== context.projectId
-      || assignment.userId !== this.auth.session()!.user.id) return 'unknown';
+    if (assignment.projectId !== context.projectId || assignment.userId !== this.auth.session()!.user.id)
+      return 'unknown';
     // Mirrors ProjectAssignmentService: ADMIN or an actual LEAD assignment.
     if (assignment.projectRole === 'LEAD') return 'granted';
     return assignment.projectRole === 'MEMBER' ? 'denied' : 'unknown';
@@ -123,7 +131,6 @@ export class PermissionService {
 
   private matchesScope(scope: AuthorizationScope): boolean {
     const session = this.auth.session();
-    return !!session && scope.tenantId === session.user.tenantId
-      && scope.accessToken === session.accessToken;
+    return !!session && scope.tenantId === session.user.tenantId && scope.accessToken === session.accessToken;
   }
 }

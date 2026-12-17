@@ -40,10 +40,7 @@ export class ProjectService {
   }
 
   assign(projectId: string, userId: string): Observable<ProjectAssignment> {
-    return this.http.post<ProjectAssignment>(
-      `${this.apiUrl}/${projectId}/assignments`,
-      { userId }
-    );
+    return this.http.post<ProjectAssignment>(`${this.apiUrl}/${projectId}/assignments`, { userId });
   }
 
   unassign(projectId: string, userId: string): Observable<void> {
@@ -58,15 +55,8 @@ export class ProjectService {
     return this.http.post<ProjectStage>(`${this.apiUrl}/${projectId}/stages`, req);
   }
 
-  updateStage(
-    projectId: string,
-    stageId: string,
-    req: ProjectStageRequest
-  ): Observable<ProjectStage> {
-    return this.http.put<ProjectStage>(
-      `${this.apiUrl}/${projectId}/stages/${stageId}`,
-      req
-    );
+  updateStage(projectId: string, stageId: string, req: ProjectStageRequest): Observable<ProjectStage> {
+    return this.http.put<ProjectStage>(`${this.apiUrl}/${projectId}/stages/${stageId}`, req);
   }
 
   /** Guarda en una sola transacción el orden completo de las etapas. */
@@ -118,13 +108,21 @@ export function projectErrorMessage(error: HttpErrorResponse): string {
   }
 
   switch (error.status) {
-    case 400: return apiMessage ?? 'Los datos del proyecto no son válidos.';
-    case 401: return 'Tu sesión expiró. Vuelve a iniciar sesión.';
-    case 403: return 'No tienes permiso para realizar esta acción.';
-    case 404: return apiMessage ?? 'No se encontró el proyecto solicitado.';
-    case 409: return apiMessage ?? 'La operación entra en conflicto con el estado actual.';
-    case 413: return apiMessage ?? 'El archivo supera el tamaño permitido.';
-    case 0: return 'No se pudo conectar con el servidor. Verifica que esté en ejecución.';
-    default: return 'Ocurrió un error inesperado. Inténtalo de nuevo.';
+    case 400:
+      return apiMessage ?? 'Los datos del proyecto no son válidos.';
+    case 401:
+      return 'Tu sesión expiró. Vuelve a iniciar sesión.';
+    case 403:
+      return 'No tienes permiso para realizar esta acción.';
+    case 404:
+      return apiMessage ?? 'No se encontró el proyecto solicitado.';
+    case 409:
+      return apiMessage ?? 'La operación entra en conflicto con el estado actual.';
+    case 413:
+      return apiMessage ?? 'El archivo supera el tamaño permitido.';
+    case 0:
+      return 'No se pudo conectar con el servidor. Verifica que esté en ejecución.';
+    default:
+      return 'Ocurrió un error inesperado. Inténtalo de nuevo.';
   }
 }

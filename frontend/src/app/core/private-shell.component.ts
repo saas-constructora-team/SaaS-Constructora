@@ -41,72 +41,82 @@ import { TenantOption } from '../auth/auth.model';
         <aside class="app-sidebar">
           <span class="brand-mark" aria-label="Constructora" title="Constructora">C</span>
 
-            <nav class="sidebar-nav" aria-label="Secciones principales">
-              <a
-                class="nav-tab"
-                title="Estadísticas"
-                aria-label="Estadísticas"
-                routerLink="/app/dashboard" routerLinkActive="active" ariaCurrentWhenActive="page"
-                (click)="onNavigate('/app/dashboard')"
-              >
-                <svg lucideChartColumn [size]="22" [strokeWidth]="1.6" aria-hidden="true"></svg>
-                <span class="nav-label">Estadísticas</span>
-              </a>
-              <a
-                class="nav-tab"
-                title="Tablero"
-                aria-label="Tablero"
-                routerLink="/app/tablero" routerLinkActive="active" ariaCurrentWhenActive="page"
-                (click)="onNavigate('/app/tablero')"
-              >
-                <svg lucideColumns3 [size]="22" [strokeWidth]="1.6" aria-hidden="true"></svg>
-                <span class="nav-label">Tablero</span>
-              </a>
-              <a
-                class="nav-tab"
-                title="Bitácora"
-                aria-label="Bitácora"
-                routerLink="/app/bitacora" routerLinkActive="active" ariaCurrentWhenActive="page"
-                (click)="onNavigate('/app/bitacora')"
-              >
-                <svg lucideBookOpen [size]="22" [strokeWidth]="1.6" aria-hidden="true"></svg>
-                <span class="nav-label">Bitácora</span>
-              </a>
-              <a
-                class="nav-tab"
-                title="Inventario"
-                aria-label="Inventario"
-                [routerLink]="inventoryLink()"
-                [class.active]="inventoryActive()"
-                [attr.aria-current]="inventoryActive() ? 'page' : null"
-                (click)="onNavigateInventory()"
-              >
-                <svg lucideBoxes [size]="22" [strokeWidth]="1.6" aria-hidden="true"></svg>
-                <span class="nav-label">Inventario</span>
-              </a>
-              <a
-                class="nav-tab"
-                title="Proyectos"
-                aria-label="Proyectos"
-                routerLink="/app/proyectos" routerLinkActive="active" ariaCurrentWhenActive="page"
-                (click)="onNavigate('/app/proyectos')"
-              >
-                <svg lucideLayoutGrid [size]="22" [strokeWidth]="1.6" aria-hidden="true"></svg>
-                <span class="nav-label">Proyectos</span>
-              </a>
-              @if (permissions.capabilities().administerUsers === 'granted') {
+          <nav class="sidebar-nav" aria-label="Secciones principales">
+            <a
+              class="nav-tab"
+              title="Estadísticas"
+              aria-label="Estadísticas"
+              routerLink="/app/dashboard"
+              routerLinkActive="active"
+              ariaCurrentWhenActive="page"
+              (click)="onNavigate('/app/dashboard')"
+            >
+              <svg lucideChartColumn [size]="22" [strokeWidth]="1.6" aria-hidden="true"></svg>
+              <span class="nav-label">Estadísticas</span>
+            </a>
+            <a
+              class="nav-tab"
+              title="Tablero"
+              aria-label="Tablero"
+              routerLink="/app/tablero"
+              routerLinkActive="active"
+              ariaCurrentWhenActive="page"
+              (click)="onNavigate('/app/tablero')"
+            >
+              <svg lucideColumns3 [size]="22" [strokeWidth]="1.6" aria-hidden="true"></svg>
+              <span class="nav-label">Tablero</span>
+            </a>
+            <a
+              class="nav-tab"
+              title="Bitácora"
+              aria-label="Bitácora"
+              routerLink="/app/bitacora"
+              routerLinkActive="active"
+              ariaCurrentWhenActive="page"
+              (click)="onNavigate('/app/bitacora')"
+            >
+              <svg lucideBookOpen [size]="22" [strokeWidth]="1.6" aria-hidden="true"></svg>
+              <span class="nav-label">Bitácora</span>
+            </a>
+            <a
+              class="nav-tab"
+              title="Inventario"
+              aria-label="Inventario"
+              [routerLink]="inventoryLink()"
+              [class.active]="inventoryActive()"
+              [attr.aria-current]="inventoryActive() ? 'page' : null"
+              (click)="onNavigateInventory()"
+            >
+              <svg lucideBoxes [size]="22" [strokeWidth]="1.6" aria-hidden="true"></svg>
+              <span class="nav-label">Inventario</span>
+            </a>
+            <a
+              class="nav-tab"
+              title="Proyectos"
+              aria-label="Proyectos"
+              routerLink="/app/proyectos"
+              routerLinkActive="active"
+              ariaCurrentWhenActive="page"
+              (click)="onNavigate('/app/proyectos')"
+            >
+              <svg lucideLayoutGrid [size]="22" [strokeWidth]="1.6" aria-hidden="true"></svg>
+              <span class="nav-label">Proyectos</span>
+            </a>
+            @if (permissions.capabilities().administerUsers === 'granted') {
               <a
                 class="nav-tab"
                 title="Usuarios"
                 aria-label="Usuarios"
-                routerLink="/app/usuarios" routerLinkActive="active" ariaCurrentWhenActive="page"
+                routerLink="/app/usuarios"
+                routerLinkActive="active"
+                ariaCurrentWhenActive="page"
                 (click)="onNavigate('/app/usuarios')"
               >
                 <svg lucideUsers [size]="22" [strokeWidth]="1.6" aria-hidden="true"></svg>
                 <span class="nav-label">Usuarios</span>
               </a>
-              }
-            </nav>
+            }
+          </nav>
           <div class="sidebar-footer">
             <a
               class="sidebar-user sidebar-user-link"
@@ -159,10 +169,14 @@ import { TenantOption } from '../auth/auth.model';
                     (click)="toggleTenantMenu($event)"
                     (keydown)="onTenantTriggerKeydown($event)"
                   >
-                    <span class="header-project-current">
-                      {{ currentTenantName() }} · {{ session.user.role }}
-                    </span>
-                    <svg lucideChevronDown class="header-project-chevron" [size]="16" [strokeWidth]="1.8" aria-hidden="true"></svg>
+                    <span class="header-project-current"> {{ currentTenantName() }} · {{ session.user.role }} </span>
+                    <svg
+                      lucideChevronDown
+                      class="header-project-chevron"
+                      [size]="16"
+                      [strokeWidth]="1.8"
+                      aria-hidden="true"
+                    ></svg>
                   </button>
                   @if (tenantMenuOpen) {
                     <div
@@ -181,11 +195,15 @@ import { TenantOption } from '../auth/auth.model';
                           [disabled]="switchingTenant()"
                           (click)="selectTenant(tenant)"
                         >
-                          <span class="header-project-option-label">
-                            {{ tenant.name }} · {{ tenant.role }}
-                          </span>
+                          <span class="header-project-option-label"> {{ tenant.name }} · {{ tenant.role }} </span>
                           @if (tenant.tenantId === session.user.tenantId) {
-                            <svg lucideCheck class="header-project-option-check" [size]="16" [strokeWidth]="2" aria-hidden="true"></svg>
+                            <svg
+                              lucideCheck
+                              class="header-project-option-check"
+                              [size]="16"
+                              [strokeWidth]="2"
+                              aria-hidden="true"
+                            ></svg>
                           }
                         </button>
                       } @empty {
@@ -211,7 +229,13 @@ import { TenantOption } from '../auth/auth.model';
                     <span class="header-project-current" [class.is-placeholder]="!activeProject.selectedProject()">
                       {{ activeProject.selectedProject()?.name ?? 'Selecciona un proyecto' }}
                     </span>
-                    <svg lucideChevronDown class="header-project-chevron" [size]="16" [strokeWidth]="1.8" aria-hidden="true"></svg>
+                    <svg
+                      lucideChevronDown
+                      class="header-project-chevron"
+                      [size]="16"
+                      [strokeWidth]="1.8"
+                      aria-hidden="true"
+                    ></svg>
                   </button>
                   @if (projectMenuOpen) {
                     <div
@@ -231,7 +255,13 @@ import { TenantOption } from '../auth/auth.model';
                         >
                           <span class="header-project-option-label">{{ project.name }}</span>
                           @if (project.id === activeProject.projectId()) {
-                            <svg lucideCheck class="header-project-option-check" [size]="16" [strokeWidth]="2" aria-hidden="true"></svg>
+                            <svg
+                              lucideCheck
+                              class="header-project-option-check"
+                              [size]="16"
+                              [strokeWidth]="2"
+                              aria-hidden="true"
+                            ></svg>
                           }
                         </button>
                       } @empty {
@@ -286,24 +316,26 @@ export class PrivateShellComponent {
     this.loadTenants();
     this.activeProject.loadProjects();
     let lastTenantId = this.auth.session()?.user.tenantId ?? null;
-    this.router.events.pipe(
-      filter((event): event is NavigationEnd => event instanceof NavigationEnd),
-      takeUntilDestroyed()
-    ).subscribe(event => {
-      const currentTenantId = this.auth.session()?.user.tenantId ?? null;
-      if (currentTenantId !== lastTenantId) {
-        lastTenantId = currentTenantId;
-        this.loadTenants();
-        this.activeProject.loadProjects();
-      }
-      this.inventoryActive.set(this.isInventoryUrl(event.urlAfterRedirects));
-      this.sectionTitle.set(this.titleFor(event.urlAfterRedirects));
-      this.sectionSubtitle.set(this.subtitleFor(event.urlAfterRedirects));
-      const projectId = this.projectIdFromUrl(event.urlAfterRedirects);
-      if (projectId && projectId !== this.activeProject.projectId()) {
-        this.activeProject.setProject(projectId);
-      }
-    });
+    this.router.events
+      .pipe(
+        filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+        takeUntilDestroyed()
+      )
+      .subscribe(event => {
+        const currentTenantId = this.auth.session()?.user.tenantId ?? null;
+        if (currentTenantId !== lastTenantId) {
+          lastTenantId = currentTenantId;
+          this.loadTenants();
+          this.activeProject.loadProjects();
+        }
+        this.inventoryActive.set(this.isInventoryUrl(event.urlAfterRedirects));
+        this.sectionTitle.set(this.titleFor(event.urlAfterRedirects));
+        this.sectionSubtitle.set(this.subtitleFor(event.urlAfterRedirects));
+        const projectId = this.projectIdFromUrl(event.urlAfterRedirects);
+        if (projectId && projectId !== this.activeProject.projectId()) {
+          this.activeProject.setProject(projectId);
+        }
+      });
   }
 
   /** El título de la sección vive aquí; las vistas no repiten el `<h1>`. */
@@ -360,18 +392,14 @@ export class PrivateShellComponent {
 
   onNavigate(path: string): void {
     this.accountMenuOpen = false;
-    this.sidebarExpanded = this.router.url.startsWith(path)
-      ? !this.sidebarExpanded
-      : true;
+    this.sidebarExpanded = this.router.url.startsWith(path) ? !this.sidebarExpanded : true;
   }
 
   /** Inventario abre directamente el proyecto activo; sin proyecto, la lista general. */
   onNavigateInventory(): void {
     this.accountMenuOpen = false;
     const target = this.inventoryLink().join('/');
-    this.sidebarExpanded = this.router.url.startsWith(target)
-      ? !this.sidebarExpanded
-      : true;
+    this.sidebarExpanded = this.router.url.startsWith(target) ? !this.sidebarExpanded : true;
   }
 
   /**
@@ -447,24 +475,29 @@ export class PrivateShellComponent {
       return;
     }
     this.switchingTenant.set(true);
-    this.auth.switchTenant(tenant.tenantId).pipe(
-      switchMap(() => this.auth.listTenants().pipe(catchError(() => of(this.tenants())))),
-      catchError(() => {
+    this.auth
+      .switchTenant(tenant.tenantId)
+      .pipe(
+        switchMap(() => this.auth.listTenants().pipe(catchError(() => of(this.tenants())))),
+        catchError(() => {
+          this.switchingTenant.set(false);
+          return of(null);
+        })
+      )
+      .subscribe(result => {
         this.switchingTenant.set(false);
-        return of(null);
-      })
-    ).subscribe(result => {
-      this.switchingTenant.set(false);
-      if (!result) return;
-      this.tenants.set(result);
-      this.activeProject.setProject('');
-      this.activeProject.loadProjects();
-      void this.router.navigateByUrl('/app/proyectos');
-    });
+        if (!result) return;
+        this.tenants.set(result);
+        this.activeProject.setProject('');
+        this.activeProject.loadProjects();
+        void this.router.navigateByUrl('/app/proyectos');
+      });
   }
 
   private loadTenants(): void {
-    this.auth.listTenants().pipe(catchError(() => of([] as TenantOption[])))
+    this.auth
+      .listTenants()
+      .pipe(catchError(() => of([] as TenantOption[])))
       .subscribe(tenants => this.tenants.set(tenants));
   }
 

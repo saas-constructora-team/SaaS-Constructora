@@ -1,7 +1,12 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { AccountCompany, AccountProfileResponse, UpdateAccountProfileRequest, UpdateCompanyRequest } from './account.model';
+import {
+  AccountCompany,
+  AccountProfileResponse,
+  UpdateAccountProfileRequest,
+  UpdateCompanyRequest
+} from './account.model';
 
 @Injectable({ providedIn: 'root' })
 export class AccountService {

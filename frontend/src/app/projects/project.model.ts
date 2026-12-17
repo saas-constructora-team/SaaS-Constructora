@@ -54,7 +54,7 @@ export interface CreateProjectRequest {
   hasSitePhotos: boolean;
 }
 
-export interface UpdateProjectRequest extends CreateProjectRequest {}
+export type UpdateProjectRequest = CreateProjectRequest;
 
 export interface ProjectAssignment {
   id: string;

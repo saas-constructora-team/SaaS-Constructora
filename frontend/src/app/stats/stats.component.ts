@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  inject,
+  signal,
+  untracked
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { BarChart, PieChart } from 'echarts/charts';
 import { GridComponent, LegendComponent, TooltipComponent } from 'echarts/components';
@@ -11,14 +20,7 @@ import { MetricValue, ProjectProgressStat, StatsResponse } from './stats.model';
 import { StatsService, statsErrorMessage } from './stats.service';
 
 // Solo se carga cuando se abre esta ruta: el arranque de la app no paga ECharts.
-echarts.use([
-  BarChart,
-  PieChart,
-  GridComponent,
-  TooltipComponent,
-  LegendComponent,
-  CanvasRenderer
-]);
+echarts.use([BarChart, PieChart, GridComponent, TooltipComponent, LegendComponent, CanvasRenderer]);
 
 /**
  * Vista de estadísticas. El backend agrega todos los indicadores; aquí solo se
@@ -33,9 +35,7 @@ echarts.use([
   template: `
     <section class="stats-page">
       <div class="stats-toolbar">
-        <button class="stats-refresh" type="button" [disabled]="loading()" (click)="refresh()">
-          Actualizar
-        </button>
+        <button class="stats-refresh" type="button" [disabled]="loading()" (click)="refresh()">Actualizar</button>
       </div>
 
       @if (error(); as message) {
@@ -126,7 +126,12 @@ echarts.use([
             <div class="chart-canvas chart-canvas--wide" echarts [options]="progressOptions()"></div>
             <table class="progress-table">
               <thead>
-                <tr><th>Proyecto</th><th>Etapa actual</th><th>Terminadas</th><th>Avance</th></tr>
+                <tr>
+                  <th>Proyecto</th>
+                  <th>Etapa actual</th>
+                  <th>Terminadas</th>
+                  <th>Avance</th>
+                </tr>
               </thead>
               <tbody>
                 @for (row of data.projectProgress; track row.projectId) {
@@ -151,84 +156,207 @@ echarts.use([
       }
     </section>
   `,
-  styles: [`
-    :host { display: block; }
-    .stats-page { display: grid; gap: 18px; }
-    .stats-toolbar {
-      display: flex; flex-wrap: wrap; align-items: end; gap: 12px;
-      padding: 18px 24px; background: var(--sage-surface);
-      border: 1px solid var(--sage-separator); border-radius: var(--sage-radius-card);
-    }
-    .stats-filter { display: grid; gap: 6px; min-width: 260px; flex: 1 1 280px; }
-    .stats-filter > span {
-      color: var(--sage-text-secondary); font: 500 12px/20px var(--sage-font-display);
-    }
-    .stats-select {
-      width: 100%; padding: 10px 12px; color: var(--sage-text-primary);
-      background: var(--sage-surface); border: 1px solid var(--sage-separator);
-      border-radius: var(--sage-radius-compact); font: 400 14px/1.4 var(--sage-font-display);
-    }
-    .stats-select:focus-visible, .stats-refresh:focus-visible {
-      outline: 2px solid var(--sage-accent); outline-offset: 2px;
-    }
-    .stats-refresh {
-      padding: 10px 18px; border: 0; border-radius: var(--sage-radius-pill);
-      background: var(--sage-accent); color: var(--sage-surface);
-      font: 500 14px/1.4 var(--sage-font-display); cursor: pointer;
-      transition: background-color 160ms ease;
-    }
-    .stats-refresh:hover:not(:disabled) { background: var(--sage-accent-strong); }
-    .stats-refresh:disabled { opacity: 0.6; cursor: default; }
-    .stats-alert, .stats-empty, .stats-loading {
-      padding: 14px 20px; border-radius: var(--sage-radius-compact);
-      font: 500 14px/1.4 var(--sage-font-display);
-    }
-    .stats-alert { color: var(--sage-status-negative); background: var(--sage-surface-warm); border: 1px solid var(--sage-status-negative); }
-    .stats-empty, .stats-loading { color: var(--sage-text-secondary); background: var(--sage-surface); border: 1px solid var(--sage-separator); }
-    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
-    .kpi-card {
-      display: grid; gap: 8px; min-height: 132px; padding: 24px;
-      background: var(--sage-surface); border: 1px solid var(--sage-separator);
-      border-radius: var(--sage-radius-card);
-    }
-    .kpi-label { color: var(--sage-text-secondary); font: 500 12px/20px var(--sage-font-display); }
-    .kpi-value {
-      color: var(--sage-text-primary); font: 500 36px/normal var(--sage-font-display);
-      font-variant-numeric: tabular-nums;
-    }
-    .kpi-value--text { font-size: 20px; overflow-wrap: anywhere; }
-    .kpi-card--alert .kpi-value { color: var(--sage-status-negative); }
-    .kpi-meta { color: var(--sage-text-secondary); font: 500 12px/20px var(--sage-font-meta); }
-    .charts-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-    .chart-card {
-      min-width: 0; padding: 24px; background: var(--sage-surface);
-      border: 1px solid var(--sage-separator); border-radius: var(--sage-radius-card);
-    }
-    .chart-card--wide, .chart-card--progress { grid-column: 1 / -1; }
-    .chart-header { display: grid; gap: 6px; margin-bottom: 12px; }
-    .chart-header h2 { margin: 0; color: var(--sage-text-primary); font: 500 20px/normal var(--sage-font-display); }
-    .chart-header p { margin: 0; color: var(--sage-text-secondary); font: 400 14px/24px var(--sage-font-display); }
-    .chart-canvas { width: 100%; height: 300px; }
-    .chart-canvas--wide { height: 320px; }
-    .chart-empty { color: var(--sage-text-secondary); font: 500 14px/24px var(--sage-font-display); }
-    .progress-table { width: 100%; border-collapse: collapse; margin-top: 16px; }
-    .progress-table th, .progress-table td {
-      padding: 10px 8px; text-align: left; border-bottom: 1px solid var(--sage-separator);
-      color: var(--sage-text-primary); font: 500 14px/24px var(--sage-font-display);
-    }
-    .progress-table th { color: var(--sage-text-secondary); font-size: 12px; }
-    .progress-table .numeric { text-align: right; font-variant-numeric: tabular-nums; }
-    .progress-track {
-      display: inline-block; width: 90px; height: 6px; margin-right: 8px;
-      overflow: hidden; border-radius: var(--sage-radius-pill); background: var(--sage-accent-soft);
-      vertical-align: middle;
-    }
-    .progress-track > span { display: block; height: 100%; background: var(--sage-accent); }
-    @media (max-width: 900px) {
-      .charts-grid { grid-template-columns: 1fr; }
-      .chart-card--wide, .chart-card--progress { grid-column: auto; }
-    }
-  `]
+  styles: [
+    `
+      :host {
+        display: block;
+      }
+      .stats-page {
+        display: grid;
+        gap: 18px;
+      }
+      .stats-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: end;
+        gap: 12px;
+        padding: 18px 24px;
+        background: var(--sage-surface);
+        border: 1px solid var(--sage-separator);
+        border-radius: var(--sage-radius-card);
+      }
+      .stats-filter {
+        display: grid;
+        gap: 6px;
+        min-width: 260px;
+        flex: 1 1 280px;
+      }
+      .stats-filter > span {
+        color: var(--sage-text-secondary);
+        font: 500 12px/20px var(--sage-font-display);
+      }
+      .stats-select {
+        width: 100%;
+        padding: 10px 12px;
+        color: var(--sage-text-primary);
+        background: var(--sage-surface);
+        border: 1px solid var(--sage-separator);
+        border-radius: var(--sage-radius-compact);
+        font: 400 14px/1.4 var(--sage-font-display);
+      }
+      .stats-select:focus-visible,
+      .stats-refresh:focus-visible {
+        outline: 2px solid var(--sage-accent);
+        outline-offset: 2px;
+      }
+      .stats-refresh {
+        padding: 10px 18px;
+        border: 0;
+        border-radius: var(--sage-radius-pill);
+        background: var(--sage-accent);
+        color: var(--sage-surface);
+        font: 500 14px/1.4 var(--sage-font-display);
+        cursor: pointer;
+        transition: background-color 160ms ease;
+      }
+      .stats-refresh:hover:not(:disabled) {
+        background: var(--sage-accent-strong);
+      }
+      .stats-refresh:disabled {
+        opacity: 0.6;
+        cursor: default;
+      }
+      .stats-alert,
+      .stats-empty,
+      .stats-loading {
+        padding: 14px 20px;
+        border-radius: var(--sage-radius-compact);
+        font: 500 14px/1.4 var(--sage-font-display);
+      }
+      .stats-alert {
+        color: var(--sage-status-negative);
+        background: var(--sage-surface-warm);
+        border: 1px solid var(--sage-status-negative);
+      }
+      .stats-empty,
+      .stats-loading {
+        color: var(--sage-text-secondary);
+        background: var(--sage-surface);
+        border: 1px solid var(--sage-separator);
+      }
+      .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+        gap: 12px;
+      }
+      .kpi-card {
+        display: grid;
+        gap: 8px;
+        min-height: 132px;
+        padding: 24px;
+        background: var(--sage-surface);
+        border: 1px solid var(--sage-separator);
+        border-radius: var(--sage-radius-card);
+      }
+      .kpi-label {
+        color: var(--sage-text-secondary);
+        font: 500 12px/20px var(--sage-font-display);
+      }
+      .kpi-value {
+        color: var(--sage-text-primary);
+        font: 500 36px/normal var(--sage-font-display);
+        font-variant-numeric: tabular-nums;
+      }
+      .kpi-value--text {
+        font-size: 20px;
+        overflow-wrap: anywhere;
+      }
+      .kpi-card--alert .kpi-value {
+        color: var(--sage-status-negative);
+      }
+      .kpi-meta {
+        color: var(--sage-text-secondary);
+        font: 500 12px/20px var(--sage-font-meta);
+      }
+      .charts-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+      .chart-card {
+        min-width: 0;
+        padding: 24px;
+        background: var(--sage-surface);
+        border: 1px solid var(--sage-separator);
+        border-radius: var(--sage-radius-card);
+      }
+      .chart-card--wide,
+      .chart-card--progress {
+        grid-column: 1 / -1;
+      }
+      .chart-header {
+        display: grid;
+        gap: 6px;
+        margin-bottom: 12px;
+      }
+      .chart-header h2 {
+        margin: 0;
+        color: var(--sage-text-primary);
+        font: 500 20px/normal var(--sage-font-display);
+      }
+      .chart-header p {
+        margin: 0;
+        color: var(--sage-text-secondary);
+        font: 400 14px/24px var(--sage-font-display);
+      }
+      .chart-canvas {
+        width: 100%;
+        height: 300px;
+      }
+      .chart-canvas--wide {
+        height: 320px;
+      }
+      .chart-empty {
+        color: var(--sage-text-secondary);
+        font: 500 14px/24px var(--sage-font-display);
+      }
+      .progress-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 16px;
+      }
+      .progress-table th,
+      .progress-table td {
+        padding: 10px 8px;
+        text-align: left;
+        border-bottom: 1px solid var(--sage-separator);
+        color: var(--sage-text-primary);
+        font: 500 14px/24px var(--sage-font-display);
+      }
+      .progress-table th {
+        color: var(--sage-text-secondary);
+        font-size: 12px;
+      }
+      .progress-table .numeric {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      .progress-track {
+        display: inline-block;
+        width: 90px;
+        height: 6px;
+        margin-right: 8px;
+        overflow: hidden;
+        border-radius: var(--sage-radius-pill);
+        background: var(--sage-accent-soft);
+        vertical-align: middle;
+      }
+      .progress-track > span {
+        display: block;
+        height: 100%;
+        background: var(--sage-accent);
+      }
+      @media (max-width: 900px) {
+        .charts-grid {
+          grid-template-columns: 1fr;
+        }
+        .chart-card--wide,
+        .chart-card--progress {
+          grid-column: auto;
+        }
+      }
+    `
+  ]
 })
 export class StatsComponent {
   private readonly statsService = inject(StatsService);
@@ -239,14 +367,12 @@ export class StatsComponent {
   readonly error = signal<string | null>(null);
   readonly stats = signal<StatsResponse | null>(null);
 
-  readonly stageOptions = computed<EChartsCoreOption>(() =>
-    this.barOptions(this.stats()?.tasksByStage ?? []));
-  readonly statusOptions = computed<EChartsCoreOption>(() =>
-    this.donutOptions(this.stats()?.tasksByStatus ?? []));
-  readonly projectOptions = computed<EChartsCoreOption>(() =>
-    this.barOptions(this.stats()?.tasksByProject ?? []));
+  readonly stageOptions = computed<EChartsCoreOption>(() => this.barOptions(this.stats()?.tasksByStage ?? []));
+  readonly statusOptions = computed<EChartsCoreOption>(() => this.donutOptions(this.stats()?.tasksByStatus ?? []));
+  readonly projectOptions = computed<EChartsCoreOption>(() => this.barOptions(this.stats()?.tasksByProject ?? []));
   readonly progressOptions = computed<EChartsCoreOption>(() =>
-    this.progressOptionsFor(this.stats()?.projectProgress ?? []));
+    this.progressOptionsFor(this.stats()?.projectProgress ?? [])
+  );
 
   private readonly numberFormat = new Intl.NumberFormat('es-CO');
 
@@ -272,7 +398,8 @@ export class StatsComponent {
   private loadStats(projectId: string | null): void {
     this.loading.set(true);
     this.error.set(null);
-    this.statsService.get(projectId)
+    this.statsService
+      .get(projectId)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: response => {
@@ -310,14 +437,16 @@ export class StatsComponent {
         axisLabel: { color: textColor },
         splitLine: { lineStyle: { color: this.cssColor('--sage-separator', '#D9D9D9') } }
       },
-      series: [{
-        type: 'bar',
-        barMaxWidth: 36,
-        data: values.map((value, index) => ({
-          value: value.value,
-          itemStyle: { color: this.resolveColor(value.color, index), borderRadius: [8, 8, 0, 0] }
-        }))
-      }]
+      series: [
+        {
+          type: 'bar',
+          barMaxWidth: 36,
+          data: values.map((value, index) => ({
+            value: value.value,
+            itemStyle: { color: this.resolveColor(value.color, index), borderRadius: [8, 8, 0, 0] }
+          }))
+        }
+      ]
     } as EChartsCoreOption;
   }
 
@@ -334,19 +463,21 @@ export class StatsComponent {
         bottom: 0,
         textStyle: { color: this.cssColor('--sage-text-secondary', '#596269') }
       },
-      series: [{
-        type: 'pie',
-        radius: ['52%', '76%'],
-        center: ['50%', '46%'],
-        avoidLabelOverlap: true,
-        itemStyle: { borderColor: surface, borderWidth: 2 },
-        label: { color: this.cssColor('--sage-text-chart', '#45515C'), formatter: '{b}\n{c}' },
-        data: values.map((value, index) => ({
-          name: value.label,
-          value: value.value,
-          itemStyle: { color: this.resolveColor(value.color, index) }
-        }))
-      }]
+      series: [
+        {
+          type: 'pie',
+          radius: ['52%', '76%'],
+          center: ['50%', '46%'],
+          avoidLabelOverlap: true,
+          itemStyle: { borderColor: surface, borderWidth: 2 },
+          label: { color: this.cssColor('--sage-text-chart', '#45515C'), formatter: '{b}\n{c}' },
+          data: values.map((value, index) => ({
+            name: value.label,
+            value: value.value,
+            itemStyle: { color: this.resolveColor(value.color, index) }
+          }))
+        }
+      ]
     } as EChartsCoreOption;
   }
 
@@ -375,15 +506,22 @@ export class StatsComponent {
         axisLabel: { color: this.cssColor('--sage-text-chart', '#45515C') },
         axisLine: { lineStyle: { color: this.cssColor('--sage-separator', '#D9D9D9') } }
       },
-      series: [{
-        type: 'bar',
-        barMaxWidth: 24,
-        data: rows.map(row => ({
-          value: row.progressPercent,
-          itemStyle: { color: accent, borderRadius: [0, 8, 8, 0] }
-        })),
-        label: { show: true, position: 'right', formatter: '{c}%', color: this.cssColor('--sage-text-secondary', '#596269') }
-      }]
+      series: [
+        {
+          type: 'bar',
+          barMaxWidth: 24,
+          data: rows.map(row => ({
+            value: row.progressPercent,
+            itemStyle: { color: accent, borderRadius: [0, 8, 8, 0] }
+          })),
+          label: {
+            show: true,
+            position: 'right',
+            formatter: '{c}%',
+            color: this.cssColor('--sage-text-secondary', '#596269')
+          }
+        }
+      ]
     } as EChartsCoreOption;
   }
 

@@ -7,8 +7,15 @@ import { UserSummary } from './user.model';
 describe('UserService permission endpoints', () => {
   let api: UserService;
   let http: HttpTestingController;
-  const user: UserSummary = { id: 'user', fullName: 'User', email: 'user@example.com',
-    role: 'MEMBER', active: true, canCreatePersonnel: false, canManageSiteLog: false };
+  const user: UserSummary = {
+    id: 'user',
+    fullName: 'User',
+    email: 'user@example.com',
+    role: 'MEMBER',
+    active: true,
+    canCreatePersonnel: false,
+    canManageSiteLog: false
+  };
   beforeEach(() => {
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
     api = TestBed.inject(UserService);
@@ -24,7 +31,8 @@ describe('UserService permission endpoints', () => {
   });
 
   const cases = [
-    ['enablePermissions', 'permissions/enable'], ['disablePermissions', 'permissions/disable'],
+    ['enablePermissions', 'permissions/enable'],
+    ['disablePermissions', 'permissions/disable'],
     ['enablePersonnelCreation', 'personnel-creation/enable'],
     ['disablePersonnelCreation', 'personnel-creation/disable'],
     ['enableSiteLogManagement', 'site-log-management/enable'],

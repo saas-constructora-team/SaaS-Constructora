@@ -1,31 +1,43 @@
 name: CI
 
 on:
-  pull_request:
-    branches: [main]
   push:
     branches: ['**']
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# Evita que un push sobre la misma rama cancele un run en curso durante un
+# ciclo push -> merge, que dejaba artefactos/grafo a medias y generaba conflictos.
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   frontend:
-    name: Frontend quality
+    name: Frontend quality gates
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     defaults:
       run:
         working-directory: frontend
+    env:
+      # Angular/Karma necesitan más heap que el default de Node en CI.
+      NODE_OPTIONS: --max-old-space-size=4096
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
+
+      - name: Set up Chrome (headless para Karma)
+        uses: browser-actions/setup-chrome@v2
+        id: setup-chrome
+
+      - name: Export CHROME_BIN
+        run: echo "CHROME_BIN=${{ steps.setup-chrome.outputs.chrome-path }}" >> $GITHUB_ENV
 
       - name: Set up Node.js
         uses: actions/setup-node@v7
@@ -34,11 +46,50 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
-      - name: Install dependencies
+      # --- Etapa 1: dependencias deterministas ---
+      - name: Install dependencies (npm ci)
         run: npm ci
 
-      - name: Run unit tests
-        run: npm run test -- --watch=false --browsers=ChromeHeadless
+      # --- Etapa 2: lint y formato (chequeos estáticos rápidos) ---
+      - name: Lint (ESLint / angular-eslint)
+        run: npm run lint
 
+      - name: Format check (Prettier)
+        run: npm run format
+
+      # --- Etapa 3: chequeo de tipos antes de runtime ---
+      - name: Type check (tsc --noEmit)
+        run: npm run tsc
+
+      # --- Etapa 4: compilación del bundle ---
       - name: Build for production
         run: npm run build
+
+      # --- Etapa 5: tests unitarios/de integración (modo no interactivo) ---
+      # ChromeHeadlessNoSandbox ya viene definido en la config de Karma que
+      # genera el builder de Angular 21 (flags --no-sandbox, --disable-gpu y
+      # --disable-dev-shm-usage), necesarios en runners de GitHub Actions.
+      - name: Unit tests (headless Chrome, sin watch)
+        run: npm run test -- --watch=false --browsers=ChromeHeadlessNoSandbox --source-map=false
+
+      # --- Etapa 6: AI engineering (offline, sin llamadas LLM en cada commit) ---
+      # Valida la integridad de contratos/schemas y de los clientes que consumen
+      # datos estructurados (stats, realtime SSE). No hay prompts live en el
+      # frontend, así que las comprobaciones son deterministas y no bloquean
+      # el feedback rápido de las etapas anteriores.
+      - name: Validate structured contracts (stats & realtime clients)
+        run: |
+          test -f src/app/stats/stats.model.ts
+          test -f src/app/core/realtime.service.ts
+          npm run tsc
+
+      - name: Verify no hardcoded provider credentials
+        run: |
+          if grep -RInE "(sk-[A-Za-z0-9]{16,}|api[_-]?key\s*[:=]\s*['\"][A-Za-z0-9]{16,})" src --include='*.ts' --include='*.json'; then
+            echo "::error::Possible hardcoded API key in frontend source."
+            exit 1
+          fi
+          echo "No hardcoded provider credentials detected."
+
+      # Los evals con LLM en vivo (si se agregan features de IA) se ejecutan
+      # solo en PRs a main o en workflows programados, nunca en cada commit.

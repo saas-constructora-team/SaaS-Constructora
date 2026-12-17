@@ -14,12 +14,7 @@ import {
 import { watchProjectChanges } from '../core/project-changes';
 import { RealtimeService } from '../core/realtime.service';
 import { ActiveProjectService } from '../core/active-project.service';
-import {
-  Project,
-  ProjectAssignment,
-  StageColor,
-  UpdateStageColorsRequest
-} from '../projects/project.model';
+import { Project, ProjectAssignment, StageColor, UpdateStageColorsRequest } from '../projects/project.model';
 import { ProjectService, projectErrorMessage } from '../projects/project.service';
 import { STAGE_COLORS, stageColorToken as resolveStageColorToken, stageNameKey } from '../projects/stage-colors';
 import {
@@ -98,21 +93,18 @@ const NO_STAGE_KEY = '__sin_etapa__';
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const CAPITULOS: CapituloPresupuestal[] = [
-  'CIMENTACION', 'ESTRUCTURA', 'MAMPOSTERIA', 'ACABADOS', 'INSTALACIONES', 'OTRO'
+  'CIMENTACION',
+  'ESTRUCTURA',
+  'MAMPOSTERIA',
+  'ACABADOS',
+  'INSTALACIONES',
+  'OTRO'
 ];
 const UNIDADES: UnidadMedida[] = ['M2', 'M3', 'ML', 'KG', 'UNIDAD', 'GLOBAL'];
-const PERMISOS_SST: PermisoSst[] = [
-  'TRABAJO_EN_ALTURAS', 'ESPACIO_CONFINADO', 'TRABAJO_EN_CALIENTE', 'OTRO'
-];
-const CATEGORIAS_INSUMO: CategoriaInsumo[] = [
-  'MATERIALES', 'ALQUILER_MAQUINARIA', 'HERRAMIENTAS', 'DOTACION_EPP'
-];
-const DISCIPLINAS: Disciplina[] = [
-  'ARQUITECTONICO', 'ESTRUCTURAL', 'HIDROSANITARIO', 'ELECTRICO', 'REDES_GAS'
-];
-const TIPOS_DOCUMENTO: TipoDocumentoContable[] = [
-  'FACTURA', 'ACTA_CORTE_OBRA', 'ANTICIPO', 'CUENTA_COBRO'
-];
+const PERMISOS_SST: PermisoSst[] = ['TRABAJO_EN_ALTURAS', 'ESPACIO_CONFINADO', 'TRABAJO_EN_CALIENTE', 'OTRO'];
+const CATEGORIAS_INSUMO: CategoriaInsumo[] = ['MATERIALES', 'ALQUILER_MAQUINARIA', 'HERRAMIENTAS', 'DOTACION_EPP'];
+const DISCIPLINAS: Disciplina[] = ['ARQUITECTONICO', 'ESTRUCTURAL', 'HIDROSANITARIO', 'ELECTRICO', 'REDES_GAS'];
+const TIPOS_DOCUMENTO: TipoDocumentoContable[] = ['FACTURA', 'ACTA_CORTE_OBRA', 'ANTICIPO', 'CUENTA_COBRO'];
 function emptyDetails(): AreaDetailsDraft {
   return {
     frenteObra: '',
@@ -143,7 +135,7 @@ function detailsFromTask(details: AreaDetails | null): AreaDetailsDraft {
   const draft = emptyDetails();
   if (!details) return draft;
 
-  const numeric = (value: number | null): string => value == null ? '' : String(value);
+  const numeric = (value: number | null): string => (value == null ? '' : String(value));
   draft.frenteObra = details.frenteObra ?? '';
   draft.capituloPresupuestal = details.capituloPresupuestal ?? '';
   draft.unidadMedida = details.unidadMedida ?? '';
@@ -243,7 +235,7 @@ function inputChecked(event: Event): boolean {
               placeholder="Buscar por título o descripción"
               [value]="search()"
               (input)="onSearch($event)"
-            >
+            />
           </span>
         </label>
       </section>
@@ -319,7 +311,16 @@ function inputChecked(event: Event): boolean {
                       (dragend)="onDragEnd()"
                     >
                       <div class="task-card-head">
-                        <h3 class="task-title"><button type="button" class="task-detail-trigger" [attr.aria-label]="'Ver detalle de ' + task.title" (click)="showResources(task)">{{ task.title }}</button></h3>
+                        <h3 class="task-title">
+                          <button
+                            type="button"
+                            class="task-detail-trigger"
+                            [attr.aria-label]="'Ver detalle de ' + task.title"
+                            (click)="showResources(task)"
+                          >
+                            {{ task.title }}
+                          </button>
+                        </h3>
                         <div class="task-card-actions">
                           <button
                             type="button"
@@ -330,7 +331,13 @@ function inputChecked(event: Event): boolean {
                           >
                             <svg lucideSquarePen [size]="18" [strokeWidth]="1.8" aria-hidden="true"></svg>
                           </button>
-                          <svg lucideGripVertical class="drag-handle" [size]="16" [strokeWidth]="1.8" aria-hidden="true"></svg>
+                          <svg
+                            lucideGripVertical
+                            class="drag-handle"
+                            [size]="16"
+                            [strokeWidth]="1.8"
+                            aria-hidden="true"
+                          ></svg>
                         </div>
                       </div>
                       <p class="project-chip">{{ projectName(task.projectId) }}</p>
@@ -350,7 +357,13 @@ function inputChecked(event: Event): boolean {
                       <label class="task-stage-field">
                         <span class="field-label">Mover a</span>
                         <span class="select-wrap">
-                          <svg lucideChevronDown class="select-chevron" [size]="16" [strokeWidth]="1.8" aria-hidden="true"></svg>
+                          <svg
+                            lucideChevronDown
+                            class="select-chevron"
+                            [size]="16"
+                            [strokeWidth]="1.8"
+                            aria-hidden="true"
+                          ></svg>
                           <select
                             class="sage-select task-stage-select"
                             [value]="stageColumnKeyFor(task)"
@@ -424,10 +437,16 @@ function inputChecked(event: Event): boolean {
                   <label class="board-field">
                     <span class="field-label">Proyecto</span>
                     <span class="select-wrap">
-                      <svg lucideChevronDown class="select-chevron" [size]="16" [strokeWidth]="1.8" aria-hidden="true"></svg>
+                      <svg
+                        lucideChevronDown
+                        class="select-chevron"
+                        [size]="16"
+                        [strokeWidth]="1.8"
+                        aria-hidden="true"
+                      ></svg>
                       <select
                         class="sage-select"
-                        [value]="editingTaskId() ? newProjectId() : (activeProject.projectId() || newProjectId())"
+                        [value]="editingTaskId() ? newProjectId() : activeProject.projectId() || newProjectId()"
                         [disabled]="saving() || !!editingTaskId() || !!activeProject.projectId()"
                         (change)="onNewProjectChange($event)"
                       >
@@ -443,7 +462,13 @@ function inputChecked(event: Event): boolean {
                   <label class="board-field">
                     <span class="field-label">Etapa</span>
                     <span class="select-wrap">
-                      <svg lucideChevronDown class="select-chevron" [size]="16" [strokeWidth]="1.8" aria-hidden="true"></svg>
+                      <svg
+                        lucideChevronDown
+                        class="select-chevron"
+                        [size]="16"
+                        [strokeWidth]="1.8"
+                        aria-hidden="true"
+                      ></svg>
                       <select
                         class="sage-select"
                         [value]="extras().stageId"
@@ -467,7 +492,7 @@ function inputChecked(event: Event): boolean {
                       [value]="newTitle()"
                       [disabled]="saving()"
                       (input)="onNewTitle($event)"
-                    >
+                    />
                   </label>
                   <label class="board-field field--wide">
                     <span class="field-label">Descripción (opcional)</span>
@@ -489,7 +514,13 @@ function inputChecked(event: Event): boolean {
                   <label class="board-field">
                     <span class="field-label">Estado</span>
                     <span class="select-wrap">
-                      <svg lucideChevronDown class="select-chevron" [size]="16" [strokeWidth]="1.8" aria-hidden="true"></svg>
+                      <svg
+                        lucideChevronDown
+                        class="select-chevron"
+                        [size]="16"
+                        [strokeWidth]="1.8"
+                        aria-hidden="true"
+                      ></svg>
                       <select
                         class="sage-select"
                         [value]="extras().statusId"
@@ -506,7 +537,13 @@ function inputChecked(event: Event): boolean {
                   <label class="board-field">
                     <span class="field-label">Área</span>
                     <span class="select-wrap">
-                      <svg lucideChevronDown class="select-chevron" [size]="16" [strokeWidth]="1.8" aria-hidden="true"></svg>
+                      <svg
+                        lucideChevronDown
+                        class="select-chevron"
+                        [size]="16"
+                        [strokeWidth]="1.8"
+                        aria-hidden="true"
+                      ></svg>
                       <select
                         class="sage-select"
                         [value]="extras().areaId"
@@ -523,7 +560,13 @@ function inputChecked(event: Event): boolean {
                   <label class="board-field">
                     <span class="field-label">Responsable</span>
                     <span class="select-wrap">
-                      <svg lucideChevronDown class="select-chevron" [size]="16" [strokeWidth]="1.8" aria-hidden="true"></svg>
+                      <svg
+                        lucideChevronDown
+                        class="select-chevron"
+                        [size]="16"
+                        [strokeWidth]="1.8"
+                        aria-hidden="true"
+                      ></svg>
                       <select
                         class="sage-select"
                         [value]="extras().assigneeUserId"
@@ -532,7 +575,9 @@ function inputChecked(event: Event): boolean {
                       >
                         <option value="">Sin asignar</option>
                         @for (person of assignments(); track person.userId) {
-                          <option [value]="person.userId">{{ person.userFullName || person.userEmail || person.userId }}</option>
+                          <option [value]="person.userId">
+                            {{ person.userFullName || person.userEmail || person.userId }}
+                          </option>
                         }
                       </select>
                     </span>
@@ -540,7 +585,13 @@ function inputChecked(event: Event): boolean {
                   <label class="board-field">
                     <span class="field-label">Validador</span>
                     <span class="select-wrap">
-                      <svg lucideChevronDown class="select-chevron" [size]="16" [strokeWidth]="1.8" aria-hidden="true"></svg>
+                      <svg
+                        lucideChevronDown
+                        class="select-chevron"
+                        [size]="16"
+                        [strokeWidth]="1.8"
+                        aria-hidden="true"
+                      ></svg>
                       <select
                         class="sage-select"
                         [value]="extras().validatorUserId"
@@ -549,7 +600,9 @@ function inputChecked(event: Event): boolean {
                       >
                         <option value="">Sin asignar</option>
                         @for (person of assignments(); track person.userId) {
-                          <option [value]="person.userId">{{ person.userFullName || person.userEmail || person.userId }}</option>
+                          <option [value]="person.userId">
+                            {{ person.userFullName || person.userEmail || person.userId }}
+                          </option>
                         }
                       </select>
                     </span>
@@ -562,7 +615,7 @@ function inputChecked(event: Event): boolean {
                       [value]="extras().fechaFinPrevista"
                       [disabled]="saving()"
                       (input)="patchExtras('fechaFinPrevista', inputValue($event))"
-                    >
+                    />
                   </label>
                 </div>
               </div>
@@ -574,15 +627,29 @@ function inputChecked(event: Event): boolean {
                     @if (selectedAreaTipo() === 'OBRA_INGENIERIA') {
                       <label class="board-field">
                         <span class="field-label">Frente de obra</span>
-                        <input type="text" class="sage-input" maxlength="300" [value]="extras().details.frenteObra"
-                          (input)="patchDetail('frenteObra', inputValue($event))">
+                        <input
+                          type="text"
+                          class="sage-input"
+                          maxlength="300"
+                          [value]="extras().details.frenteObra"
+                          (input)="patchDetail('frenteObra', inputValue($event))"
+                        />
                       </label>
                       <label class="board-field">
                         <span class="field-label">Capítulo presupuestal</span>
                         <span class="select-wrap">
-                          <svg lucideChevronDown class="select-chevron" [size]="16" [strokeWidth]="1.8" aria-hidden="true"></svg>
-                          <select class="sage-select" [value]="extras().details.capituloPresupuestal"
-                            (change)="patchDetail('capituloPresupuestal', inputValue($event))">
+                          <svg
+                            lucideChevronDown
+                            class="select-chevron"
+                            [size]="16"
+                            [strokeWidth]="1.8"
+                            aria-hidden="true"
+                          ></svg>
+                          <select
+                            class="sage-select"
+                            [value]="extras().details.capituloPresupuestal"
+                            (change)="patchDetail('capituloPresupuestal', inputValue($event))"
+                          >
                             <option value="">Sin seleccionar</option>
                             @for (item of capitulos; track item) {
                               <option [value]="item">{{ formatEnum(item) }}</option>
@@ -593,9 +660,18 @@ function inputChecked(event: Event): boolean {
                       <label class="board-field">
                         <span class="field-label">Unidad de medida</span>
                         <span class="select-wrap">
-                          <svg lucideChevronDown class="select-chevron" [size]="16" [strokeWidth]="1.8" aria-hidden="true"></svg>
-                          <select class="sage-select" [value]="extras().details.unidadMedida"
-                            (change)="patchDetail('unidadMedida', inputValue($event))">
+                          <svg
+                            lucideChevronDown
+                            class="select-chevron"
+                            [size]="16"
+                            [strokeWidth]="1.8"
+                            aria-hidden="true"
+                          ></svg>
+                          <select
+                            class="sage-select"
+                            [value]="extras().details.unidadMedida"
+                            (change)="patchDetail('unidadMedida', inputValue($event))"
+                          >
                             <option value="">Sin seleccionar</option>
                             @for (item of unidades; track item) {
                               <option [value]="item">{{ formatEnum(item) }}</option>
@@ -605,26 +681,42 @@ function inputChecked(event: Event): boolean {
                       </label>
                       <label class="board-field">
                         <span class="field-label">Cantidad programada</span>
-                        <input type="number" min="0" step="0.001" class="sage-input" [value]="extras().details.cantidadProgramada"
-                          (input)="patchDetail('cantidadProgramada', inputValue($event))">
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.001"
+                          class="sage-input"
+                          [value]="extras().details.cantidadProgramada"
+                          (input)="patchDetail('cantidadProgramada', inputValue($event))"
+                        />
                       </label>
                       <label class="board-field">
                         <span class="field-label">Contratista (UUID)</span>
-                        <input type="text" class="sage-input" [value]="extras().details.contratistaId"
-                          (input)="patchDetail('contratistaId', inputValue($event))">
+                        <input
+                          type="text"
+                          class="sage-input"
+                          [value]="extras().details.contratistaId"
+                          (input)="patchDetail('contratistaId', inputValue($event))"
+                        />
                       </label>
                       <div class="board-field field--wide">
                         <label class="check-option">
-                          <input type="checkbox" [checked]="extras().details.requierePermisoSst"
-                            (change)="patchDetail('requierePermisoSst', inputChecked($event))">
+                          <input
+                            type="checkbox"
+                            [checked]="extras().details.requierePermisoSst"
+                            (change)="patchDetail('requierePermisoSst', inputChecked($event))"
+                          />
                           Requiere permiso SST
                         </label>
                         @if (extras().details.requierePermisoSst) {
                           <div class="check-group">
                             @for (permiso of permisosSst; track permiso) {
                               <label class="check-option">
-                                <input type="checkbox" [checked]="extras().details.permisosSst.includes(permiso)"
-                                  (change)="togglePermiso(permiso, inputChecked($event))">
+                                <input
+                                  type="checkbox"
+                                  [checked]="extras().details.permisosSst.includes(permiso)"
+                                  (change)="togglePermiso(permiso, inputChecked($event))"
+                                />
                                 {{ formatEnum(permiso) }}
                               </label>
                             }
@@ -635,20 +727,38 @@ function inputChecked(event: Event): boolean {
                     @if (selectedAreaTipo() === 'COMPRAS_ALMACEN') {
                       <label class="board-field">
                         <span class="field-label">Código de requisición</span>
-                        <input type="text" class="sage-input" maxlength="80" [value]="extras().details.codigoRequisicion"
-                          (input)="patchDetail('codigoRequisicion', inputValue($event))">
+                        <input
+                          type="text"
+                          class="sage-input"
+                          maxlength="80"
+                          [value]="extras().details.codigoRequisicion"
+                          (input)="patchDetail('codigoRequisicion', inputValue($event))"
+                        />
                       </label>
                       <label class="board-field">
                         <span class="field-label">Fecha requerida en obra</span>
-                        <input type="date" class="sage-input" [value]="extras().details.fechaRequeridaEnObra"
-                          (input)="patchDetail('fechaRequeridaEnObra', inputValue($event))">
+                        <input
+                          type="date"
+                          class="sage-input"
+                          [value]="extras().details.fechaRequeridaEnObra"
+                          (input)="patchDetail('fechaRequeridaEnObra', inputValue($event))"
+                        />
                       </label>
                       <label class="board-field">
                         <span class="field-label">Categoría de insumo</span>
                         <span class="select-wrap">
-                          <svg lucideChevronDown class="select-chevron" [size]="16" [strokeWidth]="1.8" aria-hidden="true"></svg>
-                          <select class="sage-select" [value]="extras().details.categoriaInsumo"
-                            (change)="patchDetail('categoriaInsumo', inputValue($event))">
+                          <svg
+                            lucideChevronDown
+                            class="select-chevron"
+                            [size]="16"
+                            [strokeWidth]="1.8"
+                            aria-hidden="true"
+                          ></svg>
+                          <select
+                            class="sage-select"
+                            [value]="extras().details.categoriaInsumo"
+                            (change)="patchDetail('categoriaInsumo', inputValue($event))"
+                          >
                             <option value="">Sin seleccionar</option>
                             @for (item of categoriasInsumo; track item) {
                               <option [value]="item">{{ formatEnum(item) }}</option>
@@ -658,22 +768,42 @@ function inputChecked(event: Event): boolean {
                       </label>
                       <label class="board-field">
                         <span class="field-label">Presupuesto estimado</span>
-                        <input type="number" min="0" step="0.01" class="sage-input" [value]="extras().details.presupuestoEstimado"
-                          (input)="patchDetail('presupuestoEstimado', inputValue($event))">
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          class="sage-input"
+                          [value]="extras().details.presupuestoEstimado"
+                          (input)="patchDetail('presupuestoEstimado', inputValue($event))"
+                        />
                       </label>
                       <label class="board-field field--wide">
                         <span class="field-label">Proveedor sugerido</span>
-                        <input type="text" class="sage-input" maxlength="150" [value]="extras().details.proveedorSugerido"
-                          (input)="patchDetail('proveedorSugerido', inputValue($event))">
+                        <input
+                          type="text"
+                          class="sage-input"
+                          maxlength="150"
+                          [value]="extras().details.proveedorSugerido"
+                          (input)="patchDetail('proveedorSugerido', inputValue($event))"
+                        />
                       </label>
                     }
                     @if (selectedAreaTipo() === 'DISENO_ARQUITECTURA') {
                       <label class="board-field">
                         <span class="field-label">Disciplina</span>
                         <span class="select-wrap">
-                          <svg lucideChevronDown class="select-chevron" [size]="16" [strokeWidth]="1.8" aria-hidden="true"></svg>
-                          <select class="sage-select" [value]="extras().details.disciplina"
-                            (change)="patchDetail('disciplina', inputValue($event))">
+                          <svg
+                            lucideChevronDown
+                            class="select-chevron"
+                            [size]="16"
+                            [strokeWidth]="1.8"
+                            aria-hidden="true"
+                          ></svg>
+                          <select
+                            class="sage-select"
+                            [value]="extras().details.disciplina"
+                            (change)="patchDetail('disciplina', inputValue($event))"
+                          >
                             <option value="">Sin seleccionar</option>
                             @for (item of disciplinas; track item) {
                               <option [value]="item">{{ formatEnum(item) }}</option>
@@ -683,34 +813,63 @@ function inputChecked(event: Event): boolean {
                       </label>
                       <label class="board-field">
                         <span class="field-label">Código de plano</span>
-                        <input type="text" class="sage-input" maxlength="80" [value]="extras().details.codigoPlano"
-                          (input)="patchDetail('codigoPlano', inputValue($event))">
+                        <input
+                          type="text"
+                          class="sage-input"
+                          maxlength="80"
+                          [value]="extras().details.codigoPlano"
+                          (input)="patchDetail('codigoPlano', inputValue($event))"
+                        />
                       </label>
                       <label class="board-field">
                         <span class="field-label">Versión del plano</span>
-                        <input type="text" class="sage-input" maxlength="20" [value]="extras().details.versionPlano"
-                          (input)="patchDetail('versionPlano', inputValue($event))">
+                        <input
+                          type="text"
+                          class="sage-input"
+                          maxlength="20"
+                          [value]="extras().details.versionPlano"
+                          (input)="patchDetail('versionPlano', inputValue($event))"
+                        />
                       </label>
                     }
                     @if (selectedAreaTipo() === 'LEGAL_TRAMITES') {
                       <label class="board-field">
                         <span class="field-label">Entidad</span>
-                        <input type="text" class="sage-input" maxlength="150" [value]="extras().details.entidad"
-                          (input)="patchDetail('entidad', inputValue($event))">
+                        <input
+                          type="text"
+                          class="sage-input"
+                          maxlength="150"
+                          [value]="extras().details.entidad"
+                          (input)="patchDetail('entidad', inputValue($event))"
+                        />
                       </label>
                       <label class="board-field">
                         <span class="field-label">Número de radicado</span>
-                        <input type="text" class="sage-input" maxlength="80" [value]="extras().details.numeroRadicado"
-                          (input)="patchDetail('numeroRadicado', inputValue($event))">
+                        <input
+                          type="text"
+                          class="sage-input"
+                          maxlength="80"
+                          [value]="extras().details.numeroRadicado"
+                          (input)="patchDetail('numeroRadicado', inputValue($event))"
+                        />
                       </label>
                     }
                     @if (selectedAreaTipo() === 'CONTABILIDAD_FINANZAS') {
                       <label class="board-field">
                         <span class="field-label">Tipo de documento</span>
                         <span class="select-wrap">
-                          <svg lucideChevronDown class="select-chevron" [size]="16" [strokeWidth]="1.8" aria-hidden="true"></svg>
-                          <select class="sage-select" [value]="extras().details.tipoDocumento"
-                            (change)="patchDetail('tipoDocumento', inputValue($event))">
+                          <svg
+                            lucideChevronDown
+                            class="select-chevron"
+                            [size]="16"
+                            [strokeWidth]="1.8"
+                            aria-hidden="true"
+                          ></svg>
+                          <select
+                            class="sage-select"
+                            [value]="extras().details.tipoDocumento"
+                            (change)="patchDetail('tipoDocumento', inputValue($event))"
+                          >
                             <option value="">Sin seleccionar</option>
                             @for (item of tiposDocumento; track item) {
                               <option [value]="item">{{ formatEnum(item) }}</option>
@@ -720,13 +879,24 @@ function inputChecked(event: Event): boolean {
                       </label>
                       <label class="board-field">
                         <span class="field-label">Número de documento</span>
-                        <input type="text" class="sage-input" maxlength="80" [value]="extras().details.numeroDocumento"
-                          (input)="patchDetail('numeroDocumento', inputValue($event))">
+                        <input
+                          type="text"
+                          class="sage-input"
+                          maxlength="80"
+                          [value]="extras().details.numeroDocumento"
+                          (input)="patchDetail('numeroDocumento', inputValue($event))"
+                        />
                       </label>
                       <label class="board-field">
                         <span class="field-label">Monto</span>
-                        <input type="number" min="0" step="0.01" class="sage-input" [value]="extras().details.monto"
-                          (input)="patchDetail('monto', inputValue($event))">
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          class="sage-input"
+                          [value]="extras().details.monto"
+                          (input)="patchDetail('monto', inputValue($event))"
+                        />
                       </label>
                     }
                   </div>
@@ -736,15 +906,32 @@ function inputChecked(event: Event): boolean {
               @if (!editingTaskId()) {
                 <label class="board-field" for="task-creation-files">
                   <span class="field-label">Archivos adjuntos (opcional)</span>
-                  <input id="task-creation-files" class="sage-input" type="file" multiple [disabled]="saving()" (change)="selectCreationFiles($event)">
+                  <input
+                    id="task-creation-files"
+                    class="sage-input"
+                    type="file"
+                    multiple
+                    [disabled]="saving()"
+                    (change)="selectCreationFiles($event)"
+                  />
                   <span class="muted">Máximo 50 MiB por archivo. Se subirán después de crear la tarea.</span>
                 </label>
-                @if (creationFileError()) { <p class="form-error" role="alert">{{ creationFileError() }}</p> }
-                <ul>@for (file of creationFiles(); track $index) { <li>{{ file.name }}</li> }</ul>
+                @if (creationFileError()) {
+                  <p class="form-error" role="alert">{{ creationFileError() }}</p>
+                }
+                <ul>
+                  @for (file of creationFiles(); track $index) {
+                    <li>{{ file.name }}</li>
+                  }
+                </ul>
               }
               <div class="task-add-actions">
-                <button type="submit" class="sage-button sage-button--primary" [disabled]="saving() || !newTitle().trim()">
-                  {{ saving() ? 'Guardando…' : (editingTaskId() ? 'Guardar cambios' : 'Guardar tarea') }}
+                <button
+                  type="submit"
+                  class="sage-button sage-button--primary"
+                  [disabled]="saving() || !newTitle().trim()"
+                >
+                  {{ saving() ? 'Guardando…' : editingTaskId() ? 'Guardar cambios' : 'Guardar tarea' }}
                 </button>
                 <button type="button" class="sage-button sage-button--ghost" [disabled]="saving()" (click)="closeAdd()">
                   Cancelar
@@ -755,11 +942,35 @@ function inputChecked(event: Event): boolean {
         </div>
       }
       @if (resourceTask(); as task) {
-        <app-task-resources [task]="task" [initialFiles]="resourceFiles()" [createdNow]="resourcesCreatedNow()" (closed)="resourceTask.set(null)" />
+        <app-task-resources
+          [task]="task"
+          [initialFiles]="resourceFiles()"
+          [createdNow]="resourcesCreatedNow()"
+          (closed)="resourceTask.set(null)"
+        />
       }
     </div>
   `,
-  styles: [`.task-detail-trigger { border: 0; padding: 0; text-align: left; background: transparent; color: inherit; font: inherit; cursor: pointer; } .task-detail-trigger:hover { text-decoration: underline; } .task-detail-trigger:focus-visible { outline: 2px solid var(--sage-accent); outline-offset: 3px; }`]
+  styles: [
+    `
+      .task-detail-trigger {
+        border: 0;
+        padding: 0;
+        text-align: left;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+      }
+      .task-detail-trigger:hover {
+        text-decoration: underline;
+      }
+      .task-detail-trigger:focus-visible {
+        outline: 2px solid var(--sage-accent);
+        outline-offset: 3px;
+      }
+    `
+  ]
 })
 export class TaskBoardComponent implements OnInit, OnDestroy {
   private readonly tasks = inject(TaskService);
@@ -775,11 +986,14 @@ export class TaskBoardComponent implements OnInit, OnDestroy {
   readonly creationFileError = signal<string | null>(null);
 
   showResources(task: Task, files: File[] = [], createdNow = false): void {
-    this.resourceFiles.set(files); this.resourcesCreatedNow.set(createdNow); this.resourceTask.set(task);
+    this.resourceFiles.set(files);
+    this.resourcesCreatedNow.set(createdNow);
+    this.resourceTask.set(task);
   }
   selectCreationFiles(event: Event): void {
     const files = Array.from((event.target as HTMLInputElement).files ?? []);
-    this.creationFiles.set(files); this.creationFileError.set(taskFileError(files));
+    this.creationFiles.set(files);
+    this.creationFileError.set(taskFileError(files));
   }
 
   readonly noStageKey = NO_STAGE_KEY;
@@ -884,8 +1098,7 @@ export class TaskBoardComponent implements OnInit, OnDestroy {
     columns.push(noStage);
     const term = this.search().trim().toLowerCase();
     for (const task of current.tasks) {
-      if (term && !task.title.toLowerCase().includes(term)
-          && !(task.description ?? '').toLowerCase().includes(term)) {
+      if (term && !task.title.toLowerCase().includes(term) && !(task.description ?? '').toLowerCase().includes(term)) {
         continue;
       }
       const key = task.stageId ? stageKeyById.get(task.stageId) : undefined;
@@ -899,7 +1112,8 @@ export class TaskBoardComponent implements OnInit, OnDestroy {
 
   constructor() {
     effect(() => {
-      const projectId = this.activeProject.projectId();
+      // Se lee para que el effect se reejecute al cambiar de proyecto; el valor no se usa aquí.
+      void this.activeProject.projectId();
       untracked(() => {
         this.closeAdd();
         this.load();
@@ -998,7 +1212,8 @@ export class TaskBoardComponent implements OnInit, OnDestroy {
   }
 
   openAdd(column: BoardColumn): void {
-    this.creationFiles.set([]); this.creationFileError.set(null);
+    this.creationFiles.set([]);
+    this.creationFileError.set(null);
     this.actionError.set(null);
     this.editingTaskId.set(null);
     this.addingIn.set(column.key);
@@ -1008,9 +1223,10 @@ export class TaskBoardComponent implements OnInit, OnDestroy {
     const activeProjectId = this.activeProject.projectId();
     const preferred = activeProjectId || options[0]?.id || '';
     this.newProjectId.set(preferred);
-    const stageId = column.key === NO_STAGE_KEY
-      ? ''
-      : column.stages.find(stage => stage.projectId === preferred && !stage.closed)?.id ?? '';
+    const stageId =
+      column.key === NO_STAGE_KEY
+        ? ''
+        : (column.stages.find(stage => stage.projectId === preferred && !stage.closed)?.id ?? '');
     this.extras.set({ ...emptyExtras(), stageId });
     this.loadCatalogs(preferred);
   }
@@ -1035,7 +1251,8 @@ export class TaskBoardComponent implements OnInit, OnDestroy {
   }
 
   closeAdd(): void {
-    this.creationFiles.set([]); this.creationFileError.set(null);
+    this.creationFiles.set([]);
+    this.creationFileError.set(null);
     this.addingIn.set(null);
     this.editingTaskId.set(null);
   }
@@ -1098,7 +1315,10 @@ export class TaskBoardComponent implements OnInit, OnDestroy {
   }
 
   formatEnum(value: string): string {
-    return value.toLowerCase().replaceAll('_', ' ').replace(/(^|\s)\S/g, part => part.toUpperCase());
+    return value
+      .toLowerCase()
+      .replaceAll('_', ' ')
+      .replace(/(^|\s)\S/g, part => part.toUpperCase());
   }
 
   submitAdd(column: BoardColumn, event: Event): void {
@@ -1149,9 +1369,7 @@ export class TaskBoardComponent implements OnInit, OnDestroy {
 
     this.saving.set(true);
     this.actionError.set(null);
-    const operation = editingId
-      ? this.tasks.update(editingId, request)
-      : this.tasks.create(projectId, request);
+    const operation = editingId ? this.tasks.update(editingId, request) : this.tasks.create(projectId, request);
     operation.subscribe({
       next: task => {
         this.saving.set(false);
@@ -1236,8 +1454,7 @@ export class TaskBoardComponent implements OnInit, OnDestroy {
   private stageIdFor(taskId: string, column: BoardColumn): string | null {
     if (column.key === NO_STAGE_KEY) return null;
     const task = this.board().tasks.find(candidate => candidate.id === taskId);
-    return column.stages.find(stage => stage.projectId === task?.projectId && !stage.closed)?.id
-      ?? null;
+    return column.stages.find(stage => stage.projectId === task?.projectId && !stage.closed)?.id ?? null;
   }
 
   private move(taskId: string, stageId: string | null): void {
@@ -1342,6 +1559,6 @@ export class TaskBoardComponent implements OnInit, OnDestroy {
       number('monto', draft.monto);
     }
 
-    return Object.keys(payload).length > 0 ? payload as unknown as AreaDetails : null;
+    return Object.keys(payload).length > 0 ? (payload as unknown as AreaDetails) : null;
   }
 }

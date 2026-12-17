@@ -7,8 +7,11 @@ export const notBlank: ValidatorFn = control =>
 export function finiteNumber(allowZero = false): ValidatorFn {
   return (control: AbstractControl): ValidationErrors | null => {
     if (control.value === null || control.value === '') return { required: true };
-    return typeof control.value === 'number' && Number.isFinite(control.value)
-      && (allowZero ? control.value >= 0 : control.value > 0) ? null : { numericValue: true };
+    return typeof control.value === 'number' &&
+      Number.isFinite(control.value) &&
+      (allowZero ? control.value >= 0 : control.value > 0)
+      ? null
+      : { numericValue: true };
   };
 }
 

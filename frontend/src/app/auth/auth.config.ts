@@ -24,7 +24,8 @@ export class GoogleClientIdService {
    * el servidor no lo tiene configurado (el componente oculta el botón).
    */
   getClientId(): Observable<string> {
-    return this.http.get<GoogleClientIdResponse>('/api/auth/google/client-id')
+    return this.http
+      .get<GoogleClientIdResponse>('/api/auth/google/client-id')
       .pipe(map(response => response.clientId ?? ''));
   }
 }

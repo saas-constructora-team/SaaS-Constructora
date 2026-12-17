@@ -13,9 +13,11 @@ import { InventoryOperation, InventoryOperationDraft, InventorySnapshot } from '
 import { InventoryOperationFormComponent } from './inventory-operation-form.component';
 
 @Component({
-  selector: 'app-project-inventory', standalone: true,
+  selector: 'app-project-inventory',
+  standalone: true,
   imports: [CommonModule, ReactiveFormsModule, RouterLink, InventoryOperationFormComponent],
-  templateUrl: './project-inventory.component.html', styleUrl: './inventory.css'
+  templateUrl: './project-inventory.component.html',
+  styleUrl: './inventory.css'
 })
 export class ProjectInventoryComponent {
   private readonly projects = inject(ProjectService);
@@ -66,41 +68,62 @@ export class ProjectInventoryComponent {
     return data?.availability === 'available' ? data.summary : null;
   });
   readonly categories = computed(() => [...new Set(this.materials().map(item => item.category))].sort());
-  readonly filteredMaterials = computed(() => this.materials().filter(item =>
-    (!this.categoryValue() || item.category === this.categoryValue())
-    && `${item.name} ${item.description}`.toLocaleLowerCase().includes(this.query().trim().toLocaleLowerCase())));
+  readonly filteredMaterials = computed(() =>
+    this.materials().filter(
+      item =>
+        (!this.categoryValue() || item.category === this.categoryValue()) &&
+        `${item.name} ${item.description}`.toLocaleLowerCase().includes(this.query().trim().toLocaleLowerCase())
+    )
+  );
 
   constructor() {
-    combineLatest([this.route.paramMap, toObservable(this.auth.session), this.reload.pipe(startWith(undefined))]).pipe(
-      switchMap(([params, session]) => {
-        this.project.set(null); this.snapshot.set(null); this.error.set(null);
-        this.closeOperation(); this.closeBudget(); this.search.reset(); this.category.reset(); this.loading.set(true);
-        if (!session) {
-          this.error.set('Inicia sesión para consultar el inventario.');
-          return of(null);
-        }
-        const reference = params.get('projectRef') ?? '';
-        return this.projects.list().pipe(
-          switchMap(projects => {
-            if (this.auth.session() !== session) return of(null);
-            const visible = projects.filter(project => project.tenantId === session.user.tenantId);
-            const byId = visible.find(project => project.id === reference);
-            const candidates = byId ? [byId] : visible.filter(project => compact(project.name) === compact(reference));
-            if (!reference || candidates.length !== 1) {
-              this.error.set('No se encontró un proyecto accesible con esa referencia.'); return of(null);
-            }
-            const project = candidates[0];
-            this.project.set(project);
-            // Only the server-supplied identifier crosses the inventory integration boundary.
-            return this.inventory.load(project.id).pipe(map(snapshot => this.auth.session() === session ? snapshot : null));
-          }),
-          catchError(() => {
-            this.error.set('No se pudo cargar el inventario. Inténtalo nuevamente más tarde.');
+    combineLatest([this.route.paramMap, toObservable(this.auth.session), this.reload.pipe(startWith(undefined))])
+      .pipe(
+        switchMap(([params, session]) => {
+          this.project.set(null);
+          this.snapshot.set(null);
+          this.error.set(null);
+          this.closeOperation();
+          this.closeBudget();
+          this.search.reset();
+          this.category.reset();
+          this.loading.set(true);
+          if (!session) {
+            this.error.set('Inicia sesión para consultar el inventario.');
             return of(null);
-          })
-        );
-      }), takeUntilDestroyed()
-    ).subscribe(snapshot => { this.snapshot.set(snapshot); this.loading.set(false); });
+          }
+          const reference = params.get('projectRef') ?? '';
+          return this.projects.list().pipe(
+            switchMap(projects => {
+              if (this.auth.session() !== session) return of(null);
+              const visible = projects.filter(project => project.tenantId === session.user.tenantId);
+              const byId = visible.find(project => project.id === reference);
+              const candidates = byId
+                ? [byId]
+                : visible.filter(project => compact(project.name) === compact(reference));
+              if (!reference || candidates.length !== 1) {
+                this.error.set('No se encontró un proyecto accesible con esa referencia.');
+                return of(null);
+              }
+              const project = candidates[0];
+              this.project.set(project);
+              // Only the server-supplied identifier crosses the inventory integration boundary.
+              return this.inventory
+                .load(project.id)
+                .pipe(map(snapshot => (this.auth.session() === session ? snapshot : null)));
+            }),
+            catchError(() => {
+              this.error.set('No se pudo cargar el inventario. Inténtalo nuevamente más tarde.');
+              return of(null);
+            })
+          );
+        }),
+        takeUntilDestroyed()
+      )
+      .subscribe(snapshot => {
+        this.snapshot.set(snapshot);
+        this.loading.set(false);
+      });
   }
 
   openOperation(mode: InventoryOperation, event: Event, materialId: string | null = null): void {
@@ -140,20 +163,22 @@ export class ProjectInventoryComponent {
     if (this.budgetForm.invalid || approvedBudget == null) return;
     this.budgetSaving.set(true);
     this.budgetError.set(null);
-    this.inventory.updateBudget(project.id, {
-      approvedBudget,
-      currency: this.budgetForm.controls.currency.value.trim().toUpperCase()
-    }).subscribe({
-      next: () => {
-        this.budgetSaving.set(false);
-        this.budgetOpen.set(false);
-        this.reload.next();
-      },
-      error: (error: HttpErrorResponse) => {
-        this.budgetSaving.set(false);
-        this.budgetError.set(inventoryErrorMessage(error));
-      }
-    });
+    this.inventory
+      .updateBudget(project.id, {
+        approvedBudget,
+        currency: this.budgetForm.controls.currency.value.trim().toUpperCase()
+      })
+      .subscribe({
+        next: () => {
+          this.budgetSaving.set(false);
+          this.budgetOpen.set(false);
+          this.reload.next();
+        },
+        error: (error: HttpErrorResponse) => {
+          this.budgetSaving.set(false);
+          this.budgetError.set(inventoryErrorMessage(error));
+        }
+      });
   }
 
   save(draft: InventoryOperationDraft): void {
@@ -170,7 +195,13 @@ export class ProjectInventoryComponent {
     const unitPrice = draft.unitPrice ?? 0;
     const amount = draft.amount ?? 0;
     const request$: Observable<unknown> = buildRequest(this.inventory, project.id, mode, draft, {
-      idempotencyKey, notes, category, date, quantity, unitPrice, amount
+      idempotencyKey,
+      notes,
+      category,
+      date,
+      quantity,
+      unitPrice,
+      amount
     });
     request$.subscribe({
       next: () => {
@@ -186,11 +217,17 @@ export class ProjectInventoryComponent {
   }
 
   movementLabel(type: string): string {
-    return type === 'purchase' ? 'Compra'
-      : type === 'consumption' ? 'Consumo'
-      : type === 'purchase_reversal' ? 'Reversión'
-      : type === 'income' ? 'Entrada de dinero'
-      : type === 'expense' ? 'Gasto' : 'Ajuste';
+    return type === 'purchase'
+      ? 'Compra'
+      : type === 'consumption'
+        ? 'Consumo'
+        : type === 'purchase_reversal'
+          ? 'Reversión'
+          : type === 'income'
+            ? 'Entrada de dinero'
+            : type === 'expense'
+              ? 'Gasto'
+              : 'Ajuste';
   }
 }
 
@@ -266,5 +303,9 @@ function newIdempotencyKey(): string {
 }
 
 function compact(value: string): string {
-  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '');
 }

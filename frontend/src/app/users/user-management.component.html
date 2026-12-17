@@ -1,12 +1,16 @@
 <div class="page-shell board-page">
   <header class="topbar">
-    <div class="topbar-copy">
-    </div>
+    <div class="topbar-copy"></div>
 
     <div class="topbar-actions">
       @if (canViewUsers() && permissions.capabilities().managePersonnel === 'granted') {
-        <button class="sage-button sage-button--primary" type="button" [disabled]="saving()"
-          (click)="showInvitation.set(!showInvitation())" [attr.aria-expanded]="showInvitation()">
+        <button
+          class="sage-button sage-button--primary"
+          type="button"
+          [disabled]="saving()"
+          (click)="showInvitation.set(!showInvitation())"
+          [attr.aria-expanded]="showInvitation()"
+        >
           <svg lucideUserPlus [size]="18" [strokeWidth]="1.8" aria-hidden="true"></svg>
           Invitar trabajador
         </button>
@@ -40,10 +44,15 @@
         <span class="field-label">Buscar trabajador</span>
         <span class="search-field">
           <svg lucideSearch [size]="18" [strokeWidth]="1.8" aria-hidden="true"></svg>
-          <input class="sage-input" type="search" autocomplete="off"
-            [ngModel]="searchQuery()" (ngModelChange)="searchQuery.set($event)"
+          <input
+            class="sage-input"
+            type="search"
+            autocomplete="off"
+            [ngModel]="searchQuery()"
+            (ngModelChange)="searchQuery.set($event)"
             placeholder="Nombre, correo, usuario, ID, rol, permiso o proyecto"
-            aria-label="Buscar trabajador por nombre, correo, usuario, ID, rol, permiso o proyecto" />
+            aria-label="Buscar trabajador por nombre, correo, usuario, ID, rol, permiso o proyecto"
+          />
         </span>
       </label>
 
@@ -76,17 +85,28 @@
     } @else if (filteredUsers().length === 0) {
       <section class="info-card empty-state">
         <h2 class="card-title">Sin invitados en este proyecto</h2>
-        <p class="muted">No hay trabajadores asignados al proyecto seleccionado{{ searchQuery().trim() ? ' que coincidan con la búsqueda.' : '.' }}</p>
+        <p class="muted">
+          No hay trabajadores asignados al proyecto seleccionado{{
+            searchQuery().trim() ? ' que coincidan con la búsqueda.' : '.'
+          }}
+        </p>
         @if (searchQuery().trim()) {
-          <button class="sage-button sage-button--ghost" type="button" (click)="searchQuery.set('')">Limpiar búsqueda</button>
+          <button class="sage-button sage-button--ghost" type="button" (click)="searchQuery.set('')">
+            Limpiar búsqueda
+          </button>
         }
       </section>
     } @else {
       @if (saving()) {
         <p class="muted save-indicator" role="status">Actualizando permisos…</p>
       }
-      <section class="info-card table-card" tabindex="0" role="region"
-        aria-label="Usuarios de la constructora" [attr.aria-busy]="saving()">
+      <section
+        class="info-card table-card"
+        tabindex="0"
+        role="region"
+        aria-label="Usuarios de la constructora"
+        [attr.aria-busy]="saving()"
+      >
         <table class="data-table">
           <thead>
             <tr>
@@ -100,8 +120,14 @@
           </thead>
           <tbody>
             @for (user of filteredUsers(); track user.id) {
-              <tr class="user-row" [class.is-selected]="isSelected(user)" tabindex="0"
-                (click)="selectUser(user)" (keydown.enter)="selectUser(user)" (keydown.space)="selectUser(user); $event.preventDefault()">
+              <tr
+                class="user-row"
+                [class.is-selected]="isSelected(user)"
+                tabindex="0"
+                (click)="selectUser(user)"
+                (keydown.enter)="selectUser(user)"
+                (keydown.space)="selectUser(user); $event.preventDefault()"
+              >
                 <td class="cell-strong">
                   <span class="user-cell">
                     <span class="user-avatar" aria-hidden="true">{{ initials(user.fullName) }}</span>
@@ -115,8 +141,11 @@
                 </td>
                 <td class="user-email">{{ user.email }}</td>
                 <td>
-                  <span class="role-badge" [class.admin]="getRoleClass(user.role) === 'admin'"
-                    [class.member]="getRoleClass(user.role) === 'member'">
+                  <span
+                    class="role-badge"
+                    [class.admin]="getRoleClass(user.role) === 'admin'"
+                    [class.member]="getRoleClass(user.role) === 'member'"
+                  >
                     {{ user.role }}
                   </span>
                 </td>
@@ -144,19 +173,38 @@
                 <td class="permission-cell" (click)="$event.stopPropagation()">
                   <div class="user-permission-actions" [attr.aria-label]="'Permisos de ' + user.fullName">
                     @if (canManagePermissions() && user.active) {
-                      <button class="permission-trigger" type="button" [cdkMenuTriggerFor]="permissionMenu"
-                        [disabled]="saving()" [attr.aria-label]="'Administrar permisos de ' + user.fullName">
+                      <button
+                        class="permission-trigger"
+                        type="button"
+                        [cdkMenuTriggerFor]="permissionMenu"
+                        [disabled]="saving()"
+                        [attr.aria-label]="'Administrar permisos de ' + user.fullName"
+                      >
                         <span class="permission-trigger__label">{{ permissionSummary(user) }}</span>
                         <svg lucideShieldCheck [size]="16" [strokeWidth]="1.8" aria-hidden="true"></svg>
                         <svg lucideChevronDown [size]="14" [strokeWidth]="1.8" aria-hidden="true"></svg>
                       </button>
                       <ng-template #permissionMenu>
-                        <div cdkMenu class="permission-menu" [attr.aria-label]="'Opciones de permisos de ' + user.fullName">
+                        <div
+                          cdkMenu
+                          class="permission-menu"
+                          [attr.aria-label]="'Opciones de permisos de ' + user.fullName"
+                        >
                           @for (option of permissionOptions(user); track option.action) {
-                            <button cdkMenuItem type="button" class="permission-menu__item"
-                              [disabled]="!option.enabled" (click)="changePermission(user, option.action)">
-                              <svg lucideCheck [size]="15" [strokeWidth]="2" aria-hidden="true"
-                                [class.permission-menu__check--active]="option.granted"></svg>
+                            <button
+                              cdkMenuItem
+                              type="button"
+                              class="permission-menu__item"
+                              [disabled]="!option.enabled"
+                              (click)="changePermission(user, option.action)"
+                            >
+                              <svg
+                                lucideCheck
+                                [size]="15"
+                                [strokeWidth]="2"
+                                aria-hidden="true"
+                                [class.permission-menu__check--active]="option.granted"
+                              ></svg>
                               <span>{{ option.label }}</span>
                             </button>
                           }
@@ -179,27 +227,52 @@
             <div>
               <p class="detail-eyebrow">Invitado seleccionado</p>
               <h2 class="card-title">{{ user.fullName }}</h2>
-              <p class="muted">{{ user.email }}@if (user.username) { <span> · @{{ user.username }}</span> }</p>
+              <p class="muted">
+                {{ user.email }}
+                @if (user.username) {
+                  <span> · @{{ user.username }}</span>
+                }
+              </p>
             </div>
             <button class="sage-button sage-button--ghost" type="button" (click)="closeUserDetail()">Cerrar</button>
           </div>
           <div class="user-detail-grid">
-            <div class="detail-item"><span class="field-label">Rol</span><span>{{ user.role }}</span></div>
-            <div class="detail-item"><span class="field-label">Estado</span><span>{{ user.active ? 'Activo' : 'Inactivo' }}</span></div>
-            <div class="detail-item"><span class="field-label">Permisos</span><span>{{ permissionSummary(user) }}</span></div>
+            <div class="detail-item">
+              <span class="field-label">Rol</span><span>{{ user.role }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="field-label">Estado</span><span>{{ user.active ? 'Activo' : 'Inactivo' }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="field-label">Permisos</span><span>{{ permissionSummary(user) }}</span>
+            </div>
             <div class="detail-item detail-item--project">
               <label class="board-field" for="user-project-change">
                 <span class="field-label">Proyecto asignado</span>
                 <span class="select-wrap">
-                  <select id="user-project-change" class="sage-select"
-                    [value]="activeProjectId() && projectsForUser(user.id).some(p => p.id === activeProjectId()) ? activeProjectId() : ''"
-                    [disabled]="saving() || !activeProjectId()" (change)="onUserProjectChange(user, $event)">
+                  <select
+                    id="user-project-change"
+                    class="sage-select"
+                    [value]="
+                      activeProjectId() && projectsForUser(user.id).some(p => p.id === activeProjectId())
+                        ? activeProjectId()
+                        : ''
+                    "
+                    [disabled]="saving() || !activeProjectId()"
+                    (change)="onUserProjectChange(user, $event)"
+                  >
                     <option value="">Sin proyecto asignado</option>
                     @for (project of projects(); track project.id) {
                       <option [value]="project.id">{{ project.name }}</option>
                     }
                   </select>
-                  <svg class="select-chevron" lucideChevronDown [size]="16" [strokeWidth]="1.8" aria-hidden="true"></svg>
+                  <svg
+                    class="select-chevron"
+                    lucideChevronDown
+                    [size]="16"
+                    [strokeWidth]="1.8"
+                    aria-hidden="true"
+                  ></svg>
                 </span>
               </label>
               @if (!activeProjectId()) {

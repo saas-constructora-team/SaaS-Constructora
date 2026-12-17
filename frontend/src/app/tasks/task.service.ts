@@ -2,14 +2,7 @@ import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http'
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { TaskAttachment } from './task-attachment.model';
-import {
-  CreateTaskRequest,
-  MoveTaskRequest,
-  Task,
-  TaskArea,
-  TaskBoard,
-  TaskStatusInfo
-} from './task.model';
+import { CreateTaskRequest, MoveTaskRequest, Task, TaskArea, TaskBoard, TaskStatusInfo } from './task.model';
 
 @Injectable({ providedIn: 'root' })
 export class TaskService {
@@ -17,7 +10,8 @@ export class TaskService {
   private readonly apiUrl = '/api/tasks';
 
   uploadAttachment(projectId: string, taskId: string, file: File): Observable<TaskAttachment> {
-    const body = new FormData(); body.append('file', file);
+    const body = new FormData();
+    body.append('file', file);
     return this.http.post<TaskAttachment>(`/api/projects/${projectId}/tasks/${taskId}/attachments`, body);
   }
 
@@ -26,7 +20,9 @@ export class TaskService {
   }
 
   downloadAttachment(projectId: string, taskId: string, attachmentId: string): Observable<Blob> {
-    return this.http.get(`/api/projects/${projectId}/tasks/${taskId}/attachments/${attachmentId}/download`, { responseType: 'blob' });
+    return this.http.get(`/api/projects/${projectId}/tasks/${taskId}/attachments/${attachmentId}/download`, {
+      responseType: 'blob'
+    });
   }
 
   /** Una sola lectura para el tablero; el backend resuelve la visibilidad por tenant y rol. */
@@ -76,16 +72,26 @@ export function taskErrorMessage(error: HttpErrorResponse): string {
     (typeof body?.message === 'string' && body.message) ||
     (typeof body?.detail === 'string' && body.detail) ||
     (Array.isArray(body?.errors)
-      ? body.errors.map(e => e.defaultMessage).filter((m): m is string => !!m).join(' ')
+      ? body.errors
+          .map(e => e.defaultMessage)
+          .filter((m): m is string => !!m)
+          .join(' ')
       : null);
 
   switch (error.status) {
-    case 400: return apiMessage ?? 'Los datos del tablero no son válidos.';
-    case 401: return 'Tu sesión expiró. Vuelve a iniciar sesión.';
-    case 403: return 'No tienes permiso para consultar estas tareas.';
-    case 404: return apiMessage ?? 'No se encontró el proyecto solicitado.';
-    case 409: return apiMessage ?? 'La operación entra en conflicto con el estado actual.';
-    case 0: return 'No se pudo conectar con el servidor. Verifica que esté en ejecución.';
-    default: return apiMessage ?? 'Ocurrió un error inesperado. Inténtalo de nuevo.';
+    case 400:
+      return apiMessage ?? 'Los datos del tablero no son válidos.';
+    case 401:
+      return 'Tu sesión expiró. Vuelve a iniciar sesión.';
+    case 403:
+      return 'No tienes permiso para consultar estas tareas.';
+    case 404:
+      return apiMessage ?? 'No se encontró el proyecto solicitado.';
+    case 409:
+      return apiMessage ?? 'La operación entra en conflicto con el estado actual.';
+    case 0:
+      return 'No se pudo conectar con el servidor. Verifica que esté en ejecución.';
+    default:
+      return apiMessage ?? 'Ocurrió un error inesperado. Inténtalo de nuevo.';
   }
 }

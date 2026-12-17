@@ -14,10 +14,20 @@ import { TaskService } from './task.service';
 describe('TaskBoardComponent', () => {
   let fixture: ComponentFixture<TaskBoardComponent>;
   let component: TaskBoardComponent;
-  const taskService = jasmine.createSpyObj<TaskService>('TaskService',
-    ['getBoard', 'create', 'moveToStage', 'listStatuses', 'listAreas', 'uploadAttachment', 'listAttachments']);
-  const projectService = jasmine.createSpyObj<ProjectService>('ProjectService',
-    ['list', 'listAssignments', 'updateStageColors']);
+  const taskService = jasmine.createSpyObj<TaskService>('TaskService', [
+    'getBoard',
+    'create',
+    'moveToStage',
+    'listStatuses',
+    'listAreas',
+    'uploadAttachment',
+    'listAttachments'
+  ]);
+  const projectService = jasmine.createSpyObj<ProjectService>('ProjectService', [
+    'list',
+    'listAssignments',
+    'updateStageColors'
+  ]);
   const realtimeService = jasmine.createSpyObj<RealtimeService>('RealtimeService', ['changes']);
 
   const stageChanged = (projectId: string): ProjectChangeEvent => ({
@@ -30,19 +40,18 @@ describe('TaskBoardComponent', () => {
     occurredAt: '2026-11-27T10:00:00'
   });
 
-  const task = (
-    id: string,
-    title: string,
-    stageId: string | null,
-    statusName = 'Pendiente'
-  ): Task => ({
+  const task = (id: string, title: string, stageId: string | null, statusName = 'Pendiente'): Task => ({
     id,
     projectId: 'project-1',
     title,
     description: null,
     status: {
-      id: 'status-1', name: statusName, color: '#EF4444', order: 1,
-      isDefault: true, isSystem: false
+      id: 'status-1',
+      name: statusName,
+      color: '#EF4444',
+      order: 1,
+      isDefault: true,
+      isSystem: false
     },
     area: null,
     assignee: null,
@@ -70,7 +79,8 @@ describe('TaskBoardComponent', () => {
 
   beforeEach(async () => {
     sessionStorage.removeItem('sage.active-project');
-    taskService.create.calls.reset(); taskService.uploadAttachment.calls.reset();
+    taskService.create.calls.reset();
+    taskService.uploadAttachment.calls.reset();
     taskService.listAttachments.and.returnValue(of([]));
     taskService.getBoard.and.returnValue(of(board));
     taskService.create.and.returnValue(of(task('created', 'Nueva tarea', null)));
@@ -78,17 +88,24 @@ describe('TaskBoardComponent', () => {
     taskService.listStatuses.and.returnValue(of([]));
     taskService.listAreas.and.returnValue(of([]));
     projectService.listAssignments.and.returnValue(of([]));
-    projectService.list.and.returnValue(of([
-      { id: 'project-1', name: 'Obra Norte' },
-      { id: 'project-2', name: 'Obra Sur' }
-    ] as unknown as Project[]));
+    projectService.list.and.returnValue(
+      of([
+        { id: 'project-1', name: 'Obra Norte' },
+        { id: 'project-2', name: 'Obra Sur' }
+      ] as unknown as Project[])
+    );
     projectService.updateStageColors.and.returnValue(of(undefined));
     realtimeService.changes.and.returnValue(() => undefined);
 
     await TestBed.configureTestingModule({
       imports: [TaskBoardComponent],
       providers: [
-        { provide: AuthService, useValue: { session: signal({ accessToken: 'token', user: { id: 'admin', tenantId: 'tenant', role: 'ADMIN' } }) } },
+        {
+          provide: AuthService,
+          useValue: {
+            session: signal({ accessToken: 'token', user: { id: 'admin', tenantId: 'tenant', role: 'ADMIN' } })
+          }
+        },
         { provide: InventoryService, useValue: { listMaterials: () => of({ materials: [], totalPages: 0 }) } },
         { provide: TaskService, useValue: taskService },
         { provide: ProjectService, useValue: projectService },
@@ -103,8 +120,7 @@ describe('TaskBoardComponent', () => {
 
   it('groups stages with the same name into one column', () => {
     const columns = component.columns();
-    expect(columns.map(column => column.name))
-      .toEqual(['Cimentación', 'Estructura', 'Sin etapa']);
+    expect(columns.map(column => column.name)).toEqual(['Cimentación', 'Estructura', 'Sin etapa']);
     expect(columns[0].stages.length).toBe(2);
     expect(columns[0].tasks.map(item => item.id)).toEqual(['task-1']);
     expect(columns[2].tasks.map(item => item.id)).toEqual(['task-3']);
@@ -144,9 +160,13 @@ describe('TaskBoardComponent', () => {
     component.onNewTitle({ target: { value: 'Nueva tarea' } } as unknown as Event);
     component.submitAdd(column, { preventDefault: () => undefined } as Event);
 
-    expect(taskService.create).toHaveBeenCalledWith('project-1', jasmine.objectContaining({
-      title: 'Nueva tarea', stageId: 'stage-1'
-    }));
+    expect(taskService.create).toHaveBeenCalledWith(
+      'project-1',
+      jasmine.objectContaining({
+        title: 'Nueva tarea',
+        stageId: 'stage-1'
+      })
+    );
     expect(component.addingIn()).toBeNull();
   });
 
@@ -155,9 +175,13 @@ describe('TaskBoardComponent', () => {
     component.onNewTitle({ target: { value: 'Tarea suelta' } } as unknown as Event);
     component.submitAdd(component.emptyColumn, { preventDefault: () => undefined } as Event);
 
-    expect(taskService.create).toHaveBeenCalledWith('project-1', jasmine.objectContaining({
-      title: 'Tarea suelta', stageId: null
-    }));
+    expect(taskService.create).toHaveBeenCalledWith(
+      'project-1',
+      jasmine.objectContaining({
+        title: 'Tarea suelta',
+        stageId: null
+      })
+    );
   });
 
   it('moves a dropped task to the stage of its own project', () => {
@@ -203,8 +227,7 @@ describe('TaskBoardComponent', () => {
 
   it('recarga el tablero cuando SSE avisa de un cambio de etapa visible', fakeAsync(() => {
     taskService.getBoard.calls.reset();
-    const handler = realtimeService.changes.calls.mostRecent().args[0] as
-      (event: ProjectChangeEvent) => void;
+    const handler = realtimeService.changes.calls.mostRecent().args[0] as (event: ProjectChangeEvent) => void;
 
     handler(stageChanged('project-1'));
 
@@ -217,8 +240,7 @@ describe('TaskBoardComponent', () => {
     component.activeProject.setProject('project-1');
     fixture.detectChanges();
     taskService.getBoard.calls.reset();
-    const handler = realtimeService.changes.calls.mostRecent().args[0] as
-      (event: ProjectChangeEvent) => void;
+    const handler = realtimeService.changes.calls.mostRecent().args[0] as (event: ProjectChangeEvent) => void;
 
     handler(stageChanged('project-2'));
     tick(150);
@@ -243,8 +265,7 @@ describe('TaskBoardComponent', () => {
 
   it('recarga el estado real del servidor si falla el guardado del color', () => {
     const column = component.columns()[0];
-    projectService.updateStageColors.and.returnValue(
-      throwError(() => new HttpErrorResponse({ status: 500 })));
+    projectService.updateStageColors.and.returnValue(throwError(() => new HttpErrorResponse({ status: 500 })));
     taskService.getBoard.calls.reset();
 
     component.setStageColor(column, 'TOSCA');
@@ -256,8 +277,7 @@ describe('TaskBoardComponent', () => {
 
   it('agrupa varios avisos de etapa en una sola recarga', fakeAsync(() => {
     taskService.getBoard.calls.reset();
-    const handler = realtimeService.changes.calls.mostRecent().args[0] as
-      (event: ProjectChangeEvent) => void;
+    const handler = realtimeService.changes.calls.mostRecent().args[0] as (event: ProjectChangeEvent) => void;
 
     handler(stageChanged('project-1'));
     handler(stageChanged('project-2'));
@@ -287,18 +307,23 @@ describe('TaskBoardComponent', () => {
     expect(stop).toHaveBeenCalled();
   });
   it('validates attachments before creating and never recreates a task after an upload failure', () => {
-    component.openAdd(component.emptyColumn); component.newTitle.set('Nueva tarea');
+    component.openAdd(component.emptyColumn);
+    component.newTitle.set('Nueva tarea');
     component.creationFiles.set([new File([], 'empty')]);
-    component.submitAdd(component.emptyColumn, new Event('submit')); expect(taskService.create).not.toHaveBeenCalled();
-    const file = new File(['data'], 'plan.pdf'); component.creationFiles.set([file]);
+    component.submitAdd(component.emptyColumn, new Event('submit'));
+    expect(taskService.create).not.toHaveBeenCalled();
+    const file = new File(['data'], 'plan.pdf');
+    component.creationFiles.set([file]);
     taskService.uploadAttachment.and.returnValue(throwError(() => ({ status: 400 })));
-    component.submitAdd(component.emptyColumn, new Event('submit')); fixture.detectChanges();
+    component.submitAdd(component.emptyColumn, new Event('submit'));
+    fixture.detectChanges();
     expect(taskService.create).toHaveBeenCalledTimes(1);
-    expect(taskService.create.calls.mostRecent().args[1]).not.toEqual(jasmine.objectContaining({ files: jasmine.anything() }));
+    expect(taskService.create.calls.mostRecent().args[1]).not.toEqual(
+      jasmine.objectContaining({ files: jasmine.anything() })
+    );
     expect(taskService.uploadAttachment).toHaveBeenCalledOnceWith('project-1', 'created', file);
     expect(component.resourceTask()?.id).toBe('created');
     expect(fixture.nativeElement.textContent).toContain('La tarea ya fue creada');
     expect(fixture.nativeElement.textContent).toContain('No se pudo subir');
   });
-
 });

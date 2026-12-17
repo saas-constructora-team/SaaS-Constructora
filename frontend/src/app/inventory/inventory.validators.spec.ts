@@ -10,7 +10,7 @@ describe('Inventory draft validators', () => {
   });
   it('accepts zero prices but rejects negative or nonnumeric prices', () => {
     expect(new FormControl(0, finiteNumber(true)).valid).toBeTrue();
-    expect(new FormControl(12.50, finiteNumber(true)).valid).toBeTrue();
+    expect(new FormControl(12.5, finiteNumber(true)).valid).toBeTrue();
     for (const value of [-1, NaN, Infinity, '12.50']) {
       expect(new FormControl(value, finiteNumber(true)).invalid).toBeTrue();
     }
