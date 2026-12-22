@@ -1,9 +1,10 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, effect } from '@angular/core';
+import { Component, inject, effect, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { safeReturnUrl } from '../core/navigation.utils';
 import { AuthService } from './auth.service';
+import { AuthBrandLockupComponent } from './components/auth-brand-lockup.component';
 import { LoginComponent } from './login.component';
 import { RegisterComponent } from './register.component';
 import { ForgotPasswordComponent } from './forgot-password.component';
@@ -14,19 +15,11 @@ import { ResetPasswordComponent } from './reset-password.component';
 @Component({
   selector: 'app-auth',
   standalone: true,
-  imports: [CommonModule, LoginComponent, RegisterComponent, ForgotPasswordComponent, ResetPasswordComponent],
+  imports: [CommonModule, AuthBrandLockupComponent, LoginComponent, RegisterComponent, ForgotPasswordComponent, ResetPasswordComponent],
   template: `
     <div class="auth-layout" [class.auth-layout--register]="view === 'register'">
       <aside class="auth-brand-panel" aria-label="SaaS Constructora">
-        <div class="auth-brand-lockup">
-          <span class="auth-brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 40 40" fill="none">
-              <path d="M6 33V15.5L20 7l14 8.5V33H6Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
-              <path d="M14 33V22h12v11M11 17h.01M20 17h.01M29 17h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-            </svg>
-          </span>
-          <span class="auth-brand-wordmark"><strong>SaaS</strong> Constructora<small>GESTIÓN DE OBRA</small></span>
-        </div>
+        <app-auth-brand-lockup />
 
         <div class="auth-brand-copy">
           <p class="auth-brand-kicker"><span></span> TODO TU PROYECTO, EN UN SOLO LUGAR</p>
@@ -54,7 +47,11 @@ import { ResetPasswordComponent } from './reset-password.component';
         <div class="auth-card" [class.auth-card--register]="view === 'register'">
             @switch (view) {
               @case ('login') {
-                <app-login (forgot)="navigate('/recuperar-password')" (register)="navigate('/registro')"></app-login>
+                <app-login
+                  (forgot)="navigate('/recuperar-password')"
+                  (register)="navigate('/registro')"
+                  (authenticatingChange)="loginBusy.set($event)"
+                ></app-login>
               }
               @case ('register') {
                 <app-register (back)="navigate('/login')"></app-register>
@@ -80,12 +77,15 @@ export class AuthComponent {
   private readonly data = toSignal(this.route.data, { initialValue: this.route.snapshot.data });
   private readonly query = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
 
+  /** El login avisa cuando termina su tiempo mínimo en pantalla antes de navegar. */
+  readonly loginBusy = signal(false);
+
   get view(): string { return this.data()['view'] as string; }
   get resetToken(): string { return this.view === 'reset' ? this.query().get('token') ?? '' : ''; }
 
   constructor() {
     effect(() => {
-      if (this.auth.session() && (this.view === 'login' || this.view === 'register')) {
+      if (this.auth.session() && !this.loginBusy() && (this.view === 'login' || this.view === 'register')) {
         void this.router.navigateByUrl(safeReturnUrl(this.query().get('returnUrl')), { replaceUrl: true });
       }
     });

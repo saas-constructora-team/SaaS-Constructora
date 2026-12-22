@@ -8,6 +8,7 @@ import {
   OnDestroy,
   Output,
   ViewChild,
+  computed,
   inject,
   signal
 } from '@angular/core';
@@ -15,6 +16,8 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { GoogleClientIdService } from './auth.config';
 import { GoogleIdentityApi } from './auth.model';
 import { AuthService, authErrorMessage } from './auth.service';
+import { LOGIN_LOADING_MIN_MS } from './login-loading/login-loading.config';
+import { LoginLoadingComponent } from './login-loading/login-loading.component';
 
 type GoogleState = 'loading' | 'ready' | 'unconfigured' | 'unavailable';
 
@@ -24,7 +27,7 @@ const GOOGLE_RETRY_MS = 250;
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, LoginLoadingComponent],
   template: `
     <div class="auth-form-heading">
       <p class="auth-brand">SaaS Constructora</p>
@@ -105,6 +108,10 @@ const GOOGLE_RETRY_MS = 250;
     @if (googleLoading()) {
       <p class="auth-hint">Verificando cuenta de Google…</p>
     }
+
+    @if (showLoading()) {
+      <app-login-loading />
+    }
   `,
   styles: []
 })
@@ -116,16 +123,20 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
 
   @Output() readonly forgot = new EventEmitter<void>();
   @Output() readonly register = new EventEmitter<void>();
+  @Output() readonly authenticatingChange = new EventEmitter<boolean>();
 
   @ViewChild('googleSlot', { static: true })
   private googleSlot!: ElementRef<HTMLDivElement>;
   private googleTimer: ReturnType<typeof setTimeout> | null = null;
+  private loadingTimer: ReturnType<typeof setTimeout> | null = null;
   private destroyed = false;
 
   readonly loading = signal(false);
   readonly googleLoading = signal(false);
   readonly error = signal<string | null>(null);
   readonly googleState = signal<GoogleState>('loading');
+
+  readonly showLoading = signal(false);
 
   readonly form = this.fb.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
@@ -143,6 +154,9 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
     this.destroyed = true;
     if (this.googleTimer) {
       clearTimeout(this.googleTimer);
+    }
+    if (this.loadingTimer) {
+      clearTimeout(this.loadingTimer);
     }
   }
 
@@ -164,7 +178,10 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
     this.error.set(null);
     this.loading.set(true);
     this.auth.login(this.form.getRawValue()).subscribe({
-      next: () => this.loading.set(false),
+      next: () => {
+        this.loading.set(false);
+        this.startLoading();
+      },
       error: (err) => {
         this.loading.set(false);
         this.error.set(authErrorMessage(err));
@@ -176,13 +193,32 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
     this.error.set(null);
     this.googleLoading.set(true);
     this.auth.google({ idToken }).subscribe({
-      next: () => this.googleLoading.set(false),
+      next: () => {
+        this.googleLoading.set(false);
+        this.startLoading();
+      },
       error: (err) => {
         this.googleLoading.set(false);
         this.error.set(authErrorMessage(err));
       }
     });
   }
+
+  private startLoading(): void {
+    if (this.loadingTimer) {
+      clearTimeout(this.loadingTimer);
+    }
+    this.showLoading.set(true);
+    this.authenticatingChange.emit(true);
+
+    if (LOGIN_LOADING_MIN_MS > 0) {
+      this.loadingTimer = setTimeout(() => {
+        this.showLoading.set(false);
+        this.authenticatingChange.emit(false);
+      }, LOGIN_LOADING_MIN_MS);
+    }
+  }
+
 
   /**
    * Carga Google Identity Services (script agregado en index.html) y renderiza
