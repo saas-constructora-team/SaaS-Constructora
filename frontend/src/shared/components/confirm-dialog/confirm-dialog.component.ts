@@ -29,6 +29,12 @@ import { UiDialogComponent } from '../ui-dialog.component';
     :host ::ng-deep dialog::backdrop {
       animation: confirm-dialog-backdrop 120ms ease-out both;
     }
+    :host ::ng-deep dialog header button {
+      border: none;
+      background: transparent;
+      border-radius: 0;
+      padding: 0;
+    }
     @keyframes confirm-dialog-appear {
       from { opacity: 0; transform: scale(0.94) translateY(12px); }
       to { opacity: 1; transform: scale(1) translateY(0); }
