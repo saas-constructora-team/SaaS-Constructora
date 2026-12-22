@@ -3,11 +3,19 @@
 ## 1. Patrón Arquitectónico, Modularidad y Visión Hexagonal
 - **Patrón:** Feature-Driven Architecture (Monolito Modular en frontend). Organizado por capacidades/módulos del negocio (*features*) para mantener alta cohesión y bajo acoplamiento.
 - **Visión a futuro (Arquitectura Hexagonal):** Diseñar los módulos de forma que las reglas de presentación, validaciones y casos de uso de UI no dependan directamente del framework ni del transporte HTTP. Mantener fronteras claras entre el núcleo/aplicación del módulo, los puertos (interfaces de acceso a datos, sesión o almacenamiento) y los adaptadores (cliente HTTP, interceptores JWT, mapeadores de DTOs).
-- **Estructura de Directorios:**
-  - `src/app/`: Rutas y vistas de la aplicación (Next.js App Router / React Router).
-  - `src/features/`: Módulos funcionales (`identity`, `projects`, `site-log`, `documents`).
-  - `src/shared/`: UI Library genérica (`components/`, `api/` con cliente configurado e interceptores JWT, `utils/`).
-  - `src/types/`: Tipos globales e interfaces compartidas.
+- **Estructura de Directorios (Angular 21 standalone):**
+  - `src/app/`: Composition root: `main.ts`, `app.config.ts`, `app.routes.ts`, `app.component.*` y `shell/` / `pages/` de la aplicación.
+  - `src/features/`: Módulos funcionales (`identity`, `projects`, `tasks`, `inventory`, `site-log`, `stats`; `documents` se crea cuando se implemente). Cada feature expone un `index.ts` con su **API pública** (servicios, guards, resolvers y tipos); los componentes y rutas se importan directamente para preservar lazy-loading.
+  - `src/shared/`: UI Library genérica e infraestructura (`components/` puro, `api/` con `api-url`, `auth.interceptor`, `auth-token.port`, `api-error`, `realtime.service`, y `utils/`). **Nunca** depende de `features/` ni de `app/`.
+  - `src/types/`: Contratos globales idénticos a los DTOs de la API (`api-error.ts`, `authorization.ts`, `project.ts`, `session.ts`).
+
+**Aliases TypeScript** (definidos en `tsconfig.json`; se usa `@contracts/*` en lugar de `@types/*` para no colisionar con `node_modules/@types`):
+`@app/*` → `src/app/*` · `@features/*` → `src/features/*` · `@shared/*` → `src/shared/*` · `@contracts/*` → `src/types/*`.
+
+**Reglas de frontera (verificables con `npm run check:arch`):**
+1. Dentro de un feature o de `shared`: imports relativos.
+2. Entre zonas distintas: alias absoluto; de feature a feature **siempre** al barrel `@features/<nombre>`, nunca a ficheros internos (salvo componentes/rutas del composition root).
+3. Dirección de dependencias: `app` → `features` → `shared` / `types`; `shared` y `types` jamás importan desde `features` ni `app`. Las dependencias de sesión en `shared/api` se inyectan mediante puertos (`AUTH_ACCESS_TOKEN`), provistos desde `app.config.ts`.
 
 ## 2. Principios SOLID y Calidad de Código
 El código debe ser **legible, fácil de entender y escalable**, priorizando claridad, nombres explícitos y funciones o componentes acotados:
