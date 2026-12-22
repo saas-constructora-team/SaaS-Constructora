@@ -90,15 +90,15 @@ frontend/src/
 En `tsconfig.json` (heredado por `tsconfig.app.json` y `tsconfig.spec.json`, sin tocar `angular.json`):
 
 ```json
-"baseUrl": ".",
 "paths": {
-  "@app/*": ["src/app/*"],
-  "@features/*": ["src/features/*"],
-  "@shared/*": ["src/shared/*"],
-  "@contracts/*": ["src/types/*"]
+  "@app/*": ["./src/app/*"],
+  "@features/*": ["./src/features/*"],
+  "@shared/*": ["./src/shared/*"],
+  "@contracts/*": ["./src/types/*"]
 }
 ```
 
+> **Sin `baseUrl`:** está deprecado en TypeScript 5.x (y marcado como error por el IDE/LS). Con `moduleResolution: "bundler"`, `paths` admite rutas relativas al `tsconfig.json` (`./src/...`), por lo que `baseUrl` es innecesario.
 > **Por qué `@contracts/*` y no `@types/*`:** `@types/*` colisiona con la resolución de `node_modules/@types` de TypeScript.
 
 **Reglas de importación (aplicadas por codemod):**
@@ -127,7 +127,7 @@ Guardar el output como baseline (incluidas las advertencias de budgets preexiste
 
 ### Fase 1 — Aliases + movimientos mecánicos (`git mv`)
 
-1. Añadir `baseUrl`/`paths` a `tsconfig.json`.
+1. Añadir `paths` (con valores `./src/...`, sin `baseUrl`) a `tsconfig.json`.
 2. Generar `moves.json` explícito con los 110 destinos (tabla del §2; sin heurísticas).
 3. Ejecutar `git mv` para cada fichero, creando la nueva estructura. `git mv` conserva historial y detecta renames.
 4. Codemod determinista (script temporal en `/tmp/opencode/reorg/`, **no commiteado**) sobre todos los `.ts`:
