@@ -4,7 +4,7 @@ import { of, Subject, throwError } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 import { LoginResponse } from '../auth/auth.model';
 import { InvitationService } from '../auth/invitation.service';
-import { ProjectService } from '@features/projects/project.service';
+import { ProjectService } from '@features/projects';
 import { InviteWorkerFormComponent } from './invite-worker-form.component';
 import { InviteWorkerResponse } from '../auth/invitation.model';
 

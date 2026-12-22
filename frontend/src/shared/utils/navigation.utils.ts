@@ -1,4 +1,4 @@
-import { LoginResponse } from '@features/identity/auth/auth.model';
+import { LoginResponse } from '@features/identity';
 
 /** Only implemented private destinations may be used as a login return URL. */
 export function safeReturnUrl(value: string | null): string {

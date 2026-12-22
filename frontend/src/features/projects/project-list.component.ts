@@ -10,7 +10,7 @@ import { ProjectFormComponent } from './project-form.component';
 import { ProjectAssignmentsComponent } from './project-assignments.component';
 import { ProjectStagesComponent } from './project-stages.component';
 import { ProjectService, projectErrorMessage } from './project.service';
-import { AuthService } from '@features/identity/auth/auth.service';
+import { AuthService } from '@features/identity';
 
 /**
  * Listado de los proyectos de la empresa del usuario autenticado.

@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { Component, HostListener, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { LucideArrowLeft, LucidePalette, LucideSquarePen, LucideUsers } from '@lucide/angular';
-import { AuthService } from '@features/identity/auth/auth.service';
+import { AuthService } from '@features/identity';
 import { watchProjectChanges } from './application/project-changes';
 import { RealtimeService } from '@shared/api/realtime.service';
 import { ProjectAssignmentsComponent } from './project-assignments.component';

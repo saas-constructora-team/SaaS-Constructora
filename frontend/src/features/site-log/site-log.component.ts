@@ -1,12 +1,12 @@
 import { CommonModule } from '@angular/common';
 import { Component, effect, HostListener, OnDestroy, inject, signal, untracked } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { AuthService } from '@features/identity/auth/auth.service';
-import { ActiveProjectService } from '@features/projects/application/active-project.service';
-import { watchProjectChanges } from '@features/projects/application/project-changes';
+import { AuthService } from '@features/identity';
+import { ActiveProjectService } from '@features/projects';
+import { watchProjectChanges } from '@features/projects';
 import { RealtimeService } from '@shared/api/realtime.service';
 import { ProjectAssignment } from '@contracts/project';
-import { ProjectService, projectErrorMessage } from '@features/projects/project.service';
+import { ProjectService, projectErrorMessage } from '@features/projects';
 import { SiteLogEntry, SiteLogRecordRequest, SiteLogStatus, SiteLogType } from './site-log.model';
 import { SiteLogService, siteLogErrorMessage } from './site-log.service';
 

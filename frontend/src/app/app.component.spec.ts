@@ -6,15 +6,15 @@ import { NavigationEnd, provideRouter, Router, withComponentInputBinding } from 
 import { RouterTestingHarness } from '@angular/router/testing';
 import { filter, firstValueFrom, NEVER, of, tap } from 'rxjs';
 import { routes } from './app.routes';
-import { AuthService } from '@features/identity/auth/auth.service';
+import { AuthService } from '@features/identity';
 import { AuthComponent } from '@features/identity/auth/auth.component';
-import { LoginResponse } from '@features/identity/auth/auth.model';
-import { ProjectService } from '@features/projects/project.service';
+import { LoginResponse } from '@features/identity';
+import { ProjectService } from '@features/projects';
 import { ProjectListComponent } from '@features/projects/project-list.component';
-import { UserService } from '@features/identity/users/user.service';
-import { InvitationService } from '@features/identity/auth/invitation.service';
-import { SessionNavigationService } from '@features/identity/application/session-navigation.service';
-import { StatsService } from '@features/stats/stats.service';
+import { UserService } from '@features/identity';
+import { InvitationService } from '@features/identity';
+import { SessionNavigationService } from '@features/identity';
+import { StatsService } from '@features/stats';
 
 const loggedIn: LoginResponse = { accessToken: 'opaque-test-token', tokenType: 'Bearer', expiresInSeconds: 3600,
   user: { id: 'user', tenantId: 'tenant', email: 'admin@example.com', fullName: 'Admin', role: 'ADMIN' } };

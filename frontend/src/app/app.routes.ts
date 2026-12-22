@@ -1,10 +1,10 @@
 import { AcceptInvitationComponent } from '@features/identity/auth/accept-invitation.component';
 import { Routes } from '@angular/router';
 import { AuthComponent } from '@features/identity/auth/auth.component';
-import { authGuard } from '@features/identity/application/auth.guard';
+import { authGuard } from '@features/identity';
 import { PrivateShellComponent } from './shell/private-shell.component';
 import { NavigationMessageComponent } from './pages/navigation-message.component';
-import { routeRole } from '@features/identity/application/route-role.resolver';
+import { routeRole } from '@features/identity';
 import { ProjectListComponent } from '@features/projects/project-list.component';
 import { SiteLogComponent } from '@features/site-log/site-log.component';
 import { usersRoutes } from '@features/identity/users/users.routes';

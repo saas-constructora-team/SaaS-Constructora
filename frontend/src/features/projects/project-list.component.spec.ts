@@ -2,12 +2,12 @@ import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testin
 import { signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { of } from 'rxjs';
-import { AuthService } from '@features/identity/auth/auth.service';
+import { AuthService } from '@features/identity';
 import { RealtimeService } from '@shared/api/realtime.service';
 import { Project, ProjectAssignment, ProjectChangeEvent, ProjectStage } from '@contracts/project';
 import { ProjectService } from './project.service';
 import { ProjectListComponent } from './project-list.component';
-import { UserService } from '@features/identity/users/user.service';
+import { UserService } from '@features/identity';
 
 describe('ProjectListComponent', () => {
   let fixture: ComponentFixture<ProjectListComponent>;

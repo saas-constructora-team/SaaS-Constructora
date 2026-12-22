@@ -1,5 +1,5 @@
 import { routes } from '@app/app.routes';
-import { authGuard } from '@features/identity/application/auth.guard';
+import { authGuard } from '@features/identity';
 import { ProjectInventoryComponent } from './project-inventory.component';
 import { InventoryProjectListComponent } from './inventory-project-list.component';
 

@@ -12,7 +12,7 @@ import {
 } from '@lucide/angular';
 import { Component, Input, inject, OnInit, signal, computed, DestroyRef } from '@angular/core';
 import { Project, ProjectAssignment } from '@contracts/project';
-import { ProjectService } from '@features/projects/project.service';
+import { ProjectService } from '@features/projects';
 import { UserDirectoryRecord } from './user.model';
 import { InviteWorkerFormComponent } from './invite-worker-form.component';
 import { UserService } from './user.service';
@@ -22,7 +22,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { PermissionService } from '../application/permission.service';
 import { LoginResponse } from '../auth/auth.model';
 import { AuthService } from '../auth/auth.service';
-import { ActiveProjectService } from '@features/projects/application/active-project.service';
+import { ActiveProjectService } from '@features/projects';
 
 type PermissionAction = 'promote' | 'demote'
   | 'grantPersonnel' | 'revokePersonnel'

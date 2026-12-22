@@ -1,12 +1,12 @@
 import { signal } from '@angular/core';
-import { AuthService } from '@features/identity/auth/auth.service';
-import { InventoryService } from '@features/inventory/inventory.service';
+import { AuthService } from '@features/identity';
+import { InventoryService } from '@features/inventory';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { RealtimeService } from '@shared/api/realtime.service';
 import { Project, ProjectChangeEvent } from '@contracts/project';
-import { ProjectService } from '@features/projects/project.service';
+import { ProjectService } from '@features/projects';
 import { Task, TaskBoard } from './task.model';
 import { TaskBoardComponent } from './task-board.component';
 import { TaskService } from './task.service';

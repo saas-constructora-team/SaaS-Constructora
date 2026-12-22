@@ -5,8 +5,8 @@ import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angu
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Observable, Subject, catchError, combineLatest, map, of, startWith, switchMap } from 'rxjs';
-import { AuthService } from '@features/identity/auth/auth.service';
-import { ProjectService } from '@features/projects/project.service';
+import { AuthService } from '@features/identity';
+import { ProjectService } from '@features/projects';
 import { Project } from '@contracts/project';
 import { InventoryService, inventoryErrorMessage } from './inventory.service';
 import { InventoryOperation, InventoryOperationDraft, InventorySnapshot } from './inventory.model';

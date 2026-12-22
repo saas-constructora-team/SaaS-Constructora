@@ -11,17 +11,17 @@ import {
   LucideSquarePen,
   LucideX
 } from '@lucide/angular';
-import { watchProjectChanges } from '@features/projects/application/project-changes';
+import { watchProjectChanges } from '@features/projects';
 import { RealtimeService } from '@shared/api/realtime.service';
-import { ActiveProjectService } from '@features/projects/application/active-project.service';
+import { ActiveProjectService } from '@features/projects';
 import {
   Project,
   ProjectAssignment,
   StageColor,
   UpdateStageColorsRequest
 } from '@contracts/project';
-import { ProjectService, projectErrorMessage } from '@features/projects/project.service';
-import { STAGE_COLORS, stageColorToken as resolveStageColorToken, stageNameKey } from '@features/projects/stage-colors';
+import { ProjectService, projectErrorMessage } from '@features/projects';
+import { STAGE_COLORS, stageColorToken as resolveStageColorToken, stageNameKey } from '@features/projects';
 import {
   AreaDetails,
   AreaTipo,

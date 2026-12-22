@@ -3,12 +3,12 @@ import { Component, DestroyRef, EventEmitter, Input, OnInit, Output, computed, e
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { from, of, catchError, concatMap, finalize, tap } from 'rxjs';
-import { AuthService } from '@features/identity/auth/auth.service';
-import { PermissionService } from '@features/identity/application/permission.service';
+import { AuthService } from '@features/identity';
+import { PermissionService } from '@features/identity';
 import { safeHttpError } from '@shared/api/api-error';
 import { UiDialogComponent } from '@shared/components/ui-dialog.component';
-import { InventoryService } from '@features/inventory/inventory.service';
-import { InventoryMaterial } from '@features/inventory/inventory.model';
+import { InventoryService } from '@features/inventory';
+import { InventoryMaterial } from '@features/inventory';
 import { finiteNumber, notBlank } from '@shared/utils/form-validators';
 import { Task } from './task.model';
 import { TaskAttachment, taskFileError } from './task-attachment.model';

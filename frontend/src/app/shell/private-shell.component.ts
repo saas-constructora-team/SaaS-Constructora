@@ -1,6 +1,6 @@
 import { Component, computed, HostListener, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { AuthService } from '@features/identity/auth/auth.service';
+import { AuthService } from '@features/identity';
 import {
   LucideBookOpen,
   LucideBoxes,
@@ -14,10 +14,10 @@ import {
 } from '@lucide/angular';
 import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { catchError, filter, of, switchMap } from 'rxjs';
-import { ActiveProjectService } from '@features/projects/application/active-project.service';
+import { ActiveProjectService } from '@features/projects';
 import { ConfirmDialogComponent } from '@shared/components/confirm-dialog/confirm-dialog.component';
-import { PermissionService } from '@features/identity/application/permission.service';
-import { TenantOption } from '@features/identity/auth/auth.model';
+import { PermissionService } from '@features/identity';
+import { TenantOption } from '@features/identity';
 
 @Component({
   selector: 'app-private-shell',

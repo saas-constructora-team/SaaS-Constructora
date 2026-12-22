@@ -4,11 +4,11 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { catchError, combineLatest, map, of, startWith, Subject, switchMap } from 'rxjs';
-import { AuthService } from '@features/identity/auth/auth.service';
-import { LoginResponse } from '@features/identity/auth/auth.model';
+import { AuthService } from '@features/identity';
+import { LoginResponse } from '@features/identity';
 import { safeHttpError } from '@shared/api/api-error';
 import { Project } from '@contracts/project';
-import { ProjectService } from '@features/projects/project.service';
+import { ProjectService } from '@features/projects';
 
 @Component({
   selector: 'app-inventory-project-list', standalone: true,

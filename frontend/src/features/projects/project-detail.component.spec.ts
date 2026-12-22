@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { of } from 'rxjs';
-import { AuthService } from '@features/identity/auth/auth.service';
+import { AuthService } from '@features/identity';
 import { RealtimeService } from '@shared/api/realtime.service';
 import { ProjectDetailComponent } from './project-detail.component';
 import { Project, ProjectAssignment, ProjectStage } from '@contracts/project';

@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { fakeAsync, flushMicrotasks, TestBed, tick } from '@angular/core/testing';
-import { AuthService } from '@features/identity/auth/auth.service';
+import { AuthService } from '@features/identity';
 import { ProjectChangeEvent } from '@contracts/project';
 import { RealtimeService } from './realtime.service';
 

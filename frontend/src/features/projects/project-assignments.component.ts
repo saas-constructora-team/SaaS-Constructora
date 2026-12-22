@@ -4,8 +4,8 @@ import { Component, EventEmitter, Input, OnInit, Output, computed, inject, signa
 import { forkJoin } from 'rxjs';
 import { ProjectAssignment } from '@contracts/project';
 import { ProjectService, projectErrorMessage } from './project.service';
-import { UserSummary } from '@features/identity/users/user.model';
-import { UserService } from '@features/identity/users/user.service';
+import { UserSummary } from '@features/identity';
+import { UserService } from '@features/identity';
 
 /**
  * Gestión de los usuarios asignados a un proyecto. Solo se muestra a ADMIN,

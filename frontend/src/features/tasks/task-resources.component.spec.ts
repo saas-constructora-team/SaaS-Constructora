@@ -3,11 +3,11 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { of, Subject, throwError } from 'rxjs';
-import { AuthService } from '@features/identity/auth/auth.service';
-import { LoginResponse } from '@features/identity/auth/auth.model';
-import { PermissionService } from '@features/identity/application/permission.service';
-import { InventoryService } from '@features/inventory/inventory.service';
-import { ConsumptionResultResponse } from '@features/inventory/inventory.model';
+import { AuthService } from '@features/identity';
+import { LoginResponse } from '@features/identity';
+import { PermissionService } from '@features/identity';
+import { InventoryService } from '@features/inventory';
+import { ConsumptionResultResponse } from '@features/inventory';
 import { Task } from './task.model';
 import { TaskService } from './task.service';
 import { TaskResourcesComponent } from './task-resources.component';

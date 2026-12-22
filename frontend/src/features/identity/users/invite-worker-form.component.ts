@@ -8,8 +8,8 @@ import { AuthService } from '../auth/auth.service';
 import { InvitationService, invitationError } from '../auth/invitation.service';
 import { DocumentType, InvitationRole, InviteWorkerResponse } from '../auth/invitation.model';
 import { PermissionService } from '../application/permission.service';
-import { ProjectService } from '@features/projects/project.service';
-import { ActiveProjectService } from '@features/projects/application/active-project.service';
+import { ProjectService } from '@features/projects';
+import { ActiveProjectService } from '@features/projects';
 
 @Component({
   selector: 'app-invite-worker-form', standalone: true,

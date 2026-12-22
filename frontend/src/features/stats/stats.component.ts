@@ -6,7 +6,7 @@ import * as echarts from 'echarts/core';
 import type { EChartsCoreOption } from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
 import { NgxEchartsDirective, provideEchartsCore } from 'ngx-echarts';
-import { ActiveProjectService } from '@features/projects/application/active-project.service';
+import { ActiveProjectService } from '@features/projects';
 import { MetricValue, ProjectProgressStat, StatsResponse } from './stats.model';
 import { StatsService, statsErrorMessage } from './stats.service';
 

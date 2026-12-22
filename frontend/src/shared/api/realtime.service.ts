@@ -1,5 +1,5 @@
 import { inject, Injectable, NgZone } from '@angular/core';
-import { AuthService } from '@features/identity/auth/auth.service';
+import { AuthService } from '@features/identity';
 import { ProjectChangeEvent } from '@contracts/project';
 import { apiUrl } from './api-url';
 

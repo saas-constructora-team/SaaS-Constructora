@@ -3,13 +3,13 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, Subject, throwError } from 'rxjs';
 import { Project, ProjectAssignment } from '@contracts/project';
-import { ProjectService } from '@features/projects/project.service';
+import { ProjectService } from '@features/projects';
 import { UserManagementComponent } from './user-management.component';
 import { UserService } from './user.service';
 import { AuthService } from '../auth/auth.service';
 import { LoginResponse } from '../auth/auth.model';
 import { UserDirectoryRecord } from './user.model';
-import { ActiveProjectService } from '@features/projects/application/active-project.service';
+import { ActiveProjectService } from '@features/projects';
 
 const admin: UserDirectoryRecord = { id: '1', email: 'admin@example.com', fullName: 'Admin User',
   role: 'ADMIN', active: true, canCreatePersonnel: true, canManageSiteLog: true,
