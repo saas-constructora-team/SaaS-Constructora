@@ -13,7 +13,7 @@ import {
   RegisterTenantResponse,
   ResetPasswordRequest,
   TenantOption
-} from './auth.model';
+} from '@contracts/session';
 
 import { AcceptInvitationRequest } from './invitation.model';
 import { SKIP_AUTH } from '@shared/api/auth.interceptor';

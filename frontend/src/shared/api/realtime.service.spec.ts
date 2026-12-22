@@ -1,7 +1,6 @@
-import { signal } from '@angular/core';
 import { fakeAsync, flushMicrotasks, TestBed, tick } from '@angular/core/testing';
-import { AuthService } from '@features/identity';
 import { ProjectChangeEvent } from '@contracts/project';
+import { AUTH_ACCESS_TOKEN } from './auth-token.port';
 import { RealtimeService } from './realtime.service';
 
 describe('RealtimeService', () => {
@@ -47,23 +46,7 @@ describe('RealtimeService', () => {
     await TestBed.configureTestingModule({
       providers: [
         RealtimeService,
-        {
-          provide: AuthService,
-          useValue: {
-            session: signal({
-              accessToken: 'token-123',
-              tokenType: 'Bearer',
-              expiresInSeconds: 3600,
-              user: {
-                id: 'user',
-                tenantId: 'tenant-1',
-                role: 'ADMIN',
-                fullName: 'Admin',
-                email: 'admin@example.com'
-              }
-            })
-          }
-        }
+        { provide: AUTH_ACCESS_TOKEN, useValue: () => 'token-123' }
       ]
     }).compileComponents();
 

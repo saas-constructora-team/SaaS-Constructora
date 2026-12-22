@@ -1,4 +1,4 @@
-import { LoginResponse } from '@features/identity';
+import { LoginResponse } from '@contracts/session';
 
 /** Only implemented private destinations may be used as a login return URL. */
 export function safeReturnUrl(value: string | null): string {

@@ -7,7 +7,7 @@ import { ProjectService } from '@features/projects';
 import { UserManagementComponent } from './user-management.component';
 import { UserService } from './user.service';
 import { AuthService } from '../auth/auth.service';
-import { LoginResponse } from '../auth/auth.model';
+import { LoginResponse } from '@contracts/session';
 import { UserDirectoryRecord } from './user.model';
 import { ActiveProjectService } from '@features/projects';
 

@@ -7,6 +7,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { filter, firstValueFrom, NEVER, of, tap } from 'rxjs';
 import { routes } from './app.routes';
 import { AuthService } from '@features/identity';
+import { AUTH_ACCESS_TOKEN } from '@shared/api/auth-token.port';
 import { AuthComponent } from '@features/identity/auth/auth.component';
 import { LoginResponse } from '@features/identity';
 import { ProjectService } from '@features/projects';
@@ -38,7 +39,8 @@ describe('Application routes', () => {
       } },
       { provide: ProjectService, useValue: { list: () => of([]) } },
       { provide: StatsService, useValue: { get: () => NEVER } },
-      { provide: UserService, useValue: { list: () => of([]) } }
+      { provide: UserService, useValue: { list: () => of([]) } },
+      { provide: AUTH_ACCESS_TOKEN, useValue: () => session()?.accessToken ?? null }
     ] });
     router = TestBed.inject(Router);
     TestBed.inject(SessionNavigationService);

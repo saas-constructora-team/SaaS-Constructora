@@ -4,7 +4,7 @@ import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angul
 import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
 import { AcceptInvitationComponent } from './accept-invitation.component';
 import { AuthService } from './auth.service';
-import { LoginResponse } from './auth.model';
+import { LoginResponse } from '@contracts/session';
 import { InvitationService } from './invitation.service';
 import { RouterTestingHarness } from '@angular/router/testing';
 

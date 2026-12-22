@@ -14,7 +14,7 @@ import {
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { GoogleClientIdService } from './auth.config';
-import { GoogleIdentityApi } from './auth.model';
+import { GoogleIdentityApi } from '@contracts/session';
 import { AuthService, authErrorMessage } from './auth.service';
 import { LOGIN_LOADING_MIN_MS } from './login-loading/login-loading.config';
 import { LoginLoadingComponent } from './login-loading/login-loading.component';

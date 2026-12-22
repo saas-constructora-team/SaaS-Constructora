@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { of, Subject, throwError } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
-import { LoginResponse } from '../auth/auth.model';
+import { LoginResponse } from '@contracts/session';
 import { InvitationService } from '../auth/invitation.service';
 import { ProjectService } from '@features/projects';
 import { InviteWorkerFormComponent } from './invite-worker-form.component';

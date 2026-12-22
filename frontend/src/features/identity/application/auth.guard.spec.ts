@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRouteSnapshot, provideRouter, Router, RouterStateSnapshot, UrlTree } from '@angular/router';
 import { signal } from '@angular/core';
 import { AuthService } from '../auth/auth.service';
-import { LoginResponse } from '../auth/auth.model';
+import { LoginResponse } from '@contracts/session';
 import { authGuard } from './auth.guard';
 import { permissionGuard } from './permission.guard';
 import { PermissionService } from './permission.service';

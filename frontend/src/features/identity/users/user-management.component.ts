@@ -20,7 +20,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, forkJoin, map, of, switchMap, throwError } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
 import { PermissionService } from '../application/permission.service';
-import { LoginResponse } from '../auth/auth.model';
+import { LoginResponse } from '@contracts/session';
 import { AuthService } from '../auth/auth.service';
 import { ActiveProjectService } from '@features/projects';
 

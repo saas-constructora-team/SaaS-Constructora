@@ -1,7 +1,7 @@
 /** API pública del feature `identity`: servicios, guards y contratos de sesión. */
 
 export { AuthService, authErrorMessage } from './auth/auth.service';
-export type { LoginResponse, TenantOption } from './auth/auth.model';
+export type { LoginResponse, TenantOption } from '@contracts/session';
 export { InvitationService, invitationError } from './auth/invitation.service';
 export { authGuard } from './application/auth.guard';
 export { permissionGuard } from './application/permission.guard';

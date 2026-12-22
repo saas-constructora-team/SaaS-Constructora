@@ -4,7 +4,7 @@ import { provideHttpClientTesting, HttpTestingController } from '@angular/common
 import { InvitationService } from './invitation.service';
 import { AuthService } from './auth.service';
 import { authInterceptor } from '@shared/api/auth.interceptor';
-import { LoginResponse } from './auth.model';
+import { LoginResponse } from '@contracts/session';
 import { InviteWorkerRequest } from './invitation.model';
 
 const request: InviteWorkerRequest = { fullName: 'Worker', documentType: 'NATIONAL_ID', documentNumber: '123',

@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { LoginResponse } from '../auth/auth.model';
+import { LoginResponse } from '@contracts/session';
 import { AuthService } from '../auth/auth.service';
 import { AuthorizationUserResponse, ProjectAuthorizationContext, TenantRole } from '@contracts/authorization';
 import { PermissionService } from './permission.service';

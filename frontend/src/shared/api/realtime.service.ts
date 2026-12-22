@@ -1,6 +1,6 @@
 import { inject, Injectable, NgZone } from '@angular/core';
-import { AuthService } from '@features/identity';
 import { ProjectChangeEvent } from '@contracts/project';
+import { AUTH_ACCESS_TOKEN } from './auth-token.port';
 import { apiUrl } from './api-url';
 
 interface ProjectChangeSubscriber {
@@ -19,7 +19,7 @@ interface ProjectChangeSubscriber {
 @Injectable({ providedIn: 'root' })
 export class RealtimeService {
 
-  private readonly auth = inject(AuthService);
+  private readonly readAccessToken = inject(AUTH_ACCESS_TOKEN);
   private readonly zone = inject(NgZone);
   private readonly subscribers = new Set<ProjectChangeSubscriber>();
   private controller: AbortController | null = null;
@@ -72,7 +72,7 @@ export class RealtimeService {
     if (this.controller || this.subscribers.size === 0) {
       return;
     }
-    const token = this.auth.session()?.accessToken;
+    const token = this.readAccessToken();
     if (!token) {
       this.scheduleRetry();
       return;
