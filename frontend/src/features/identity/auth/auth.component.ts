@@ -106,7 +106,7 @@ export class AuthComponent {
 
   constructor() {
     effect(() => {
-      if (this.auth.session() && !this.loginBusy() && (this.view === 'login' || this.view === 'register')) {
+      if (this.auth.session() && (this.view === 'login' || this.view === 'register')) {
         void this.router.navigateByUrl(safeReturnUrl(this.query().get('returnUrl')), { replaceUrl: true });
       }
     });

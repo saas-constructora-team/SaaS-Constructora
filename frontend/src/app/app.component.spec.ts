@@ -153,6 +153,8 @@ describe('Application routes', () => {
     const harness = await RouterTestingHarness.create('/app/proyectos');
     (harness.routeNativeElement!.querySelector('.sidebar-logout') as HTMLButtonElement).click();
     harness.detectChanges();
+    (harness.routeNativeElement!.querySelector('.confirm-btn--danger') as HTMLButtonElement).click();
+    harness.detectChanges();
     await harness.fixture.whenStable();
     expect(session()).toBeNull();
     expect(router.url).toBe('/login');
