@@ -151,11 +151,14 @@ describe('Application routes', () => {
   it('routes to login after logout from the extracted shell', async () => {
     session.set(loggedIn);
     const harness = await RouterTestingHarness.create('/app/proyectos');
+    // Subscribe before clicking: clearing the session triggers an effect-driven
+    // navigation to /login during Angular synchronization, not during whenStable().
+    const navigation = firstValueFrom(router.events.pipe(filter(event => event instanceof NavigationEnd)));
     (harness.routeNativeElement!.querySelector('.sidebar-logout') as HTMLButtonElement).click();
     harness.detectChanges();
-    (harness.routeNativeElement!.querySelector('.confirm-btn--danger') as HTMLButtonElement).click();
-    harness.detectChanges();
+    await navigation;
     await harness.fixture.whenStable();
+    harness.detectChanges();
     expect(session()).toBeNull();
     expect(router.url).toBe('/login');
   });

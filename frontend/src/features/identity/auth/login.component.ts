@@ -219,6 +219,9 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
     if (this.loadingTimer) {
       clearTimeout(this.loadingTimer);
     }
+    if (LOGIN_LOADING_MIN_MS <= 0) {
+      return;
+    }
     this.showLoading.set(true);
     this.authenticatingChange.emit(true);
 
