@@ -114,7 +114,8 @@ export class TaskResourcesComponent implements OnInit {
           this.initialFiles.map(file => ({
             file,
             status: 'failed',
-            error: 'No se pudo confirmar el permiso para subir este archivo.'
+            error:
+              'No se pudo confirmar el permiso para subir este archivo. La tarea sí se creó; adjunta los archivos cuando el permiso esté confirmado.'
           }))
         );
     }

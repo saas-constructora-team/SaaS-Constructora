@@ -1,6 +1,11 @@
 <app-ui-dialog [title]="task.title" [busy]="uploading() || consuming() || !!downloading()" (closed)="closed.emit()">
   @if (createdNow) {
     <p role="status">La tarea ya fue creada. Los errores de archivos o consumos no volverán a crearla.</p>
+    @if (uploads().length) {
+      <p role="status">
+        Los archivos se suben a esta tarea creada. Si alguno falla, puedes reintentar solo ese archivo.
+      </p>
+    }
   }
   @if (task.description) {
     <p>{{ task.description }}</p>

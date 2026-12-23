@@ -112,8 +112,9 @@ import { ActiveProjectService } from '@features/projects';
                 </select>
               </span>
               <span id="invite-project-help" class="invite-help"
-                >Si eliges un proyecto, al aceptar la invitación la persona quedará asignada a él. Luego puedes cambiar
-                la asignación desde el detalle del proyecto.</span
+                >Si eliges un proyecto, la persona quedará vinculada a ese proyecto (si ya es miembro activo de la
+                empresa, se asigna de inmediato; si no, al aceptar la invitación). La membresía del tenant no se
+                re-invita. Puedes invitarla a otros proyectos después.</span
               >
               @if (invalid('projectId')) {
                 <span class="field-error">{{ fieldError('projectId') }}</span>
@@ -473,6 +474,12 @@ export class InviteWorkerFormComponent {
   private recordResult(response: InviteWorkerResponse): void {
     this.sent.set(true);
     this.lastInvitation.set(response);
+    if (response.status === 'ACTIVE') {
+      this.success.set(
+        `${response.email} ya era miembro activo de la empresa. Se asignó al proyecto seleccionado (si no lo estaba).`
+      );
+      return;
+    }
     this.success.set(
       response.emailSent === true
         ? `Invitación registrada para ${response.email}. El sistema aceptó el envío del correo; esto no confirma su entrega. Está pendiente de aceptación. El acceso a proyectos se asigna posteriormente.`

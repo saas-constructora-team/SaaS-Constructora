@@ -87,6 +87,18 @@ describe('InviteWorkerFormComponent', () => {
     c.submit();
     expect(api.invite.calls.mostRecent().args[0].projectId).toBe('project');
   });
+
+  it('reports immediate project assignment when the person is already an active member', () => {
+    api.invite.and.returnValue(of({ ...response, status: 'ACTIVE', emailSent: true }));
+    const fixture = TestBed.createComponent(InviteWorkerFormComponent);
+    const c = fixture.componentInstance;
+    c.form.setValue({ ...valid, projectId: 'project' });
+    c.submit();
+    fixture.detectChanges();
+    expect(c.sent()).toBeTrue();
+    expect(fixture.nativeElement.textContent).toContain('ya era miembro activo');
+    expect(fixture.nativeElement.textContent).toContain('Se asignó al proyecto seleccionado');
+  });
   it('blocks duplicates while sending', () => {
     const pending = new Subject<InviteWorkerResponse>();
     api.invite.and.returnValue(pending);

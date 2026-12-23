@@ -7,7 +7,7 @@ import { of, throwError } from 'rxjs';
 import { RealtimeService } from '@shared/api/realtime.service';
 import { Project, ProjectChangeEvent } from '@contracts/project';
 import { ProjectService } from '@features/projects';
-import { Task, TaskBoard } from './task.model';
+import { Task, TaskBoard, TaskStatusInfo } from './task.model';
 import { TaskBoardComponent } from './task-board.component';
 import { TaskService } from './task.service';
 
@@ -85,7 +85,11 @@ describe('TaskBoardComponent', () => {
     taskService.getBoard.and.returnValue(of(board));
     taskService.create.and.returnValue(of(task('created', 'Nueva tarea', null)));
     taskService.moveToStage.and.returnValue(of(task('task-1', 'Colocar encofrado', null)));
-    taskService.listStatuses.and.returnValue(of([]));
+    taskService.listStatuses.and.returnValue(
+      of([
+        { id: 'status-1', name: 'Pendiente', color: '#EF4444', order: 1, isDefault: true, isSystem: false }
+      ] satisfies TaskStatusInfo[])
+    );
     taskService.listAreas.and.returnValue(of([]));
     projectService.listAssignments.and.returnValue(of([]));
     projectService.list.and.returnValue(

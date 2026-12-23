@@ -435,7 +435,7 @@ function inputChecked(event: Event): boolean {
                 <h3>Datos de la tarea</h3>
                 <div class="form-grid">
                   <label class="board-field">
-                    <span class="field-label">Proyecto</span>
+                    <span class="field-label">Proyecto <span aria-hidden="true">*</span></span>
                     <span class="select-wrap">
                       <svg
                         lucideChevronDown
@@ -448,8 +448,10 @@ function inputChecked(event: Event): boolean {
                         class="sage-select"
                         [value]="editingTaskId() ? newProjectId() : activeProject.projectId() || newProjectId()"
                         [disabled]="saving() || !!editingTaskId() || !!activeProject.projectId()"
+                        required
                         (change)="onNewProjectChange($event)"
                       >
+                        <option value="" disabled>Selecciona un proyecto</option>
                         @if (projectsList().length === 0 && activeProject.selectedProject(); as selectedProject) {
                           <option [value]="selectedProject.id">{{ selectedProject.name }}</option>
                         }
@@ -482,12 +484,13 @@ function inputChecked(event: Event): boolean {
                     </span>
                   </label>
                   <label class="board-field field--wide">
-                    <span class="field-label">Título *</span>
+                    <span class="field-label">Título <span aria-hidden="true">*</span></span>
                     <input
                       type="text"
                       class="sage-input"
                       maxlength="150"
                       placeholder="¿Qué hay que hacer?"
+                      required
                       autofocus
                       [value]="newTitle()"
                       [disabled]="saving()"
@@ -929,7 +932,7 @@ function inputChecked(event: Event): boolean {
                 <button
                   type="submit"
                   class="sage-button sage-button--primary"
-                  [disabled]="saving() || !newTitle().trim()"
+                  [disabled]="saving() || !newTitle().trim() || !(activeProject.projectId() || newProjectId())"
                 >
                   {{ saving() ? 'Guardando…' : editingTaskId() ? 'Guardar cambios' : 'Guardar tarea' }}
                 </button>
@@ -1220,6 +1223,7 @@ export class TaskBoardComponent implements OnInit, OnDestroy {
     this.newTitle.set('');
     this.newDescription.set('');
     const options = this.addProjects(column);
+    // Siempre prioriza el proyecto activo global (barra superior).
     const activeProjectId = this.activeProject.projectId();
     const preferred = activeProjectId || options[0]?.id || '';
     this.newProjectId.set(preferred);
@@ -1335,7 +1339,13 @@ export class TaskBoardComponent implements OnInit, OnDestroy {
       return;
     }
     if (!projectId) {
-      this.actionError.set('Selecciona un proyecto para la tarea.');
+      this.actionError.set('Selecciona un proyecto para la tarea (el proyecto activo se usa por defecto).');
+      return;
+    }
+    // Catálogos necesarios para resolver referencias (evita conflictos por IDs nulos/obsoletos).
+    if (!this.statuses().length) {
+      this.actionError.set('No se pudieron cargar los estados del proyecto. Actualiza la página e inténtalo de nuevo.');
+      this.loadCatalogs(projectId);
       return;
     }
 
@@ -1355,13 +1365,40 @@ export class TaskBoardComponent implements OnInit, OnDestroy {
     }
 
     const areaId = extras.areaId || null;
+    const allowedStatusIds = new Set(this.statuses().map(status => status.id));
+    const statusId = extras.statusId && allowedStatusIds.has(extras.statusId) ? extras.statusId : null;
+    if (extras.statusId && !statusId) {
+      this.actionError.set('El estado seleccionado ya no es válido. Actualiza la página e inténtalo de nuevo.');
+      this.loadCatalogs(projectId);
+      return;
+    }
+    const assigneeUserId =
+      extras.assigneeUserId && this.assignments().some(person => person.userId === extras.assigneeUserId)
+        ? extras.assigneeUserId
+        : null;
+    const validatorUserId =
+      extras.validatorUserId && this.assignments().some(person => person.userId === extras.validatorUserId)
+        ? extras.validatorUserId
+        : null;
+    if ((extras.assigneeUserId && !assigneeUserId) || (extras.validatorUserId && !validatorUserId)) {
+      this.actionError.set(
+        'El responsable o validador seleccionado ya no está asignado al proyecto. Actualiza la página e inténtalo de nuevo.'
+      );
+      this.loadCatalogs(projectId);
+      return;
+    }
+    if (extras.areaId && !this.areas().some(area => area.id === extras.areaId)) {
+      this.actionError.set('El área seleccionada ya no es válida. Actualiza la página e inténtalo de nuevo.');
+      this.loadCatalogs(projectId);
+      return;
+    }
     const request: CreateTaskRequest = {
       title,
       description: this.newDescription().trim() || null,
-      statusId: extras.statusId || null,
+      statusId,
       areaId,
-      assigneeUserId: extras.assigneeUserId || null,
-      validatorUserId: extras.validatorUserId || null,
+      assigneeUserId,
+      validatorUserId,
       fechaFinPrevista: extras.fechaFinPrevista || null,
       areaDetails: areaId ? this.buildAreaDetails(extras.details, this.selectedAreaTipo()) : null,
       stageId
@@ -1380,6 +1417,8 @@ export class TaskBoardComponent implements OnInit, OnDestroy {
       error: err => {
         this.saving.set(false);
         this.actionError.set(taskErrorMessage(err));
+        // Refresca catálogos: un 409/conflicto suele venir de una referencia desactualizada.
+        this.loadCatalogs(projectId);
       }
     });
   }
@@ -1500,7 +1539,16 @@ export class TaskBoardComponent implements OnInit, OnDestroy {
       return;
     }
     this.tasks.listStatuses(projectId).subscribe({
-      next: list => this.statuses.set(list),
+      next: list => {
+        this.statuses.set(list);
+        // Preselecciona el estado por defecto para evitar enviar una referencia vacía/ambigua.
+        const current = this.extras().statusId;
+        const exists = current && list.some(status => status.id === current);
+        if (!exists) {
+          const def = list.find(status => status.isDefault) ?? list[0];
+          this.extras.update(e => ({ ...e, statusId: def?.id ?? '' }));
+        }
+      },
       error: err => this.actionError.set(projectErrorMessage(err))
     });
     this.tasks.listAreas(projectId).subscribe({

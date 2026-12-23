@@ -36,7 +36,7 @@ export function invitationError(status: number): string {
     case 404:
       return 'La información solicitada no está disponible.';
     case 409:
-      return 'La persona ya pertenece a la empresa o sus datos están en conflicto. Revisa la información.';
+      return 'La persona ya pertenece a la empresa o sus datos están en conflicto. Si ya es miembro activo, selecciona un proyecto para asignarla. Revisa la información.';
     default:
       return 'No se pudo completar la operación. Inténtalo nuevamente.';
   }
