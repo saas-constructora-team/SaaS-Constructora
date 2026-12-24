@@ -6,15 +6,16 @@ import { NavigationEnd, provideRouter, Router, withComponentInputBinding } from 
 import { RouterTestingHarness } from '@angular/router/testing';
 import { filter, firstValueFrom, NEVER, of, tap } from 'rxjs';
 import { routes } from './app.routes';
-import { AuthService } from './auth/auth.service';
-import { AuthComponent } from './auth/auth.component';
-import { LoginResponse } from './auth/auth.model';
-import { ProjectService } from './projects/project.service';
-import { ProjectListComponent } from './projects/project-list.component';
-import { UserService } from './users/user.service';
-import { InvitationService } from './auth/invitation.service';
-import { SessionNavigationService } from './core/session-navigation.service';
-import { StatsService } from './stats/stats.service';
+import { AuthService } from '@features/identity';
+import { AUTH_ACCESS_TOKEN } from '@shared/api/auth-token.port';
+import { AuthComponent } from '@features/identity/auth/auth.component';
+import { LoginResponse } from '@features/identity';
+import { ProjectService } from '@features/projects';
+import { ProjectListComponent } from '@features/projects/project-list.component';
+import { UserService } from '@features/identity';
+import { InvitationService } from '@features/identity';
+import { SessionNavigationService } from '@features/identity';
+import { StatsService } from '@features/stats';
 
 const loggedIn: LoginResponse = {
   accessToken: 'opaque-test-token',
@@ -51,7 +52,8 @@ describe('Application routes', () => {
         },
         { provide: ProjectService, useValue: { list: () => of([]) } },
         { provide: StatsService, useValue: { get: () => NEVER } },
-        { provide: UserService, useValue: { list: () => of([]) } }
+        { provide: UserService, useValue: { list: () => of([]) } },
+        { provide: AUTH_ACCESS_TOKEN, useValue: () => session()?.accessToken ?? null }
       ]
     });
     router = TestBed.inject(Router);
@@ -149,9 +151,14 @@ describe('Application routes', () => {
   it('routes to login after logout from the extracted shell', async () => {
     session.set(loggedIn);
     const harness = await RouterTestingHarness.create('/app/proyectos');
+    // Subscribe before clicking: clearing the session triggers an effect-driven
+    // navigation to /login during Angular synchronization, not during whenStable().
+    const navigation = firstValueFrom(router.events.pipe(filter(event => event instanceof NavigationEnd)));
     (harness.routeNativeElement!.querySelector('.sidebar-logout') as HTMLButtonElement).click();
     harness.detectChanges();
+    await navigation;
     await harness.fixture.whenStable();
+    harness.detectChanges();
     expect(session()).toBeNull();
     expect(router.url).toBe('/login');
   });

@@ -1,6 +1,29 @@
 # Frontend
 
-This project was generated with [Angular CLI](https://github.com/angular/angular-cli) version 18.2.21.
+Angular 21 standalone (generado originalmente con Angular CLI 18.2.21).
+
+## Arquitectura de carpetas
+
+```
+src/
+├── app/          # composition root: app.config.ts, app.routes.ts, shell/, pages/
+├── features/     # identity, projects, tasks, inventory, site-log, stats (cada uno con index.ts)
+├── shared/       # api/, components/, utils/ — sin dependencias de features
+├── types/        # contratos de la API (api-error, authorization, project, session)
+├── environments/ # apiBaseUrl (fileReplacements en angular.json)
+└── styles.css    # estilos globales
+```
+
+Aliases: `@app/*`, `@features/*`, `@shared/*`, `@contracts/*` (`src/types/*`).
+El detalle de la reorganización y su plan de ejecución está en `../PlanArquitectura-ReorganizacionFeatures.md`.
+
+### Verificación
+
+```bash
+npm run check:arch   # límites entre features / shared / types
+npm run build
+npm run test -- --watch=false --browsers=ChromeHeadless
+```
 
 ## Development server
 
@@ -16,8 +39,8 @@ Run `ng build` to build the project. The build artifacts will be stored in the `
 
 ### Connecting to the backend
 
-Services call relative `/api/...` URLs. `src/app/core/auth.interceptor.ts` rewrites
-them using `src/app/core/api-url.ts`, which reads `environment.apiBaseUrl`.
+Services call relative `/api/...` URLs. `src/shared/api/auth.interceptor.ts` rewrites
+them using `src/shared/api/api-url.ts`, which reads `environment.apiBaseUrl`.
 
 - **Development:** `environment.ts` has an empty base, so `ng serve` resolves
   `/api` through `proxy.conf.json` to `http://localhost:8080`.

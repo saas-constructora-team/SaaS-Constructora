@@ -79,8 +79,8 @@ jobs:
       # el feedback rápido de las etapas anteriores.
       - name: Validate structured contracts (stats & realtime clients)
         run: |
-          test -f src/app/stats/stats.model.ts
-          test -f src/app/core/realtime.service.ts
+          test -f src/features/stats/stats.model.ts
+          test -f src/shared/api/realtime.service.ts
           npm run tsc
 
       - name: Verify no hardcoded provider credentials

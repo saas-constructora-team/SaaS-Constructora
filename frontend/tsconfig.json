@@ -13,6 +13,12 @@
     "skipLibCheck": true,
     "isolatedModules": true,
     "esModuleInterop": true,
+    "paths": {
+      "@app/*": ["./src/app/*"],
+      "@features/*": ["./src/features/*"],
+      "@shared/*": ["./src/shared/*"],
+      "@contracts/*": ["./src/types/*"]
+    },
     "sourceMap": true,
     "declaration": false,
     "experimentalDecorators": true,
