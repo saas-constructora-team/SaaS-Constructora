@@ -129,12 +129,12 @@ describe('Application routes', () => {
   });
 
   for (const role of ['MEMBER', 'UNRECOGNIZED']) {
-    it(`denies administrative navigation to ${role} without logging out`, async () => {
+    it(`redirects unauthorized administrative navigation for ${role} without logging out`, async () => {
       session.set({ ...loggedIn, user: { ...loggedIn.user, role } });
       const harness = await RouterTestingHarness.create('/app/usuarios');
       expect(router.url).toBe('/app/proyectos?access=denied');
       expect(session()).not.toBeNull();
-      expect(harness.routeNativeElement!.textContent).toContain('No tienes autorización');
+      expect(harness.routeNativeElement!.querySelector('app-project-list')).not.toBeNull();
       expect(harness.routeNativeElement!.querySelector('[aria-label="Usuarios"]')).toBeNull();
     });
   }

@@ -12,6 +12,7 @@ import { ProjectService } from '@features/projects';
 import { InventoryProjectListComponent } from './inventory-project-list.component';
 import { ProjectInventoryComponent } from './project-inventory.component';
 import { InventoryService } from './inventory.service';
+import { SageAlertService } from '@shared/components/sage-alert.service';
 
 const project: Project = {
   id: 'b13fa5fa-5d7a-4df7-84ca-a3c40248eb0c',
@@ -43,6 +44,7 @@ const project: Project = {
 describe('InventoryProjectListComponent', () => {
   let projects: jasmine.SpyObj<ProjectService>;
   let inventory: jasmine.SpyObj<InventoryService>;
+  let alerts: jasmine.SpyObj<SageAlertService>;
   let session: ReturnType<typeof signal<LoginResponse | null>>;
   const login: LoginResponse = {
     accessToken: 'test-token',
@@ -59,6 +61,8 @@ describe('InventoryProjectListComponent', () => {
     inventory.load.and.returnValue(
       of({ availability: 'available', materials: [], movements: [], expenses: [], incomes: [], summary: null })
     );
+    alerts = jasmine.createSpyObj<SageAlertService>('SageAlertService', ['confirm']);
+    alerts.confirm.and.resolveTo(false);
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
@@ -69,7 +73,8 @@ describe('InventoryProjectListComponent', () => {
         ]),
         { provide: AuthService, useValue: { session } },
         { provide: ProjectService, useValue: projects },
-        { provide: InventoryService, useValue: inventory }
+        { provide: InventoryService, useValue: inventory },
+        { provide: SageAlertService, useValue: alerts }
       ]
     });
   });
@@ -142,12 +147,20 @@ describe('InventoryProjectListComponent', () => {
   });
 
   it('shows safe failures and reloads the existing project service on retry', async () => {
+    let resolveConfirmation!: (retry: boolean) => void;
+    alerts.confirm.and.returnValue(new Promise(resolve => (resolveConfirmation = resolve)));
     projects.list.and.returnValue(throwError(() => ({ status: 503, error: { message: 'PRIVATE' } })));
     const { harness, component } = await render();
     expect(component.error()).toBeTruthy();
-    expect(harness.routeNativeElement!.textContent).not.toContain('PRIVATE');
+    expect(alerts.confirm).toHaveBeenCalledWith(
+      jasmine.objectContaining({ title: 'No pudimos consultar los proyectos', confirmText: 'Reintentar' })
+    );
+    const confirmation = alerts.confirm.calls.mostRecent().args[0];
+    expect(confirmation.text ?? '').toBe(component.error() ?? '');
+    expect(confirmation.text ?? '').not.toContain('PRIVATE');
     projects.list.and.returnValue(of([project]));
-    (harness.routeNativeElement!.querySelector('button') as HTMLButtonElement).click();
+    resolveConfirmation(true);
+    await harness.fixture.whenStable();
     harness.detectChanges();
     expect(projects.list).toHaveBeenCalledTimes(2);
     expect(component.projects()).toEqual([project]);

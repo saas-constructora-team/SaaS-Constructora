@@ -7,6 +7,7 @@ import { InvitationService } from '../auth/invitation.service';
 import { ProjectService } from '@features/projects';
 import { InviteWorkerFormComponent } from './invite-worker-form.component';
 import { InviteWorkerResponse } from '../auth/invitation.model';
+import { SageAlertService } from '@shared/components/sage-alert.service';
 
 const valid = {
   fullName: 'Worker',
@@ -34,6 +35,7 @@ const response: InviteWorkerResponse = {
 describe('InviteWorkerFormComponent', () => {
   let api: jasmine.SpyObj<InvitationService>;
   let session: ReturnType<typeof signal<LoginResponse | null>>;
+  let toast: jasmine.Spy;
   beforeEach(() => {
     session = signal<LoginResponse | null>({
       accessToken: 'token',
@@ -51,6 +53,7 @@ describe('InviteWorkerFormComponent', () => {
         { provide: ProjectService, useValue: { list: () => of([{ id: 'project', name: 'Project' }]) } }
       ]
     });
+    toast = spyOn(TestBed.inject(SageAlertService), 'toast');
   });
   it('rejects invalid fields and reveals validation errors', () => {
     const fixture = TestBed.createComponent(InviteWorkerFormComponent);
@@ -77,7 +80,8 @@ describe('InviteWorkerFormComponent', () => {
       ...(username ? { username: username.toLowerCase() } : {})
     });
     expect(c.sent()).toBeTrue();
-    expect(fixture.nativeElement.textContent).toContain('pendiente de aceptación');
+    expect(c.success()).toContain('pendiente de aceptación');
+    expect(toast).toHaveBeenCalledWith('success', c.success());
     c.submit();
     expect(api.invite).toHaveBeenCalledTimes(1);
   });
@@ -96,8 +100,9 @@ describe('InviteWorkerFormComponent', () => {
     c.submit();
     fixture.detectChanges();
     expect(c.sent()).toBeTrue();
-    expect(fixture.nativeElement.textContent).toContain('ya era miembro activo');
-    expect(fixture.nativeElement.textContent).toContain('Se asignó al proyecto seleccionado');
+    expect(c.success()).toContain('ya era miembro activo');
+    expect(c.success()).toContain('Se asignó al proyecto seleccionado');
+    expect(toast).toHaveBeenCalledWith('success', c.success());
   });
   it('blocks duplicates while sending', () => {
     const pending = new Subject<InviteWorkerResponse>();
@@ -144,7 +149,7 @@ describe('InviteWorkerFormComponent', () => {
     c.form.setValue(valid);
     c.submit();
     fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('esto no confirma su entrega');
+    expect(toast).toHaveBeenCalledWith('success', jasmine.stringContaining('esto no confirma su entrega'));
     expect(c.canResend()).toBeFalse();
   });
   it('keeps the recorded invitation when email fails and resends without inviting again', () => {
@@ -158,8 +163,8 @@ describe('InviteWorkerFormComponent', () => {
     fixture.detectChanges();
     expect(c.sent()).toBeTrue();
     expect(c.canResend()).toBeTrue();
-    expect(fixture.nativeElement.textContent).toContain('correo no pudo enviarse');
-    expect(fixture.nativeElement.textContent).not.toContain('PRIVATE');
+    expect(c.success()).not.toContain('PRIVATE');
+    expect(toast).toHaveBeenCalledWith('warning', jasmine.stringContaining('correo no pudo enviarse'));
     (fixture.nativeElement.querySelector('.invite-actions button') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(api.resend).toHaveBeenCalledOnceWith('membership');
