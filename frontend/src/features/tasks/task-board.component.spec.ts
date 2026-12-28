@@ -218,7 +218,12 @@ describe('TaskBoardComponent', () => {
 
   it('shows only the tasks of the selected stage, split by status', () => {
     expect(component.selectedColumn()?.name).toBe('Cimentación');
-    expect(component.statusColumns().flatMap(column => column.tasks).map(item => item.id)).toEqual(['task-1']);
+    expect(
+      component
+        .statusColumns()
+        .flatMap(column => column.tasks)
+        .map(item => item.id)
+    ).toEqual(['task-1']);
 
     component.selectStage(component.columns()[1].key);
 
@@ -240,9 +245,12 @@ describe('TaskBoardComponent', () => {
       target
     );
     expect(taskService.changeStatus).toHaveBeenCalledWith('task-1', { statusId: 'status-2' });
-    expect(component.statusColumns().find(column => column.name === 'En revisión')!.tasks.map(t => t.id)).toEqual([
-      'task-1'
-    ]);
+    expect(
+      component
+        .statusColumns()
+        .find(column => column.name === 'En revisión')!
+        .tasks.map(t => t.id)
+    ).toEqual(['task-1']);
     expect(component.isMovePending('task-1')).toBeTrue();
     pending.next(task('task-1', 'Colocar encofrado', 'stage-1', 'En revisión'));
     pending.complete();

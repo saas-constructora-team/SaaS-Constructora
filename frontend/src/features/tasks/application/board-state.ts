@@ -4,21 +4,19 @@ import { Task, TaskBoard, TaskStatusInfo } from '../task.model';
 
 /** Cambia solo el estado de la tarea indicada; el resto del tablero se conserva. */
 export function applyStatus(board: TaskBoard, taskId: string, status: TaskStatusInfo): TaskBoard {
-  return { ...board, tasks: board.tasks.map((task) => (task.id === taskId ? { ...task, status } : task)) };
+  return { ...board, tasks: board.tasks.map(task => (task.id === taskId ? { ...task, status } : task)) };
 }
 
 /** Sustituye la tarea con el mismo id; si no existe, la agrega al final. */
 export function replaceTask(board: TaskBoard, task: Task): TaskBoard {
-  const exists = board.tasks.some((current) => current.id === task.id);
-  const tasks = exists
-    ? board.tasks.map((current) => (current.id === task.id ? task : current))
-    : [...board.tasks, task];
+  const exists = board.tasks.some(current => current.id === task.id);
+  const tasks = exists ? board.tasks.map(current => (current.id === task.id ? task : current)) : [...board.tasks, task];
   return { ...board, tasks };
 }
 
 /** Quita la tarea con ese id; las demás conservan su orden. */
 export function removeTask(board: TaskBoard, taskId: string): TaskBoard {
-  return { ...board, tasks: board.tasks.filter((task) => task.id !== taskId) };
+  return { ...board, tasks: board.tasks.filter(task => task.id !== taskId) };
 }
 
 /** Aplica una tarea recibida del servidor sin pisar las tareas con movimiento pendiente. */

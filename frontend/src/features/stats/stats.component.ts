@@ -364,7 +364,11 @@ export class StatsComponent {
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
   private readonly alerts = inject(SageAlertService);
-  private readonly errorToast = this.alerts.toastOnMessage(this.error, 'error', 'No se pudieron cargar los indicadores');
+  private readonly errorToast = this.alerts.toastOnMessage(
+    this.error,
+    'error',
+    'No se pudieron cargar los indicadores'
+  );
   readonly stats = signal<StatsResponse | null>(null);
 
   readonly stageOptions = computed<EChartsCoreOption>(() => this.barOptions(this.stats()?.tasksByStage ?? []));

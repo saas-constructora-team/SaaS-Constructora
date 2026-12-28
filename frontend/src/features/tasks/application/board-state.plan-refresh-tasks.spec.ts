@@ -1,11 +1,6 @@
 import * as fc from 'fast-check';
 import { planRefresh } from './board-state';
-import {
-  eventIdSetArb,
-  projectChangeEventsArb,
-  projectIdSetArb,
-  taskIdSetArb,
-} from './board-state.testing';
+import { eventIdSetArb, projectChangeEventsArb, projectIdSetArb, taskIdSetArb } from './board-state.testing';
 
 describe('board-state planRefresh taskIds (property tests)', () => {
   // Feature: kanban-realtime-sync, Property 7: El plan de refresco contiene exactamente las tareas que se deben pedir
@@ -40,9 +35,9 @@ describe('board-state planRefresh taskIds (property tests)', () => {
 
           expect(new Set(plan.taskIds)).toEqual(expected);
           expect(plan.taskIds.length).toBe(expected.size);
-        },
+        }
       ),
-      { numRuns: 100 },
+      { numRuns: 100 }
     );
   });
 });

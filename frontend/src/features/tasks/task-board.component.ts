@@ -16,14 +16,7 @@ import {
   signal,
   untracked
 } from '@angular/core';
-import {
-  LucideGripVertical,
-  LucidePalette,
-  LucidePlus,
-  LucideSearch,
-  LucideSquarePen,
-  LucideX
-} from '@lucide/angular';
+import { LucideGripVertical, LucidePalette, LucidePlus, LucideSearch, LucideSquarePen, LucideX } from '@lucide/angular';
 import { watchProjectChanges } from '@features/projects';
 import { AuthService } from '@features/identity';
 import { RealtimeService } from '@shared/api/realtime.service';
@@ -240,7 +233,11 @@ function inputChecked(event: Event): boolean {
     <div class="page-shell board-page">
       <header class="topbar">
         <div class="topbar-actions">
-          <button type="button" class="sage-button sage-button--primary" (click)="openAdd(selectedColumn() ?? emptyColumn)">
+          <button
+            type="button"
+            class="sage-button sage-button--primary"
+            (click)="openAdd(selectedColumn() ?? emptyColumn)"
+          >
             <svg lucidePlus [size]="18" [strokeWidth]="1.8" aria-hidden="true"></svg>
             Nueva tarea
           </button>
@@ -299,7 +296,7 @@ function inputChecked(event: Event): boolean {
               @if (stage.stages.length > 1) {
                 <span class="board-column-meta">{{ stage.stages.length }} etapas de proyectos</span>
               }
-<span class="stage-panel-actions">
+              <span class="stage-panel-actions">
                 <button
                   type="button"
                   class="stage-color-trigger"
@@ -313,89 +310,88 @@ function inputChecked(event: Event): boolean {
                 @if (addProjects(stage).length === 0) {
                   <span class="board-column-closed">Etapa cerrada: no permite nuevas tareas.</span>
                 }
-
               </span>
             </header>
 
-        <div class="board-scroll">
-          <div class="board-grid" role="list" aria-label="Estados de la etapa">
-            @for (column of statusColumns(); track column.key) {
-              <section
-                class="board-column"
-                [class.board-column--over]="dropTarget() === column.key"
-                [style.--stage-color]="'var(' + column.token + ')'"
-                role="listitem"
-                [attr.aria-label]="column.name"
-                (dragover)="onDragOver($event, column)"
-                (dragleave)="onDragLeave($event, column)"
-                (drop)="onDrop($event, column)"
-              >
-                <header class="board-column-header">
-                  <span class="stage-color-dot" aria-hidden="true"></span>
-                  <h2>{{ column.name }}</h2>
-                  <span class="board-count" [attr.aria-label]="column.tasks.length + ' tareas'">
-                    {{ column.tasks.length }}
-                  </span>
-                </header>
-                <div class="board-cards">
-                  @for (task of column.tasks; track task.id) {
-                    <article
-                      class="task-card"
-                      [class.task-card--dragging]="draggedTaskId() === task.id"
-                      [class.task-card--pending]="isMovePending(task.id)"
-                      [attr.aria-busy]="isMovePending(task.id)"
-                      [attr.draggable]="isMovePending(task.id) ? 'false' : 'true'"
-                      (click)="openEdit(task)"
-                      (dragstart)="onDragStart($event, task.id)"
-                      (dragend)="onDragEnd()"
-                    >
-                      <div class="task-card-head">
-                        <h3 class="task-title">
-                          <button
-                            type="button"
-                            class="task-detail-trigger"
-                            [attr.aria-label]="'Ver y editar ' + task.title"
-                          >
-                            {{ task.title }}
-                          </button>
-                        </h3>
-                        <div class="task-card-actions">
-                          @if (isMovePending(task.id)) {
-                            <span class="task-pending-badge" role="status">Guardando…</span>
-                          }
-                          <svg
-                            lucideGripVertical
-                            class="drag-handle"
-                            [size]="16"
-                            [strokeWidth]="1.8"
-                            aria-hidden="true"
-                          ></svg>
-                        </div>
-                      </div>
-                      <div class="task-meta">
-                        <span class="area-pill">
-                          <span class="area-dot" aria-hidden="true"></span>Área: {{ task.area?.name ?? 'Sin área' }}
-                        </span>
-                      </div>
-                      <div class="task-stage-field" (click)="$event.stopPropagation()">
-                        <span class="field-label">Etapa</span>
-                        <app-styled-select
-                          [ariaLabel]="'Mover ' + task.title + ' a otra etapa'"
-                          [options]="stageOptionsFor(task)"
-                          [selectedValue]="stageColumnKeyFor(task)"
-                          [disabled]="movingTaskId() === task.id"
-                          (valueChange)="onTaskStageChange($event, task)"
-                        />
-                      </div>
-                    </article>
-                  } @empty {
-                    <p class="board-empty-column">Sin tareas en este estado.</p>
-                  }
-                </div>
-              </section>
-            }
-          </div>
-        </div>
+            <div class="board-scroll">
+              <div class="board-grid" role="list" aria-label="Estados de la etapa">
+                @for (column of statusColumns(); track column.key) {
+                  <section
+                    class="board-column"
+                    [class.board-column--over]="dropTarget() === column.key"
+                    [style.--stage-color]="'var(' + column.token + ')'"
+                    role="listitem"
+                    [attr.aria-label]="column.name"
+                    (dragover)="onDragOver($event, column)"
+                    (dragleave)="onDragLeave($event, column)"
+                    (drop)="onDrop($event, column)"
+                  >
+                    <header class="board-column-header">
+                      <span class="stage-color-dot" aria-hidden="true"></span>
+                      <h2>{{ column.name }}</h2>
+                      <span class="board-count" [attr.aria-label]="column.tasks.length + ' tareas'">
+                        {{ column.tasks.length }}
+                      </span>
+                    </header>
+                    <div class="board-cards">
+                      @for (task of column.tasks; track task.id) {
+                        <article
+                          class="task-card"
+                          [class.task-card--dragging]="draggedTaskId() === task.id"
+                          [class.task-card--pending]="isMovePending(task.id)"
+                          [attr.aria-busy]="isMovePending(task.id)"
+                          [attr.draggable]="isMovePending(task.id) ? 'false' : 'true'"
+                          (click)="openEdit(task)"
+                          (dragstart)="onDragStart($event, task.id)"
+                          (dragend)="onDragEnd()"
+                        >
+                          <div class="task-card-head">
+                            <h3 class="task-title">
+                              <button
+                                type="button"
+                                class="task-detail-trigger"
+                                [attr.aria-label]="'Ver y editar ' + task.title"
+                              >
+                                {{ task.title }}
+                              </button>
+                            </h3>
+                            <div class="task-card-actions">
+                              @if (isMovePending(task.id)) {
+                                <span class="task-pending-badge" role="status">Guardando…</span>
+                              }
+                              <svg
+                                lucideGripVertical
+                                class="drag-handle"
+                                [size]="16"
+                                [strokeWidth]="1.8"
+                                aria-hidden="true"
+                              ></svg>
+                            </div>
+                          </div>
+                          <div class="task-meta">
+                            <span class="area-pill">
+                              <span class="area-dot" aria-hidden="true"></span>Área: {{ task.area?.name ?? 'Sin área' }}
+                            </span>
+                          </div>
+                          <div class="task-stage-field" (click)="$event.stopPropagation()">
+                            <span class="field-label">Etapa</span>
+                            <app-styled-select
+                              [ariaLabel]="'Mover ' + task.title + ' a otra etapa'"
+                              [options]="stageOptionsFor(task)"
+                              [selectedValue]="stageColumnKeyFor(task)"
+                              [disabled]="movingTaskId() === task.id"
+                              (valueChange)="onTaskStageChange($event, task)"
+                            />
+                          </div>
+                        </article>
+                      } @empty {
+                        <p class="board-empty-column">Sin tareas en este estado.</p>
+                      }
+                    </div>
+                  </section>
+                }
+              </div>
+            </div>
           </section>
         }
       }
@@ -806,11 +802,7 @@ function inputChecked(event: Event): boolean {
             (click)="$event.stopPropagation()"
             (keydown.escape)="closeStageEditor()"
           >
-            <app-project-stages
-              [projectId]="project.id"
-              [projectName]="project.name"
-              (closed)="closeStageEditor()"
-            />
+            <app-project-stages [projectId]="project.id" [projectName]="project.name" (closed)="closeStageEditor()" />
           </section>
         </div>
       }
@@ -865,7 +857,6 @@ export class TaskBoardComponent implements OnInit, OnDestroy {
   private readonly injector = inject(Injector);
   readonly activeProject = inject(ActiveProjectService);
   private stopWatchingChanges: (() => void) | null = null;
-
 
   readonly stageEditorOpen = signal(false);
   readonly editingProject = signal<{ id: string; name: string } | null>(null);
@@ -1548,9 +1539,7 @@ export class TaskBoardComponent implements OnInit, OnDestroy {
 
   private statusFor(task: Task, statusKey: string): TaskStatusInfo | null {
     const catalog = this.statusesByProject()[task.projectId] ?? [];
-    return (
-      [...catalog, task.status].find(status => stageNameKey(status.name) === statusKey) ?? null
-    );
+    return [...catalog, task.status].find(status => stageNameKey(status.name) === statusKey) ?? null;
   }
 
   /** Cambia el estado de forma optimista; `TaskBoardSync` confirma, revierte y expone el error. */
@@ -1638,9 +1627,7 @@ export class TaskBoardComponent implements OnInit, OnDestroy {
       cachedIds.length === projectIds.length && projectIds.every(projectId => (cached[projectId]?.length ?? 0) > 0);
     if (!force && unchanged) return;
     forkJoin(
-      projectIds.map(projectId =>
-        this.tasks.listStatuses(projectId).pipe(catchError(() => of([] as TaskStatusInfo[])))
-      )
+      projectIds.map(projectId => this.tasks.listStatuses(projectId).pipe(catchError(() => of([] as TaskStatusInfo[]))))
     ).subscribe(lists => {
       this.statusesByProject.set(Object.fromEntries(projectIds.map((id, index) => [id, lists[index]])));
     });

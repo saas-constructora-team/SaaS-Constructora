@@ -33,9 +33,7 @@ export class SectionAccessService {
     }
 
     if (!projectId) return 'denied';
-    const project = access.projects.find(
-      item => item.id === projectId && item.tenantId === session.user.tenantId
-    );
+    const project = access.projects.find(item => item.id === projectId && item.tenantId === session.user.tenantId);
     if (!project) return 'denied';
 
     if (section === 'inventario' && !tenant.capabilities.viewInventory) return 'denied';

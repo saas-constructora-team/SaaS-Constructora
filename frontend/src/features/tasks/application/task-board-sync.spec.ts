@@ -35,7 +35,11 @@ const task = (id: string, st: TaskStatusInfo = TODO): Task => ({
   stageId: null
 });
 
-const event = (entityId: string, actorUserId = 'other', eventId = `e-${entityId}-${actorUserId}`): ProjectChangeEvent => ({
+const event = (
+  entityId: string,
+  actorUserId = 'other',
+  eventId = `e-${entityId}-${actorUserId}`
+): ProjectChangeEvent => ({
   eventId,
   tenantId: 't1',
   projectId: 'p1',
@@ -56,7 +60,7 @@ describe('TaskBoardSync', () => {
   let reloadBoard: jasmine.Spy;
   let currentUserId: string | null;
 
-  const taskOf = (id: string): Task => board()!.tasks.find((t) => t.id === id)!;
+  const taskOf = (id: string): Task => board()!.tasks.find(t => t.id === id)!;
 
   beforeEach(() => {
     tasksApi = jasmine.createSpyObj<TaskService>('TaskService', ['changeStatus', 'get']);
@@ -138,7 +142,7 @@ describe('TaskBoardSync', () => {
       sync.move('a', DOING);
       flushMicrotasks();
 
-      expect(board()!.tasks.map((t) => t.id)).toEqual(['b']);
+      expect(board()!.tasks.map(t => t.id)).toEqual(['b']);
       expect(sync.error()).toBe('No existe');
     }));
 

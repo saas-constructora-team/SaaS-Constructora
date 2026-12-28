@@ -16,7 +16,7 @@ describe('board-state rollback (property tests)', () => {
         // las funciones no mutan el tablero de entrada
         expect(board).toEqual(snapshot);
       }),
-      { numRuns: 100 },
+      { numRuns: 100 }
     );
   });
 });

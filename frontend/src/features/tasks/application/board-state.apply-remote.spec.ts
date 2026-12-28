@@ -11,14 +11,14 @@ describe('board-state applyRemote (property tests)', () => {
         board: boardArb,
         id: taskIdArb,
         pending: taskIdSetArb,
-        forcePending: fc.option(fc.boolean(), { nil: undefined }),
+        forcePending: fc.option(fc.boolean(), { nil: undefined })
       })
       .chain(({ board, id, pending, forcePending }) => {
         // Fuerza ambos casos (pendiente / no pendiente) además del azar del conjunto.
         const pendingIds = new Set(pending);
         if (forcePending === true) pendingIds.add(id);
         if (forcePending === false) pendingIds.delete(id);
-        return incomingTaskArb(id).map((incoming) => ({ board, incoming, pendingIds }));
+        return incomingTaskArb(id).map(incoming => ({ board, incoming, pendingIds }));
       });
 
     fc.assert(
@@ -36,7 +36,7 @@ describe('board-state applyRemote (property tests)', () => {
         // la entrada no se muta
         expect(board).toEqual(original);
       }),
-      { numRuns: 100 },
+      { numRuns: 100 }
     );
   });
 });

@@ -16,7 +16,7 @@ describe('board-state (property tests)', () => {
         const result = applyStatus(board, moved.id, target);
 
         // misma cantidad y mismo orden
-        expect(result.tasks.map((t) => t.id)).toEqual(board.tasks.map((t) => t.id));
+        expect(result.tasks.map(t => t.id)).toEqual(board.tasks.map(t => t.id));
         // la tarea indicada tiene el estado destino
         expect(result.tasks[taskIndex].status).toEqual(target);
         // las demás son idénticas
@@ -29,7 +29,7 @@ describe('board-state (property tests)', () => {
         expect(result.stages).toEqual(board.stages);
         expect(board).toEqual(original);
       }),
-      { numRuns: 100 },
+      { numRuns: 100 }
     );
   });
 });

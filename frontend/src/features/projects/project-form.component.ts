@@ -96,7 +96,11 @@ type FieldName =
 
               <div class="form-field">
                 <label class="field-label" for="project-lot">Propiedad del lote / inmueble</label>
-                <app-styled-select inputId="project-lot" formControlName="lotOwnership" [options]="lotOwnershipOptions" />
+                <app-styled-select
+                  inputId="project-lot"
+                  formControlName="lotOwnership"
+                  [options]="lotOwnershipOptions"
+                />
               </div>
             </div>
           </div>

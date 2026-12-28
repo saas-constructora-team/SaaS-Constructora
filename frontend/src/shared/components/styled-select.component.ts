@@ -1,4 +1,14 @@
-import { Component, ElementRef, EventEmitter, HostListener, Input, Output, forwardRef, inject, signal } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  EventEmitter,
+  HostListener,
+  Input,
+  Output,
+  forwardRef,
+  inject,
+  signal
+} from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { LucideCheck, LucideChevronDown } from '@lucide/angular';
 
@@ -24,7 +34,7 @@ export interface StyledSelectOption {
         [id]="inputId"
         [attr.aria-label]="ariaLabel"
         [class.is-open]="open()"
-        [disabled]="disabled()"
+        [disabled]="disabledState()"
         aria-haspopup="listbox"
         [attr.aria-expanded]="open()"
         (click)="toggle()"
@@ -48,7 +58,13 @@ export interface StyledSelectOption {
             >
               <span class="header-project-option-label">{{ option.label }}</span>
               @if (option.value === value()) {
-                <svg lucideCheck class="header-project-option-check" [size]="16" [strokeWidth]="2" aria-hidden="true"></svg>
+                <svg
+                  lucideCheck
+                  class="header-project-option-check"
+                  [size]="16"
+                  [strokeWidth]="2"
+                  aria-hidden="true"
+                ></svg>
               }
             </button>
           } @empty {
@@ -80,14 +96,14 @@ export class StyledSelectComponent implements ControlValueAccessor {
   @Input() set selectedValue(value: string | null) {
     this.value.set(value ?? '');
   }
-  @Input({ alias: 'disabled' }) set disabledInput(value: boolean) {
+  @Input() set disabled(value: boolean) {
     this.setDisabledState(value);
   }
   @Output() readonly valueChange = new EventEmitter<string>();
 
   readonly value = signal('');
   readonly open = signal(false);
-  readonly disabled = signal(false);
+  readonly disabledState = signal(false);
 
   private onChange: (value: string) => void = () => undefined;
   private onTouched: () => void = () => undefined;
@@ -106,12 +122,12 @@ export class StyledSelectComponent implements ControlValueAccessor {
     this.onTouched = fn;
   }
   setDisabledState(isDisabled: boolean): void {
-    this.disabled.set(isDisabled);
+    this.disabledState.set(isDisabled);
     if (isDisabled) this.open.set(false);
   }
 
   toggle(): void {
-    if (!this.disabled()) this.open.update(isOpen => !isOpen);
+    if (!this.disabledState()) this.open.update(isOpen => !isOpen);
   }
   close(): void {
     if (this.open()) {

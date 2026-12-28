@@ -61,6 +61,9 @@ jobs:
       - name: Type check (tsc --noEmit)
         run: npm run tsc
 
+      - name: Verify feature architecture boundaries
+        run: npm run check:arch
+
       # --- Etapa 4: compilación del bundle ---
       - name: Build for production
         run: npm run build

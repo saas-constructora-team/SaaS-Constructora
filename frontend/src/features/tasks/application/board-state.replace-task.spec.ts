@@ -7,15 +7,15 @@ describe('board-state replaceTask (property tests)', () => {
   // **Validates: Requirements 2.1, 2.2, 5.1**
   it('Property 2: Reemplazar una tarea cambia solo esa tarea (id existente)', () => {
     const existingArb = boardArb
-      .filter((board) => board.tasks.length > 0)
-      .chain((board) =>
+      .filter(board => board.tasks.length > 0)
+      .chain(board =>
         fc.record({
           board: fc.constant(board),
-          index: fc.nat({ max: board.tasks.length - 1 }),
-        }),
+          index: fc.nat({ max: board.tasks.length - 1 })
+        })
       )
       .chain(({ board, index }) =>
-        incomingTaskArb(board.tasks[index].id).map((incoming) => ({ board, index, incoming })),
+        incomingTaskArb(board.tasks[index].id).map(incoming => ({ board, index, incoming }))
       );
 
     fc.assert(
@@ -23,7 +23,7 @@ describe('board-state replaceTask (property tests)', () => {
         const original = structuredClone(board);
         const result = replaceTask(board, incoming);
         // misma cantidad y mismo orden de ids
-        expect(result.tasks.map((t) => t.id)).toEqual(board.tasks.map((t) => t.id));
+        expect(result.tasks.map(t => t.id)).toEqual(board.tasks.map(t => t.id));
         // la tarea con ese id es la recibida
         expect(result.tasks[index]).toBe(incoming);
         // las demás tareas son idénticas
@@ -35,16 +35,14 @@ describe('board-state replaceTask (property tests)', () => {
         expect(result.truncated).toBe(board.truncated);
         expect(board).toEqual(original);
       }),
-      { numRuns: 100 },
+      { numRuns: 100 }
     );
   });
 
   // Feature: kanban-realtime-sync, Property 2: Reemplazar una tarea cambia solo esa tarea
   // **Validates: Requirements 2.1, 2.2, 5.1**
   it('Property 2: Reemplazar una tarea cambia solo esa tarea (id ausente: se agrega)', () => {
-    const absentArb = boardArb.chain((board) =>
-      incomingTaskArb('task-absent').map((incoming) => ({ board, incoming })),
-    );
+    const absentArb = boardArb.chain(board => incomingTaskArb('task-absent').map(incoming => ({ board, incoming })));
 
     fc.assert(
       fc.property(absentArb, ({ board, incoming }) => {
@@ -58,7 +56,7 @@ describe('board-state replaceTask (property tests)', () => {
         expect(result.truncated).toBe(board.truncated);
         expect(board).toEqual(original);
       }),
-      { numRuns: 100 },
+      { numRuns: 100 }
     );
   });
 });

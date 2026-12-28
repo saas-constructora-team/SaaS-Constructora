@@ -90,7 +90,7 @@ export class TaskBoardSync {
   move(taskId: string, status: TaskStatusInfo): void {
     const config = this.config;
     const board = config?.board();
-    const previous = board?.tasks.find((task) => task.id === taskId);
+    const previous = board?.tasks.find(task => task.id === taskId);
     if (!config || !board || !previous || this.pending.has(taskId)) return;
     if (previous.status.id === status.id) return;
 
@@ -100,7 +100,7 @@ export class TaskBoardSync {
     config.board.set(applyStatus(board, taskId, status));
 
     const done = firstValueFrom(this.tasks.changeStatus(taskId, { statusId: status.id }))
-      .then((confirmed) => this.confirm(taskId, confirmed))
+      .then(confirmed => this.confirm(taskId, confirmed))
       .catch((err: unknown) => this.reject(taskId, previous, err))
       .finally(() => {
         this.pending.delete(taskId);
@@ -138,10 +138,10 @@ export class TaskBoardSync {
     const message = err instanceof HttpErrorResponse ? taskErrorMessage(err) : 'No se pudo mover la tarea.';
     this.errorState.set(message);
     if (err instanceof HttpErrorResponse && err.status === 404 && (await this.taskIsGone(taskId))) {
-      this.updateBoard((board) => removeTask(board, taskId));
+      this.updateBoard(board => removeTask(board, taskId));
       return;
     }
-    this.updateBoard((board) => replaceTask(board, previous));
+    this.updateBoard(board => replaceTask(board, previous));
     if (err instanceof HttpErrorResponse && err.status === 404) {
       config.onStatusCatalogStale?.();
     }
@@ -172,7 +172,7 @@ export class TaskBoardSync {
       events,
       visibleProjectIds: config.visibleProjectIds?.() ?? new Set<string>(),
       seenEventIds: this.seenEventIds,
-      ownTaskIds: new Set([...this.activeOwnTaskIds()].filter((id) => !foreign.has(id)))
+      ownTaskIds: new Set([...this.activeOwnTaskIds()].filter(id => !foreign.has(id)))
     });
     this.rememberEvents(plan.processedEventIds);
 
@@ -180,7 +180,7 @@ export class TaskBoardSync {
       config.reloadBoard();
       return;
     }
-    const results = await Promise.all(plan.taskIds.map((id) => this.refreshTask(id, foreign.has(id))));
+    const results = await Promise.all(plan.taskIds.map(id => this.refreshTask(id, foreign.has(id))));
     if (this.destroyed) return;
     if (results.includes(false)) {
       config.reloadBoard();
@@ -198,7 +198,7 @@ export class TaskBoardSync {
     try {
       const task = await firstValueFrom(this.tasks.get(taskId));
       if (this.destroyed) return true;
-      this.updateBoard((board) => applyRemote(board, task, new Set(this.pending.keys())));
+      this.updateBoard(board => applyRemote(board, task, new Set(this.pending.keys())));
       return true;
     } catch {
       return false;

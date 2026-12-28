@@ -1,7 +1,17 @@
 import { applyValidationErrors } from '@shared/api/api-error';
 import { CommonModule } from '@angular/common';
 import { LucideChevronDown, LucideSend, LucideX } from '@lucide/angular';
-import { Component, DestroyRef, EventEmitter, Output, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  EventEmitter,
+  Output,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked
+} from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '../auth/auth.service';

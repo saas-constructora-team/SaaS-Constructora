@@ -3,7 +3,7 @@ import { AppSection } from '@contracts/authorization';
 import { AccessService, AuthService, SectionAccessService } from '@features/identity';
 import { ActiveProjectService } from '@features/projects';
 import { CanActivateFn, Router } from '@angular/router';
-import { catchError, map, Observable, of, switchMap } from 'rxjs';
+import { catchError, map, of, switchMap } from 'rxjs';
 
 /**
  * Bloquea la entrada directa a secciones sin permiso para el proyecto activo.
@@ -23,9 +23,7 @@ export function sectionGuard(section: AppSection): CanActivateFn {
     return access.ensureLoaded().pipe(
       switchMap(() => {
         const session = auth.session();
-        const project = routeProjectId
-          ? access.access()?.projects.find(item => item.id === routeProjectId)
-          : null;
+        const project = routeProjectId ? access.access()?.projects.find(item => item.id === routeProjectId) : null;
         if (project && session && project.tenantId !== session.user.tenantId) {
           return activeProject.selectProject(project.id);
         }

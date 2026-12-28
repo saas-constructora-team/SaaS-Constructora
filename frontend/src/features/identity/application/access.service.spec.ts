@@ -46,11 +46,7 @@ describe('AccessService', () => {
   beforeEach(() => {
     session.set(login('tenant-a', 'token-' + Math.random()));
     TestBed.configureTestingModule({
-      providers: [
-        provideHttpClient(),
-        provideHttpClientTesting(),
-        { provide: AuthService, useValue: { session } }
-      ]
+      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: AuthService, useValue: { session } }]
     });
     service = TestBed.inject(AccessService);
     http = TestBed.inject(HttpTestingController);
@@ -89,7 +85,9 @@ describe('AccessService', () => {
 
   it('exposes styled error message on failure', () => {
     service.ensureLoaded().subscribe({ error: () => undefined });
-    http.expectOne('/api/projects/access').flush({ message: 'No autorizado' }, { status: 403, statusText: 'Forbidden' });
+    http
+      .expectOne('/api/projects/access')
+      .flush({ message: 'No autorizado' }, { status: 403, statusText: 'Forbidden' });
     expect(service.error()).toBe('No tienes permiso para realizar esta acción.');
     expect(service.access()).toBeNull();
   });

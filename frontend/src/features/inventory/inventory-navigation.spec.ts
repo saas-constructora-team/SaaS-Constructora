@@ -107,8 +107,7 @@ describe('Inventory sidebar navigation', () => {
       await harness.fixture.whenStable();
       harness.detectChanges();
       const item = harness.routeNativeElement!.querySelector('[aria-label="Inventario"]') as HTMLAnchorElement;
-      expect(['/app/inventario', `/app/proyecto/${projectId}/inventario`])
-        .toContain(item.getAttribute('href') ?? '');
+      expect(['/app/inventario', `/app/proyecto/${projectId}/inventario`]).toContain(item.getAttribute('href') ?? '');
       expect(item.classList).toContain('active');
       expect(item.getAttribute('aria-current')).toBe('page');
       expect(!!harness.routeNativeElement!.querySelector('[aria-label="Usuarios"]')).toBe(role === 'ADMIN');
