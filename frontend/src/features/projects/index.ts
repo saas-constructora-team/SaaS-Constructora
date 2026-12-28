@@ -6,3 +6,4 @@ export { watchProjectChanges } from './application/project-changes';
 export type { WatchProjectChangesOptions } from './application/project-changes';
 export { STAGE_COLORS, stageColorToken, stageNameKey } from './stage-colors';
 export type { StageColorOption } from './stage-colors';
+export { ProjectStagesComponent } from './project-stages.component';

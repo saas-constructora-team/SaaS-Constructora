@@ -94,6 +94,22 @@ describe('TaskService', () => {
     req.flush(task);
   });
 
+  it('changes only the status with PATCH /api/tasks/{id}/status', () => {
+    api.changeStatus('task-1', { statusId: 'status-2' }).subscribe(result => expect(result).toEqual(task));
+    const req = http.expectOne('/api/tasks/task-1/status');
+    expect(req.request.method).toBe('PATCH');
+    expect(req.request.body).toEqual({ statusId: 'status-2' });
+    expect(Object.keys(req.request.body)).toEqual(['statusId']);
+    req.flush(task);
+  });
+
+  it('reads one task with GET /api/tasks/{id}', () => {
+    api.get('task-1').subscribe(result => expect(result).toEqual(task));
+    const req = http.expectOne('/api/tasks/task-1');
+    expect(req.request.method).toBe('GET');
+    req.flush(task);
+  });
+
   it('translates HTTP failures without exposing backend internals', () => {
     expect(taskErrorMessage(new HttpErrorResponse({ status: 404, error: { message: 'Proyecto no encontrado' } }))).toBe(
       'Proyecto no encontrado'

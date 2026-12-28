@@ -19,6 +19,7 @@ import { authErrorMessage } from '../auth/auth.service';
 import { AuthService } from '../auth/auth.service';
 import { AccountProfileResponse } from './account.model';
 import { AccountService } from './account.service';
+import { SageAlertService } from '@shared/components/sage-alert.service';
 
 @Component({
   selector: 'app-account',
@@ -58,25 +59,7 @@ import { AccountService } from './account.service';
           <div class="state-skeleton state-skeleton--line state-skeleton--short"></div>
           <p class="state-text">Cargando información de la cuenta…</p>
         </section>
-      } @else if (loadError()) {
-        <div class="sage-alert sage-alert--error" role="alert">
-          <span class="sage-alert-title">No se pudo cargar la cuenta</span>
-          <span>{{ loadError() }}</span>
-        </div>
       } @else if (profile(); as p) {
-        @if (notice()) {
-          <div class="sage-alert sage-alert--success" role="status">
-            <span class="sage-alert-title">Cambios guardados</span>
-            <span>{{ notice() }}</span>
-          </div>
-        }
-        @if (error()) {
-          <div class="sage-alert sage-alert--error" role="alert">
-            <span class="sage-alert-title">No se pudo guardar</span>
-            <span>{{ error() }}</span>
-          </div>
-        }
-
         <div class="account-grid">
           <section class="sage-card account-card" aria-labelledby="profile-title">
             <div class="card-head">
@@ -345,26 +328,6 @@ import { AccountService } from './account.service';
     `
       :host {
         display: block;
-        --sage-surface: #ffffff;
-        --sage-surface-accent: #e6efea;
-        --sage-canvas: #eae9e3;
-        --sage-text-primary: #201f23;
-        --sage-text-secondary: #596269;
-        --sage-text-faint: #8f8e96;
-        --sage-separator: #d9d9d9;
-        --sage-accent: #4c6c5a;
-        --sage-accent-strong: #395917;
-        --sage-accent-soft: #e6efea;
-        --sage-status-negative: #98140b;
-        --sage-radius-card: 27px;
-        --sage-radius-compact: 8px;
-        --sage-radius-pill: 9999px;
-        --sage-font-display:
-          'General Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-        --sage-font-numeric:
-          'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-        --sage-font-meta:
-          'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
       }
 
       .account-page {
@@ -485,9 +448,10 @@ import { AccountService } from './account.service';
       }
 
       .sage-alert--error {
-        border: 1px solid rgba(152, 20, 11, 0.28);
+        border: 1px solid var(--sage-status-negative-border);
+        border-left: 3px solid var(--sage-status-negative);
         color: var(--sage-status-negative);
-        background: #f6ecea;
+        background: var(--sage-status-negative-soft);
       }
 
       .sage-alert--success {
@@ -549,7 +513,7 @@ import { AccountService } from './account.service';
         padding: 16px 18px;
         border: 1px solid var(--sage-separator);
         border-radius: 18px;
-        background: #fafaf8;
+        background: var(--sage-surface-accent);
       }
 
       .identity-item {
@@ -638,8 +602,8 @@ import { AccountService } from './account.service';
       }
 
       .sage-input:hover:not(:disabled) {
-        border-color: #a4c8ae;
-        background: #fcfcfb;
+        border-color: var(--sage-chart-sage);
+        background: var(--sage-surface-accent);
       }
 
       .sage-input:focus-visible {
@@ -651,7 +615,7 @@ import { AccountService } from './account.service';
       .sage-input:disabled {
         opacity: 0.65;
         cursor: not-allowed;
-        background: #f5f5f3;
+        background: var(--sage-surface-accent);
       }
 
       .sage-input--numeric {
@@ -733,7 +697,7 @@ import { AccountService } from './account.service';
         padding: 14px 16px;
         border: 1px solid var(--sage-separator);
         border-radius: 14px;
-        background: #fafaf8;
+        background: var(--sage-surface-accent);
       }
 
       .readonly-item--full {
@@ -819,7 +783,10 @@ export class AccountComponent implements OnInit {
   readonly error = signal<string | null>(null);
   readonly notice = signal<string | null>(null);
   readonly loadError = signal<string | null>(null);
-
+  private readonly alerts = inject(SageAlertService);
+  private readonly loadErrorToast = this.alerts.toastOnMessage(this.loadError, 'error', 'No se pudo cargar la cuenta');
+  private readonly errorToast = this.alerts.toastOnMessage(this.error, 'error', 'No se pudo guardar');
+  private readonly noticeToast = this.alerts.toastOnMessage(this.notice, 'success', 'Cambios guardados');
   readonly profileForm = this.fb.nonNullable.group({
     fullName: ['', [Validators.required, Validators.maxLength(150)]],
     username: ['', [Validators.maxLength(30), Validators.pattern(/^[a-zA-Z0-9._-]+$/)]]

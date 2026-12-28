@@ -18,6 +18,7 @@ import { NgxEchartsDirective, provideEchartsCore } from 'ngx-echarts';
 import { ActiveProjectService } from '@features/projects';
 import { MetricValue, ProjectProgressStat, StatsResponse } from './stats.model';
 import { StatsService, statsErrorMessage } from './stats.service';
+import { SageAlertService } from '@shared/components/sage-alert.service';
 
 // Solo se carga cuando se abre esta ruta: el arranque de la app no paga ECharts.
 echarts.use([BarChart, PieChart, GridComponent, TooltipComponent, LegendComponent, CanvasRenderer]);
@@ -38,9 +39,6 @@ echarts.use([BarChart, PieChart, GridComponent, TooltipComponent, LegendComponen
         <button class="stats-refresh" type="button" [disabled]="loading()" (click)="refresh()">Actualizar</button>
       </div>
 
-      @if (error(); as message) {
-        <div class="stats-alert" role="alert">{{ message }}</div>
-      }
       @if (loading()) {
         <div class="stats-loading" role="status">Cargando indicadores…</div>
       }
@@ -365,6 +363,8 @@ export class StatsComponent {
 
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
+  private readonly alerts = inject(SageAlertService);
+  private readonly errorToast = this.alerts.toastOnMessage(this.error, 'error', 'No se pudieron cargar los indicadores');
   readonly stats = signal<StatsResponse | null>(null);
 
   readonly stageOptions = computed<EChartsCoreOption>(() => this.barOptions(this.stats()?.tasksByStage ?? []));

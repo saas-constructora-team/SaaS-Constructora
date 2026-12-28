@@ -20,6 +20,7 @@ import { ProjectStage, StageColor, UpdateStageColorsRequest } from '@contracts/p
 import { catchError, forkJoin, of } from 'rxjs';
 import { ProjectService, projectErrorMessage } from './project.service';
 import { STAGE_COLORS, stageColorToken as resolveStageColorToken, stageNameKey } from './stage-colors';
+import { SageAlertService } from '@shared/components/sage-alert.service';
 
 /**
  * Etapas de un proyecto. El backend crea las seis etapas iniciales al
@@ -40,14 +41,6 @@ import { STAGE_COLORS, stageColorToken as resolveStageColorToken, stageNameKey }
         </div>
         <button class="sage-button sage-button--ghost" type="button" (click)="closed.emit()">Cerrar</button>
       </header>
-
-      @if (notice()) {
-        <div class="alert alert-success" role="status">{{ notice() }}</div>
-      }
-
-      @if (error()) {
-        <div class="alert alert-error" role="alert">{{ error() }}</div>
-      }
 
       <div class="stage-add">
         <label class="field-label" for="stage-new-name">Agregar etapa</label>
@@ -202,6 +195,9 @@ export class ProjectStagesComponent implements OnChanges, OnDestroy {
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
   readonly notice = signal<string | null>(null);
+  private readonly alerts = inject(SageAlertService);
+  private readonly errorToast = this.alerts.toastOnMessage(this.error, 'error', 'Error en las etapas');
+  private readonly noticeToast = this.alerts.toastOnMessage(this.notice, 'success');
   readonly newStageName = signal('');
   readonly editingId = signal<string | null>(null);
   readonly editingName = signal('');
@@ -415,8 +411,12 @@ export class ProjectStagesComponent implements OnChanges, OnDestroy {
     });
   }
 
-  confirmDelete(stage: ProjectStage): void {
-    const confirmed = window.confirm(`¿Eliminar la etapa "${stage.name}"? Esta acción no se puede deshacer.`);
+  async confirmDelete(stage: ProjectStage): Promise<void> {
+    const confirmed = await this.alerts.confirm({
+      title: `¿Eliminar la etapa "${stage.name}"?`,
+      text: 'Esta acción no se puede deshacer.',
+      confirmText: 'Eliminar'
+    });
     if (!confirmed || this.saving()) {
       return;
     }

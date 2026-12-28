@@ -37,7 +37,7 @@ let nextId = 0;
         color: var(--sage-text-primary);
         background: var(--sage-surface);
         font-family: var(--sage-font-display);
-        box-shadow: 0 18px 44px #201f2329;
+        box-shadow: 0 4px 12px rgba(32, 31, 35, 0.08);
         box-sizing: border-box;
       }
       dialog::backdrop {

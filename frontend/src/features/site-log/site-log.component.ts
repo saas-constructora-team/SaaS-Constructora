@@ -1,6 +1,21 @@
 import { CommonModule } from '@angular/common';
 import { Component, effect, HostListener, OnDestroy, inject, signal, untracked } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  LucideBookOpen,
+  LucideCircleCheck,
+  LucideClock,
+  LucideImage,
+  LucideListChecks,
+  LucideMapPin,
+  LucidePlus,
+  LucideRefreshCw,
+  LucideSearch,
+  LucideSquarePen,
+  LucideTrash2,
+  LucideUserRound,
+  LucideX
+} from '@lucide/angular';
 import { AuthService } from '@features/identity';
 import { ActiveProjectService } from '@features/projects';
 import { watchProjectChanges } from '@features/projects';
@@ -9,96 +24,141 @@ import { ProjectAssignment } from '@contracts/project';
 import { ProjectService, projectErrorMessage } from '@features/projects';
 import { SiteLogEntry, SiteLogRecordRequest, SiteLogStatus, SiteLogType } from './site-log.model';
 import { SiteLogService, siteLogErrorMessage } from './site-log.service';
+import { SageAlertService } from '@shared/components/sage-alert.service';
 
 @Component({
   selector: 'app-site-log',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    LucideBookOpen,
+    LucideCircleCheck,
+    LucideClock,
+    LucideImage,
+    LucideListChecks,
+    LucideMapPin,
+    LucidePlus,
+    LucideRefreshCw,
+    LucideSearch,
+    LucideSquarePen,
+    LucideTrash2,
+    LucideUserRound,
+    LucideX
+  ],
   template: `
     <div class="page-shell site-log-page">
       <header class="topbar">
         <div class="topbar-actions">
-          <button class="btn btn-primary" type="button" [disabled]="!activeProject.projectId()" (click)="openForm()">
+          <button
+            class="sage-button sage-button--primary"
+            type="button"
+            [disabled]="!activeProject.projectId()"
+            (click)="openForm()"
+          >
+            <svg lucidePlus [size]="18" [strokeWidth]="1.8" aria-hidden="true"></svg>
             Nueva entrada
           </button>
         </div>
       </header>
 
-      @if (error()) {
-        <div class="alert alert-error" role="alert">{{ error() }}</div>
-      }
-
-      @if (notice()) {
-        <div class="alert alert-success" role="status">{{ notice() }}</div>
-      }
-
       @if (loading()) {
-        <p class="muted" role="status">Cargando bitácora…</p>
+        <p class="log-loading" role="status">Cargando bitácora…</p>
       }
 
       @if (!activeProject.projectId()) {
-        <section class="empty-log" aria-live="polite">
-          <span>—</span>
-          <h3>Selecciona un proyecto</h3>
+        <section class="log-empty" aria-live="polite">
+          <span class="log-empty-icon" aria-hidden="true">
+            <svg lucideBookOpen [size]="24" [strokeWidth]="1.6"></svg>
+          </span>
+          <h2>Selecciona un proyecto</h2>
           <p>Elige un proyecto en la barra superior para ver y registrar su bitácora.</p>
         </section>
       } @else {
-        <section class="project-toolbar" aria-label="Controles de la bitácora">
-          <label class="search-field">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="11" cy="11" r="6"></circle>
-              <path d="M16 16l4 4"></path>
-            </svg>
-            <span class="sr-only">Buscar</span>
-            <input
-              type="search"
-              placeholder="Buscar novedades..."
-              [value]="search()"
-              (input)="search.set(searchInput($event))"
-            />
+        <section class="log-toolbar" aria-label="Controles de la bitácora">
+          <label class="log-field log-field--search">
+            <span class="field-label">Buscar</span>
+            <span class="search-wrap">
+              <svg lucideSearch [size]="18" [strokeWidth]="1.8" aria-hidden="true"></svg>
+              <input
+                type="search"
+                class="sage-input"
+                placeholder="Buscar novedades..."
+                [value]="search()"
+                (input)="search.set(searchInput($event))"
+              />
+            </span>
           </label>
 
-          <div class="filter-chips" aria-label="Filtrar por tipo">
-            <button type="button" [class.active]="typeFilter() === 'TODOS'" (click)="typeFilter.set('TODOS')">
-              Todos
-            </button>
-            <button type="button" [class.active]="typeFilter() === 'AVANCE'" (click)="typeFilter.set('AVANCE')">
-              Avances
-            </button>
-            <button type="button" [class.active]="typeFilter() === 'NOVEDAD'" (click)="typeFilter.set('NOVEDAD')">
-              Novedades
-            </button>
-            <button type="button" [class.active]="typeFilter() === 'RETRASO'" (click)="typeFilter.set('RETRASO')">
-              Retrasos
-            </button>
+          <div class="log-field log-field--filters">
+            <span class="field-label">Tipo de registro</span>
+            <div class="filter-chips" role="group" aria-label="Filtrar por tipo">
+              <button
+                type="button"
+                class="filter-chip"
+                [class.is-active]="typeFilter() === 'TODOS'"
+                [attr.aria-pressed]="typeFilter() === 'TODOS'"
+                (click)="typeFilter.set('TODOS')"
+              >
+                Todos
+              </button>
+              <button
+                type="button"
+                class="filter-chip"
+                [class.is-active]="typeFilter() === 'AVANCE'"
+                [attr.aria-pressed]="typeFilter() === 'AVANCE'"
+                (click)="typeFilter.set('AVANCE')"
+              >
+                Avances
+              </button>
+              <button
+                type="button"
+                class="filter-chip"
+                [class.is-active]="typeFilter() === 'NOVEDAD'"
+                [attr.aria-pressed]="typeFilter() === 'NOVEDAD'"
+                (click)="typeFilter.set('NOVEDAD')"
+              >
+                Novedades
+              </button>
+              <button
+                type="button"
+                class="filter-chip"
+                [class.is-active]="typeFilter() === 'RETRASO'"
+                [attr.aria-pressed]="typeFilter() === 'RETRASO'"
+                (click)="typeFilter.set('RETRASO')"
+              >
+                Retrasos
+              </button>
+            </div>
           </div>
         </section>
 
         <section class="summary-grid" aria-label="Resumen de actividad">
-          <article>
-            <span class="summary-icon summary-blue">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"></path></svg>
+          <article class="summary-card">
+            <span class="summary-icon summary-icon--today" aria-hidden="true">
+              <svg lucideListChecks [size]="20" [strokeWidth]="1.8"></svg>
             </span>
-            <div>
-              <strong>{{ entriesToday().length }}</strong><span>Entradas hoy</span>
+            <div class="summary-copy">
+              <strong class="summary-value">{{ entriesToday().length }}</strong>
+              <span class="summary-label">Entradas hoy</span>
             </div>
           </article>
-          <article>
-            <span class="summary-icon summary-orange">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M12 8v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z"></path>
-              </svg>
+          <article class="summary-card">
+            <span class="summary-icon summary-icon--open" aria-hidden="true">
+              <svg lucideClock [size]="20" [strokeWidth]="1.8"></svg>
             </span>
-            <div>
-              <strong>{{ openCount() }}</strong><span>Novedades abiertas</span>
+            <div class="summary-copy">
+              <strong class="summary-value">{{ openCount() }}</strong>
+              <span class="summary-label">Novedades abiertas</span>
             </div>
           </article>
-          <article>
-            <span class="summary-icon summary-green">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l4 4 10-10"></path></svg>
+          <article class="summary-card">
+            <span class="summary-icon summary-icon--resolved" aria-hidden="true">
+              <svg lucideCircleCheck [size]="20" [strokeWidth]="1.8"></svg>
             </span>
-            <div>
-              <strong>{{ resolvedCount() }}</strong><span>Resueltos</span>
+            <div class="summary-copy">
+              <strong class="summary-value">{{ resolvedCount() }}</strong>
+              <span class="summary-label">Resueltos</span>
             </div>
           </article>
         </section>
@@ -106,42 +166,44 @@ import { SiteLogService, siteLogErrorMessage } from './site-log.service';
         @if (formOpen()) {
           <section class="entry-panel" aria-labelledby="entry-form-title">
             <header class="entry-panel-header">
-              <div>
-                <p class="brand">{{ editingId() ? 'Editar registro' : 'Nuevo registro' }}</p>
+              <div class="entry-panel-copy">
+                <p class="entry-kicker">{{ editingId() ? 'Editar registro' : 'Nuevo registro' }}</p>
                 <h2 id="entry-form-title">{{ editingId() ? 'Actualizar entrada' : 'Agregar a la bitácora' }}</h2>
               </div>
-              <button class="icon-button" type="button" aria-label="Cerrar formulario" (click)="closeForm()">×</button>
+              <button class="dialog-close" type="button" aria-label="Cerrar formulario" (click)="closeForm()">
+                <svg lucideX [size]="20" [strokeWidth]="1.8" aria-hidden="true"></svg>
+              </button>
             </header>
 
             <form [formGroup]="entryForm" (ngSubmit)="saveEntry()">
               <div class="form-grid">
-                <label>
-                  <span>Tipo de registro</span>
-                  <select formControlName="type">
+                <label class="form-field">
+                  <span class="field-label">Tipo de registro</span>
+                  <select class="sage-select" formControlName="type">
                     <option value="AVANCE">Avance</option>
                     <option value="NOVEDAD">Novedad</option>
                     <option value="RETRASO">Retraso</option>
                   </select>
                 </label>
-                <label>
-                  <span>Estado</span>
-                  <select formControlName="status">
+                <label class="form-field">
+                  <span class="field-label">Estado</span>
+                  <select class="sage-select" formControlName="status">
                     <option value="ABIERTO">Abierto</option>
                     <option value="EN_PROCESO">En proceso</option>
                     <option value="RESUELTO">Resuelto</option>
                   </select>
                 </label>
-                <label>
-                  <span>Fecha y hora</span>
-                  <input type="datetime-local" formControlName="when" />
+                <label class="form-field">
+                  <span class="field-label">Fecha y hora</span>
+                  <input type="datetime-local" class="sage-input" formControlName="when" />
                 </label>
-                <label>
-                  <span>Ubicación</span>
-                  <input type="text" formControlName="where" placeholder="Ej. Piso 3 - Torre A" />
+                <label class="form-field">
+                  <span class="field-label">Ubicación</span>
+                  <input type="text" class="sage-input" formControlName="where" placeholder="Ej. Piso 3 - Torre A" />
                 </label>
-                <label>
-                  <span>Usuario responsable</span>
-                  <select formControlName="assigneeId">
+                <label class="form-field">
+                  <span class="field-label">Usuario responsable</span>
+                  <select class="sage-select" formControlName="assigneeId">
                     <option value="">Sin asignar</option>
                     @for (assignment of assignments(); track assignment.userId) {
                       <option [value]="assignment.userId">
@@ -150,27 +212,42 @@ import { SiteLogService, siteLogErrorMessage } from './site-log.service';
                     }
                   </select>
                 </label>
-                <label class="wide-field">
-                  <span>¿Qué ocurrió?</span>
-                  <input type="text" formControlName="what" placeholder="Describe el avance o la novedad" />
+                <label class="form-field field--wide">
+                  <span class="field-label">¿Qué ocurrió?</span>
+                  <input
+                    type="text"
+                    class="sage-input"
+                    formControlName="what"
+                    placeholder="Describe el avance o la novedad"
+                  />
                 </label>
-                <label class="wide-field">
-                  <span>¿Cómo se realizó o qué se encontró?</span>
+                <label class="form-field field--wide">
+                  <span class="field-label">¿Cómo se realizó o qué se encontró?</span>
                   <textarea
+                    class="sage-input"
                     formControlName="how"
                     rows="3"
                     placeholder="Incluye métodos, detalles técnicos o evidencias"
                   ></textarea>
                 </label>
-                <label class="wide-field">
-                  <span>¿Por qué ocurrió?</span>
-                  <textarea formControlName="why" rows="2" placeholder="Causa, contexto o razón"></textarea>
+                <label class="form-field field--wide">
+                  <span class="field-label">¿Por qué ocurrió?</span>
+                  <textarea
+                    class="sage-input"
+                    formControlName="why"
+                    rows="2"
+                    placeholder="Causa, contexto o razón"
+                  ></textarea>
                 </label>
               </div>
 
               <div class="entry-form-actions">
-                <button class="btn btn-ghost" type="button" (click)="closeForm()">Cancelar</button>
-                <button class="btn btn-primary" type="submit" [disabled]="entryForm.invalid || saving()">
+                <button class="sage-button sage-button--ghost" type="button" (click)="closeForm()">Cancelar</button>
+                <button
+                  class="sage-button sage-button--primary"
+                  type="submit"
+                  [disabled]="entryForm.invalid || saving()"
+                >
                   Guardar entrada
                 </button>
               </div>
@@ -182,13 +259,18 @@ import { SiteLogService, siteLogErrorMessage } from './site-log.service';
           <div class="log-heading">
             <div>
               <h2 id="log-title">Actividad reciente</h2>
-              <p>{{ filteredEntries().length }} registros encontrados</p>
+              <p class="log-count">
+                <span class="log-count-pill">{{ filteredEntries().length }}</span>
+                registros encontrados
+              </p>
             </div>
           </div>
 
           @if (filteredEntries().length === 0) {
-            <div class="empty-log">
-              <span>01</span>
+            <div class="log-empty">
+              <span class="log-empty-icon" aria-hidden="true">
+                <svg lucideBookOpen [size]="24" [strokeWidth]="1.6"></svg>
+              </span>
               <h3>No hay registros que mostrar</h3>
               <p>Agrega una entrada para iniciar la trazabilidad de este proyecto.</p>
             </div>
@@ -198,22 +280,20 @@ import { SiteLogService, siteLogErrorMessage } from './site-log.service';
                 <article class="timeline-entry" [class]="'tone-' + entry.type.toLowerCase()">
                   <div class="timeline-marker" aria-hidden="true"></div>
                   <div class="timeline-card">
-                    <header>
+                    <header class="entry-header">
                       <div class="entry-meta">
                         <span class="type-badge">{{ typeLabel(entry.type) }}</span>
                         <span class="entry-date">{{ entry.when | date: 'dd MMM yyyy · HH:mm' }}</span>
                       </div>
                       <span class="status-badge" [class.status-resolved]="entry.status === 'RESUELTO'">
+                        <span class="status-dot" aria-hidden="true"></span>
                         {{ statusLabel(entry.status) }}
                       </span>
                     </header>
 
-                    <h3>{{ entry.what }}</h3>
+                    <h3 class="entry-title">{{ entry.what }}</h3>
                     <p class="entry-location">
-                      <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0z"></path>
-                        <circle cx="12" cy="10" r="2.5"></circle>
-                      </svg>
+                      <svg lucideMapPin [size]="16" [strokeWidth]="1.8" aria-hidden="true"></svg>
                       {{ entry.where }}
                     </p>
                     <div class="entry-details">
@@ -222,63 +302,53 @@ import { SiteLogService, siteLogErrorMessage } from './site-log.service';
                         <p><span>Por qué</span>{{ entry.why }}</p>
                       }
                     </div>
-                    <footer>
+                    <footer class="entry-footer">
                       @if (entry.assigneeName) {
                         <span class="assignee-chip" [attr.title]="'Responsable: ' + entry.assigneeName">
+                          <svg lucideUserRound [size]="14" [strokeWidth]="1.8" aria-hidden="true"></svg>
                           Responsable: {{ entry.assigneeName }}
                         </span>
                       }
-                      @if (entry.photos > 0) {
-                        <button
-                          type="button"
-                          class="photo-count"
-                          (click)="notice.set(entry.photos + ' evidencia(s) adjunta(s).')"
-                        >
-                          <svg viewBox="0 0 24 24" aria-hidden="true">
-                            <rect x="3" y="5" width="18" height="14" rx="2"></rect>
-                            <circle cx="8.5" cy="10" r="1.5"></circle>
-                            <path d="M4 17l5-5 3 3 3-3 5 5"></path>
-                          </svg>
-                          {{ entry.photos }}
-                        </button>
-                      }
-                      <div class="entry-actions" aria-label="Acciones de la entrada">
-                        <button
-                          type="button"
-                          class="entry-action"
-                          title="Actualizar entrada"
-                          aria-label="Actualizar entrada"
-                          (click)="refreshEntry(entry)"
-                        >
-                          <svg viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M20 6v5h-5"></path>
-                            <path d="M18.5 15.5A8 8 0 1 1 19.7 9"></path>
-                          </svg>
-                        </button>
-                        <button
-                          type="button"
-                          class="entry-action"
-                          title="Editar entrada"
-                          aria-label="Editar entrada"
-                          (click)="editEntry(entry)"
-                        >
-                          <svg viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M12 20h9"></path>
-                            <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4z"></path>
-                          </svg>
-                        </button>
-                        <button
-                          type="button"
-                          class="entry-action entry-action-danger"
-                          title="Eliminar entrada"
-                          aria-label="Eliminar entrada"
-                          (click)="deleteEntry(entry)"
-                        >
-                          <svg viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M3 6h18"></path>
-                            <path d="M8 6V3h8v3M19 6l-1 15H6L5 6M10 10v7M14 10v7"></path>
-                          </svg>
-                        </button>
+                      <div class="entry-footer-actions">
+                        @if (entry.photos > 0) {
+                          <button
+                            type="button"
+                            class="photo-count"
+                            (click)="notice.set(entry.photos + ' evidencia(s) adjunta(s).')"
+                          >
+                            <svg lucideImage [size]="16" [strokeWidth]="1.8" aria-hidden="true"></svg>
+                            {{ entry.photos }}
+                          </button>
+                        }
+                        <div class="entry-actions" aria-label="Acciones de la entrada">
+                          <button
+                            type="button"
+                            class="entry-action"
+                            title="Actualizar entrada"
+                            aria-label="Actualizar entrada"
+                            (click)="refreshEntry(entry)"
+                          >
+                            <svg lucideRefreshCw [size]="16" [strokeWidth]="1.8" aria-hidden="true"></svg>
+                          </button>
+                          <button
+                            type="button"
+                            class="entry-action"
+                            title="Editar entrada"
+                            aria-label="Editar entrada"
+                            (click)="editEntry(entry)"
+                          >
+                            <svg lucideSquarePen [size]="16" [strokeWidth]="1.8" aria-hidden="true"></svg>
+                          </button>
+                          <button
+                            type="button"
+                            class="entry-action entry-action--danger"
+                            title="Eliminar entrada"
+                            aria-label="Eliminar entrada"
+                            (click)="deleteEntry(entry)"
+                          >
+                            <svg lucideTrash2 [size]="16" [strokeWidth]="1.8" aria-hidden="true"></svg>
+                          </button>
+                        </div>
                       </div>
                     </footer>
                   </div>
@@ -289,484 +359,7 @@ import { SiteLogService, siteLogErrorMessage } from './site-log.service';
         </section>
       }
     </div>
-  `,
-  styles: [
-    `
-      .site-log-page {
-        gap: 1rem;
-        padding-bottom: 4rem;
-      }
-      .project-toolbar {
-        display: grid;
-        grid-template-columns: minmax(220px, 1fr) auto;
-        align-items: end;
-        gap: 0.75rem;
-      }
-      .search-field {
-        display: flex;
-        flex-direction: column;
-        gap: 0.35rem;
-      }
-      select,
-      input,
-      textarea {
-        box-sizing: border-box;
-        width: 100%;
-        border: 1px solid #dfe4ea;
-        border-radius: 8px;
-        background: #fff;
-        color: #1f2933;
-        font: inherit;
-        outline: none;
-      }
-      select,
-      input {
-        height: 42px;
-        padding: 0 0.75rem;
-      }
-      textarea {
-        padding: 0.65rem 0.75rem;
-        resize: vertical;
-      }
-      select:focus,
-      input:focus,
-      textarea:focus {
-        border-color: #5a67d8;
-        box-shadow: 0 0 0 3px rgba(90, 103, 216, 0.12);
-      }
-      .search-field {
-        position: relative;
-        height: 42px;
-        align-self: end;
-      }
-      .search-field svg {
-        position: absolute;
-        left: 0.8rem;
-        top: 12px;
-        width: 18px;
-        height: 18px;
-        fill: none;
-        stroke: #87909a;
-        stroke-width: 1.8;
-      }
-      .search-field input {
-        padding-left: 2.25rem;
-      }
-      .filter-chips {
-        display: flex;
-        height: 42px;
-        align-items: center;
-        gap: 0.25rem;
-        padding: 3px;
-        border: 1px solid #e1e5ea;
-        border-radius: 9px;
-        background: #fff;
-      }
-      .filter-chips button {
-        height: 34px;
-        padding: 0 0.65rem;
-        border: 0;
-        border-radius: 6px;
-        background: transparent;
-        color: #64748b;
-        font: inherit;
-        font-size: 0.78rem;
-        cursor: pointer;
-      }
-      .filter-chips button.active {
-        background: #222326;
-        color: #fff;
-      }
-      .summary-grid {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 0.75rem;
-      }
-      .summary-grid article {
-        display: flex;
-        align-items: center;
-        gap: 0.75rem;
-        padding: 0.85rem 1rem;
-        border: 1px solid #e3e8ef;
-        border-radius: 10px;
-        background: #fff;
-      }
-      .summary-grid article div {
-        display: flex;
-        flex-direction: column;
-      }
-      .summary-grid strong {
-        color: #1f2933;
-        font-size: 1.25rem;
-      }
-      .summary-grid article div span {
-        color: #64748b;
-        font-size: 0.78rem;
-      }
-      .summary-icon {
-        width: 38px;
-        height: 38px;
-        display: grid;
-        place-items: center;
-        border-radius: 9px;
-      }
-      .summary-icon svg {
-        width: 20px;
-        height: 20px;
-        fill: none;
-        stroke: currentColor;
-        stroke-width: 1.8;
-      }
-      .summary-blue {
-        background: #edf1ff;
-        color: #5966c5;
-      }
-      .summary-orange {
-        background: #fff1e8;
-        color: #d07845;
-      }
-      .summary-green {
-        background: #eaf7ef;
-        color: #4b9463;
-      }
-      .entry-panel {
-        border: 1px solid #dfe4ea;
-        border-radius: 12px;
-        background: #fff;
-        box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
-        overflow: hidden;
-      }
-      .entry-panel-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding: 1rem 1.25rem;
-        border-bottom: 1px solid #edf0f3;
-      }
-      .entry-panel-header h2 {
-        margin: 0;
-        font-size: 1.05rem;
-      }
-      .icon-button {
-        width: 34px;
-        height: 34px;
-        border: 0;
-        border-radius: 50%;
-        background: #f1f3f5;
-        color: #52606d;
-        font-size: 1.25rem;
-        cursor: pointer;
-      }
-      form {
-        padding: 1.25rem;
-      }
-      .form-grid {
-        display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 0.85rem;
-      }
-      .form-grid label {
-        display: flex;
-        flex-direction: column;
-        gap: 0.35rem;
-        color: #52606d;
-        font-size: 0.78rem;
-        font-weight: 700;
-      }
-      .wide-field {
-        grid-column: span 2;
-      }
-      .entry-form-actions {
-        display: flex;
-        justify-content: flex-end;
-        gap: 0.5rem;
-        margin-top: 1rem;
-      }
-      .log-section {
-        margin-top: 0.25rem;
-      }
-      .log-heading {
-        display: flex;
-        justify-content: space-between;
-        align-items: end;
-        padding: 0.55rem 0;
-      }
-      .log-heading h2 {
-        margin: 0 0 0.15rem;
-        font-size: 1.05rem;
-      }
-      .log-heading p {
-        margin: 0;
-        color: #7b8794;
-        font-size: 0.78rem;
-      }
-      .timeline {
-        position: relative;
-        padding: 0.25rem 0;
-      }
-      .timeline::before {
-        content: '';
-        position: absolute;
-        left: 15px;
-        top: 0;
-        bottom: 0;
-        width: 1px;
-        background: #dfe4ea;
-      }
-      .timeline-entry {
-        position: relative;
-        display: grid;
-        grid-template-columns: 32px minmax(0, 1fr);
-        padding-bottom: 0.75rem;
-      }
-      .timeline-marker {
-        position: relative;
-        z-index: 1;
-        width: 11px;
-        height: 11px;
-        margin: 20px 0 0 10px;
-        border: 3px solid #fff;
-        border-radius: 50%;
-        background: #5a67d8;
-        box-shadow: 0 0 0 1px #dfe4ea;
-      }
-      .tone-novedad .timeline-marker {
-        background: #d07845;
-      }
-      .tone-retraso .timeline-marker {
-        background: #c84f56;
-      }
-      .timeline-card {
-        border: 1px solid #e3e8ef;
-        border-radius: 10px;
-        background: #fff;
-      }
-      .timeline-card header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 0.75rem 1rem 0.35rem;
-      }
-      .entry-meta {
-        display: flex;
-        align-items: center;
-        gap: 0.65rem;
-      }
-      .type-badge {
-        padding: 0.22rem 0.48rem;
-        border-radius: 999px;
-        background: #edf1ff;
-        color: #5966c5;
-        font-size: 0.68rem;
-        font-weight: 800;
-        text-transform: uppercase;
-      }
-      .tone-novedad .type-badge {
-        background: #fff1e8;
-        color: #a85e35;
-      }
-      .tone-retraso .type-badge {
-        background: #fdebec;
-        color: #a53f46;
-      }
-      .entry-date {
-        color: #7b8794;
-        font-size: 0.75rem;
-      }
-      .timeline-card h3 {
-        margin: 0.35rem 1rem 0.25rem;
-        font-size: 0.98rem;
-      }
-      .entry-location {
-        display: flex;
-        align-items: center;
-        gap: 0.35rem;
-        margin: 0 1rem 0.7rem;
-        color: #64748b;
-        font-size: 0.78rem;
-      }
-      .entry-location svg {
-        width: 15px;
-        height: 15px;
-        fill: none;
-        stroke: currentColor;
-        stroke-width: 1.8;
-      }
-      .entry-details {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 0.5rem;
-        margin: 0 1rem;
-      }
-      .entry-details p {
-        margin: 0 0 0.75rem;
-        color: #52606d;
-        font-size: 0.8rem;
-        line-height: 1.45;
-      }
-      .entry-details p span {
-        display: block;
-        margin-bottom: 0.15rem;
-        color: #1f2933;
-        font-weight: 700;
-      }
-      .timeline-card footer {
-        min-height: 42px;
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-        padding: 0.45rem 1rem;
-        border-top: 1px solid #edf0f3;
-        color: #64748b;
-        font-size: 0.75rem;
-      }
-      .entry-author {
-        width: 26px;
-        height: 26px;
-        display: grid;
-        place-items: center;
-        border-radius: 50%;
-        background: #d98b71;
-        color: #fff;
-        font-size: 0.65rem;
-        font-weight: 800;
-      }
-      .assignee-chip {
-        margin-right: auto;
-        margin-left: 0.35rem;
-        padding: 0.22rem 0.5rem;
-        border-radius: 999px;
-        background: #edf1ff;
-        color: #5966c5;
-        font-size: 0.72rem;
-        font-weight: 700;
-      }
-      .photo-count {
-        margin-left: auto;
-        display: flex;
-        align-items: center;
-        gap: 0.35rem;
-        border: 0;
-        background: transparent;
-        color: #64748b;
-        font: inherit;
-        cursor: pointer;
-      }
-      .photo-count svg {
-        width: 16px;
-        height: 16px;
-        fill: none;
-        stroke: currentColor;
-        stroke-width: 1.6;
-      }
-      .entry-actions {
-        display: flex;
-        align-items: center;
-        gap: 0.35rem;
-        margin-left: auto;
-      }
-      .entry-action {
-        width: 32px;
-        height: 32px;
-        display: grid;
-        place-items: center;
-        padding: 0;
-        border: 1px solid #dfe4ea;
-        border-radius: 7px;
-        background: #fff;
-        color: #52606d;
-        cursor: pointer;
-        transition: 0.15s ease;
-      }
-      .entry-action svg {
-        width: 16px;
-        height: 16px;
-        fill: none;
-        stroke: currentColor;
-        stroke-width: 1.8;
-        stroke-linecap: round;
-        stroke-linejoin: round;
-      }
-      .entry-action:hover {
-        border-color: #bcc4ce;
-        background: #f6f7f9;
-        color: #222326;
-      }
-      .entry-action-danger:hover {
-        border-color: #efb7bb;
-        background: #fff4f4;
-        color: #b42318;
-      }
-      .entry-action:focus-visible {
-        outline: 3px solid rgba(90, 103, 216, 0.18);
-        border-color: #5a67d8;
-      }
-      .status-badge.status-resolved {
-        background: #eaf7ef;
-        color: #3f8054;
-      }
-      .empty-log {
-        display: grid;
-        place-items: center;
-        min-height: 220px;
-        border: 1px dashed #dfe4ea;
-        border-radius: 12px;
-        background: #fff;
-        text-align: center;
-      }
-      .empty-log span {
-        color: #dfe4ea;
-        font-size: 3rem;
-        font-weight: 800;
-      }
-      .empty-log h3 {
-        margin: -0.5rem 0 0.25rem;
-      }
-      .empty-log p {
-        margin: 0;
-        color: #64748b;
-      }
-      .sr-only {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        padding: 0;
-        margin: -1px;
-        overflow: hidden;
-        clip: rect(0, 0, 0, 0);
-        white-space: nowrap;
-        border: 0;
-      }
-      @media (max-width: 900px) {
-        .project-toolbar {
-          grid-template-columns: 1fr;
-        }
-        .summary-grid {
-          grid-template-columns: 1fr;
-        }
-        .form-grid {
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-        }
-        .filter-chips {
-          width: 100%;
-          overflow-x: auto;
-        }
-      }
-      @media (max-width: 600px) {
-        .form-grid,
-        .entry-details {
-          grid-template-columns: 1fr;
-        }
-        .wide-field {
-          grid-column: auto;
-        }
-        .timeline-card header {
-          align-items: flex-start;
-          gap: 0.5rem;
-        }
-      }
-    `
-  ]
+  `
 })
 export class SiteLogComponent implements OnDestroy {
   private readonly projectsService = inject(ProjectService);
@@ -781,6 +374,9 @@ export class SiteLogComponent implements OnDestroy {
   readonly formOpen = signal(false);
   readonly error = signal<string | null>(null);
   readonly notice = signal<string | null>(null);
+  private readonly alerts = inject(SageAlertService);
+  private readonly errorToast = this.alerts.toastOnMessage(this.error, 'error', 'Error en la bitácora');
+  private readonly noticeToast = this.alerts.toastOnMessage(this.notice, 'success');
   readonly loading = signal(false);
   readonly saving = signal(false);
   readonly entries = signal<SiteLogEntry[]>([]);
@@ -950,8 +546,13 @@ export class SiteLogComponent implements OnDestroy {
     });
   }
 
-  deleteEntry(entry: SiteLogEntry): void {
-    if (!window.confirm(`¿Eliminar la entrada "${entry.what}"? Esta acción no se puede deshacer.`)) {
+  async deleteEntry(entry: SiteLogEntry): Promise<void> {
+    const confirmed = await this.alerts.confirm({
+      title: `¿Eliminar la entrada "${entry.what}"?`,
+      text: 'Esta acción no se puede deshacer.',
+      confirmText: 'Eliminar'
+    });
+    if (!confirmed) {
       return;
     }
     const projectId = entry.projectId || this.activeProject.projectId();

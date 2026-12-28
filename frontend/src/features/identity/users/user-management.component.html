@@ -21,13 +21,6 @@
   @if (showInvitation() && canViewUsers() && permissions.capabilities().managePersonnel === 'granted') {
     <app-invite-worker-form (closed)="showInvitation.set(false)" />
   }
-  @if (notice()) {
-    <div class="alert alert-success" role="status">{{ notice() }}</div>
-  }
-  @if (error()) {
-    <div class="alert alert-error" role="alert">{{ error() }}</div>
-  }
-
   @if (!canViewUsers()) {
     <section class="info-card empty-state" role="status">
       <h2 class="card-title">Acceso restringido</h2>

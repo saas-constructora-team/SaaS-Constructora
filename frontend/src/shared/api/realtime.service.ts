@@ -1,4 +1,4 @@
-import { inject, Injectable, NgZone } from '@angular/core';
+import { inject, Injectable, NgZone, signal, Signal } from '@angular/core';
 import { ProjectChangeEvent } from '@contracts/project';
 import { AUTH_ACCESS_TOKEN } from './auth-token.port';
 import { apiUrl } from './api-url';
@@ -23,6 +23,9 @@ export class RealtimeService {
   private readonly subscribers = new Set<ProjectChangeSubscriber>();
   private controller: AbortController | null = null;
   private retryTimer: number | undefined;
+  private readonly connectedState = signal(false);
+  /** `true` mientras el canal SSE está abierto (tras `ready`); `false` al cerrarse o fallar. */
+  readonly connected: Signal<boolean> = this.connectedState.asReadonly();
 
   changes(onEvent: (event: ProjectChangeEvent) => void, projectId?: string, onConnected?: () => void): () => void {
     const subscriber: ProjectChangeSubscriber = { onEvent, projectId, onConnected };
@@ -61,6 +64,7 @@ export class RealtimeService {
     }
     this.controller?.abort();
     this.controller = null;
+    this.setConnected(false);
   }
 
   private async connect(): Promise<void> {
@@ -88,6 +92,7 @@ export class RealtimeService {
         throw new Error(`No se pudo abrir el canal de cambios (${response.status})`);
       }
 
+      this.setConnected(true);
       this.notifyConnected();
 
       const reader = response.body.getReader();
@@ -107,7 +112,10 @@ export class RealtimeService {
             .filter(line => line.startsWith('data:'))
             .map(line => line.slice(5).trimStart())
             .join('\n');
-          if (!data || data === 'connected') {
+          if (/^event:\s*ready$/m.test(block)) {
+            this.setConnected(true);
+          }
+          if (!data || data === 'connected' || data === 'ready') {
             continue;
           }
           try {
@@ -121,6 +129,7 @@ export class RealtimeService {
       // Se reconecta más abajo; mientras tanto la UI sigue funcionando.
     } finally {
       if (this.controller === controller) {
+        this.setConnected(false);
         this.controller = null;
       }
       if (!controller.signal.aborted) {
@@ -129,6 +138,11 @@ export class RealtimeService {
     }
   }
 
+  private setConnected(value: boolean): void {
+    if (this.connectedState() !== value) {
+      this.runInZone(() => this.connectedState.set(value));
+    }
+  }
   private dispatch(event: ProjectChangeEvent): void {
     for (const subscriber of [...this.subscribers]) {
       if (subscriber.projectId && event.projectId !== subscriber.projectId) {

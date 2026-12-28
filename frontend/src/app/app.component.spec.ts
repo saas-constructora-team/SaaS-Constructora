@@ -1,12 +1,13 @@
 import { Location } from '@angular/common';
 import { provideLocationMocks } from '@angular/common/testing';
-import { signal } from '@angular/core';
+import { computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { NavigationEnd, provideRouter, Router, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { filter, firstValueFrom, NEVER, of, tap } from 'rxjs';
 import { routes } from './app.routes';
-import { AuthService } from '@features/identity';
+import { AccessService, AuthService } from '@features/identity';
+import { AccessResponse } from '@contracts/access';
 import { AUTH_ACCESS_TOKEN } from '@shared/api/auth-token.port';
 import { AuthComponent } from '@features/identity/auth/auth.component';
 import { LoginResponse } from '@features/identity';
@@ -31,6 +32,32 @@ describe('Application routes', () => {
   beforeEach(() => {
     session = signal<LoginResponse | null>(null);
     login = jasmine.createSpy('login').and.callFake(() => of(loggedIn).pipe(tap(value => session.set(value))));
+    const access = computed<AccessResponse | null>(() => {
+      const current = session();
+      if (!current) return null;
+      const isAdmin = current.user.role === 'ADMIN';
+      return {
+        tenants: [
+          {
+            tenantId: current.user.tenantId,
+            name: 'Empresa',
+            role: current.user.role,
+            capabilities: {
+              administerUsers: isAdmin,
+              managePermissions: isAdmin,
+              createProjects: isAdmin,
+              deleteProjects: isAdmin,
+              managePersonnel: isAdmin,
+              manageSiteLog: isAdmin,
+              viewAssignmentCandidates: isAdmin,
+              createTasks: true,
+              viewInventory: true
+            }
+          }
+        ],
+        projects: [{ id: 'project-1', tenantId: current.user.tenantId, name: 'Obra Uno', currentStageId: null }]
+      };
+    });
     TestBed.configureTestingModule({
       providers: [
         provideRouter(routes, withComponentInputBinding()),
@@ -48,6 +75,16 @@ describe('Application routes', () => {
             login,
             logout: () => session.set(null),
             listTenants: () => of([{ tenantId: 'tenant', name: 'Empresa', slug: 'empresa', role: 'ADMIN' }])
+          }
+        },
+        {
+          provide: AccessService,
+          useValue: {
+            access,
+            error: signal<string | null>(null),
+            loading: signal(false),
+            ensureLoaded: () => of(access()),
+            refresh: () => of(access())
           }
         },
         { provide: ProjectService, useValue: { list: () => of([]) } },

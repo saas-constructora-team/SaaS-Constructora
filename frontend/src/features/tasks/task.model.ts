@@ -108,6 +108,11 @@ export interface MoveTaskRequest {
   stageId: string | null;
 }
 
+/** Contrato de PATCH /api/tasks/{taskId}/status. */
+export interface ChangeTaskStatusRequest {
+  statusId: string;
+}
+
 /** Respuesta de GET /api/tasks/board. */
 export interface TaskBoard {
   stages: BoardStage[];

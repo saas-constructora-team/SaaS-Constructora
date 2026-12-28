@@ -11,6 +11,7 @@ import { ProjectAssignmentsComponent } from './project-assignments.component';
 import { ProjectStagesComponent } from './project-stages.component';
 import { ProjectService, projectErrorMessage } from './project.service';
 import { AuthService } from '@features/identity';
+import { SageAlertService } from '@shared/components/sage-alert.service';
 
 /**
  * Listado de los proyectos de la empresa del usuario autenticado.
@@ -40,14 +41,6 @@ import { AuthService } from '@features/identity';
           }
         </div>
       </header>
-
-      @if (notice()) {
-        <div class="alert alert-success" role="status">{{ notice() }}</div>
-      }
-
-      @if (error()) {
-        <div class="alert alert-error" role="alert">{{ error() }}</div>
-      }
 
       @if (formOpen()) {
         <app-project-form [project]="editing()" (saved)="onSaved()" (cancelled)="closeForm()" />
@@ -225,7 +218,7 @@ import { AuthService } from '@features/identity';
         border-radius: var(--sage-radius-compact);
         color: var(--sage-text-primary);
         background: var(--sage-surface);
-        box-shadow: 0 8px 24px rgb(22 35 29 / 16%);
+        box-shadow: 0 4px 12px rgba(32, 31, 35, 0.08);
       }
       .stage-option {
         display: block;
@@ -265,6 +258,9 @@ export class ProjectListComponent implements OnInit, OnDestroy {
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
   readonly notice = signal<string | null>(null);
+  private readonly alerts = inject(SageAlertService);
+  private readonly errorToast = this.alerts.toastOnMessage(this.error, 'error', 'No se pudieron cargar los proyectos');
+  private readonly noticeToast = this.alerts.toastOnMessage(this.notice, 'success');
   readonly formOpen = signal(false);
   readonly editing = signal<Project | null>(null);
   readonly assigning = signal<Project | null>(null);
@@ -515,8 +511,12 @@ export class ProjectListComponent implements OnInit, OnDestroy {
     });
   }
 
-  confirmDelete(project: Project): void {
-    const confirmed = window.confirm(`¿Eliminar el proyecto "${project.name}"? Esta acción no se puede deshacer.`);
+  async confirmDelete(project: Project): Promise<void> {
+    const confirmed = await this.alerts.confirm({
+      title: `¿Eliminar el proyecto "${project.name}"?`,
+      text: 'Esta acción no se puede deshacer.',
+      confirmText: 'Eliminar'
+    });
     if (!confirmed) {
       return;
     }

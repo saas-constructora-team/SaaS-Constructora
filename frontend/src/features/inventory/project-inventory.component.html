@@ -10,11 +10,6 @@
 
   @if (loading()) {
     <section class="panel empty" role="status" aria-live="polite">Cargando inventario del proyecto…</section>
-  } @else if (error()) {
-    <section class="panel" role="alert">
-      <h2>No pudimos consultar el inventario</h2>
-      <p>{{ error() }}</p>
-    </section>
   } @else if (project()) {
     @if (!available()) {
       <p class="muted">

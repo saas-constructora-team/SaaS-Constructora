@@ -11,6 +11,7 @@ import { Project } from '@contracts/project';
 import { InventoryService, inventoryErrorMessage } from './inventory.service';
 import { InventoryOperation, InventoryOperationDraft, InventorySnapshot } from './inventory.model';
 import { InventoryOperationFormComponent } from './inventory-operation-form.component';
+import { SageAlertService } from '@shared/components/sage-alert.service';
 
 @Component({
   selector: 'app-project-inventory',
@@ -29,6 +30,8 @@ export class ProjectInventoryComponent {
   readonly project = signal<Project | null>(null);
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
+  private readonly alerts = inject(SageAlertService);
+  private readonly errorToast = this.alerts.toastOnMessage(this.error, 'error', 'No pudimos consultar el inventario');
   readonly snapshot = signal<InventorySnapshot | null>(null);
   readonly operation = signal<InventoryOperation | null>(null);
   readonly operationMaterialId = signal<string | null>(null);

@@ -12,6 +12,7 @@ import { ProjectFormComponent } from './project-form.component';
 import { ProjectService, projectErrorMessage } from './project.service';
 import { ProjectStagesComponent } from './project-stages.component';
 import { stageColorToken as resolveStageColorToken } from './stage-colors';
+import { SageAlertService } from '@shared/components/sage-alert.service';
 
 /**
  * Vista de un proyecto: sustituye al listado dentro del dashboard y muestra
@@ -45,14 +46,6 @@ import { stageColorToken as resolveStageColorToken } from './stage-colors';
           </button>
         }
       </header>
-
-      @if (notice()) {
-        <div class="alert alert-success" role="status">{{ notice() }}</div>
-      }
-
-      @if (error()) {
-        <div class="alert alert-error" role="alert">{{ error() }}</div>
-      }
 
       @if (loading()) {
         <p class="muted" role="status">Cargando proyecto…</p>
@@ -286,6 +279,9 @@ export class ProjectDetailComponent implements OnInit, OnDestroy {
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
   readonly notice = signal<string | null>(null);
+  private readonly alerts = inject(SageAlertService);
+  private readonly errorToast = this.alerts.toastOnMessage(this.error, 'error', 'No se pudo cargar el proyecto');
+  private readonly noticeToast = this.alerts.toastOnMessage(this.notice, 'success');
   readonly editingInfo = signal(false);
   readonly editingUsers = signal(false);
   readonly editingStages = signal(false);

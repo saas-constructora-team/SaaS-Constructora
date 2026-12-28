@@ -17,6 +17,7 @@ import { GoogleIdentityApi } from '@contracts/session';
 import { AuthService, authErrorMessage } from './auth.service';
 import { LOGIN_LOADING_MIN_MS } from './login-loading/login-loading.config';
 import { LoginLoadingComponent } from './login-loading/login-loading.component';
+import { FeedbackAlertComponent } from '@shared/components/feedback-alert.component';
 
 type GoogleState = 'loading' | 'ready' | 'unconfigured' | 'unavailable';
 
@@ -26,7 +27,7 @@ const GOOGLE_RETRY_MS = 250;
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, LoginLoadingComponent],
+  imports: [CommonModule, ReactiveFormsModule, LoginLoadingComponent, FeedbackAlertComponent],
   template: `
     <div class="auth-form-heading">
       <p class="auth-brand">SaaS Constructora</p>
@@ -34,8 +35,8 @@ const GOOGLE_RETRY_MS = 250;
       <p class="auth-subtitle">Accede con tu correo y contraseña o con tu cuenta de Google.</p>
     </div>
 
-    @if (error()) {
-      <div class="auth-alert auth-alert-error" role="alert">{{ error() }}</div>
+    @if (error(); as message) {
+      <app-feedback-alert tone="error" title="No se pudo iniciar sesión" [message]="message" />
     }
 
     <form class="auth-form" [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>

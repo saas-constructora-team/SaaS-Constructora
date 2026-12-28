@@ -2,12 +2,13 @@ import { signal } from '@angular/core';
 import { AuthService } from '@features/identity';
 import { InventoryService } from '@features/inventory';
 import { HttpErrorResponse } from '@angular/common/http';
-import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
-import { of, throwError } from 'rxjs';
+import { ComponentFixture, TestBed, fakeAsync, flushMicrotasks, tick } from '@angular/core/testing';
+import { Subject, of, throwError } from 'rxjs';
 import { RealtimeService } from '@shared/api/realtime.service';
 import { Project, ProjectChangeEvent } from '@contracts/project';
 import { ProjectService } from '@features/projects';
 import { Task, TaskBoard, TaskStatusInfo } from './task.model';
+import { TaskBoardSync } from './application/task-board-sync';
 import { TaskBoardComponent } from './task-board.component';
 import { TaskService } from './task.service';
 
@@ -17,6 +18,9 @@ describe('TaskBoardComponent', () => {
   const taskService = jasmine.createSpyObj<TaskService>('TaskService', [
     'getBoard',
     'create',
+    'update',
+    'changeStatus',
+    'get',
     'moveToStage',
     'listStatuses',
     'listAreas',
@@ -28,7 +32,9 @@ describe('TaskBoardComponent', () => {
     'listAssignments',
     'updateStageColors'
   ]);
+  const connected = signal(true);
   const realtimeService = jasmine.createSpyObj<RealtimeService>('RealtimeService', ['changes']);
+  (realtimeService as { connected: unknown }).connected = connected.asReadonly();
 
   const stageChanged = (projectId: string): ProjectChangeEvent => ({
     eventId: 'event-1',
@@ -85,9 +91,12 @@ describe('TaskBoardComponent', () => {
     taskService.getBoard.and.returnValue(of(board));
     taskService.create.and.returnValue(of(task('created', 'Nueva tarea', null)));
     taskService.moveToStage.and.returnValue(of(task('task-1', 'Colocar encofrado', null)));
+    taskService.update.and.returnValue(of(task('task-1', 'Colocar encofrado', 'stage-1', 'En revisión')));
+    taskService.changeStatus.and.returnValue(of(task('task-1', 'Colocar encofrado', 'stage-1', 'En revisión')));
     taskService.listStatuses.and.returnValue(
       of([
-        { id: 'status-1', name: 'Pendiente', color: '#EF4444', order: 1, isDefault: true, isSystem: false }
+        { id: 'status-1', name: 'Pendiente', color: '#EF4444', order: 1, isDefault: true, isSystem: false },
+        { id: 'status-2', name: 'En revisión', color: '#8B5CF6', order: 2, isDefault: false, isSystem: false }
       ] satisfies TaskStatusInfo[])
     );
     taskService.listAreas.and.returnValue(of([]));
@@ -99,6 +108,7 @@ describe('TaskBoardComponent', () => {
       ] as unknown as Project[])
     );
     projectService.updateStageColors.and.returnValue(of(undefined));
+    connected.set(true);
     realtimeService.changes.and.returnValue(() => undefined);
 
     await TestBed.configureTestingModule({
@@ -122,6 +132,24 @@ describe('TaskBoardComponent', () => {
     fixture.detectChanges();
   });
 
+  it('reloads silently without showing the loading state or re-requesting unchanged catalogs', () => {
+    const loadingStates: boolean[] = [];
+    taskService.getBoard.calls.reset();
+    taskService.listStatuses.calls.reset();
+    const sync = fixture.debugElement.injector.get(TaskBoardSync);
+    (sync as unknown as { config: { reloadBoard: () => void } }).config.reloadBoard();
+    loadingStates.push(component.loading());
+    expect(taskService.getBoard).toHaveBeenCalledTimes(1);
+    expect(loadingStates).toEqual([false]);
+    expect(component.columns().length).toBe(3);
+    expect(taskService.listStatuses).not.toHaveBeenCalled();
+  });
+  it('requests catalogs again when the stale callback fires', () => {
+    taskService.listStatuses.calls.reset();
+    const sync = fixture.debugElement.injector.get(TaskBoardSync);
+    (sync as unknown as { config: { onStatusCatalogStale: () => void } }).config.onStatusCatalogStale();
+    expect(taskService.listStatuses).toHaveBeenCalledTimes(2);
+  });
   it('groups stages with the same name into one column', () => {
     const columns = component.columns();
     expect(columns.map(column => column.name)).toEqual(['Cimentación', 'Estructura', 'Sin etapa']);
@@ -188,31 +216,69 @@ describe('TaskBoardComponent', () => {
     );
   });
 
-  it('moves a dropped task to the stage of its own project', () => {
-    const target = component.columns()[1];
+  it('shows only the tasks of the selected stage, split by status', () => {
+    expect(component.selectedColumn()?.name).toBe('Cimentación');
+    expect(component.statusColumns().flatMap(column => column.tasks).map(item => item.id)).toEqual(['task-1']);
+
+    component.selectStage(component.columns()[1].key);
+
+    expect(component.selectedColumn()?.name).toBe('Estructura');
+    expect(component.statusColumns().map(column => column.name)).toEqual(['Pendiente', 'En revisión']);
+    expect(component.statusColumns()[0].tasks.map(item => item.id)).toEqual(['task-2']);
+    expect(component.statusColumns()[1].tasks).toEqual([]);
+  });
+
+  it('moves a dropped task to the target column before the server answers, sending only statusId', fakeAsync(() => {
+    const pending = new Subject<Task>();
+    taskService.changeStatus.calls.reset();
+    taskService.update.calls.reset();
+    taskService.getBoard.calls.reset();
+    taskService.changeStatus.and.returnValue(pending);
+    const target = component.statusColumns().find(column => column.name === 'En revisión')!;
     component.onDrop(
       { preventDefault: () => undefined, dataTransfer: { getData: () => 'task-1' } } as unknown as DragEvent,
       target
     );
-
-    expect(taskService.moveToStage).toHaveBeenCalledWith('task-1', { stageId: 'stage-3' });
-  });
-
-  it('moves a dropped task to the no-stage column', () => {
-    const target = component.columns()[2];
+    expect(taskService.changeStatus).toHaveBeenCalledWith('task-1', { statusId: 'status-2' });
+    expect(component.statusColumns().find(column => column.name === 'En revisión')!.tasks.map(t => t.id)).toEqual([
+      'task-1'
+    ]);
+    expect(component.isMovePending('task-1')).toBeTrue();
+    pending.next(task('task-1', 'Colocar encofrado', 'stage-1', 'En revisión'));
+    pending.complete();
+    flushMicrotasks();
+    expect(component.isMovePending('task-1')).toBeFalse();
+    expect(taskService.update).not.toHaveBeenCalled();
+    expect(taskService.getBoard).not.toHaveBeenCalled();
+  }));
+  it('logs drop-to-repaint time with console.debug in dev builds', () => {
+    const debug = spyOn(console, 'debug');
+    taskService.changeStatus.and.returnValue(new Subject<Task>());
+    const target = component.statusColumns().find(column => column.name === 'En revisión')!;
     component.onDrop(
       { preventDefault: () => undefined, dataTransfer: { getData: () => 'task-1' } } as unknown as DragEvent,
       target
     );
-
-    expect(taskService.moveToStage).toHaveBeenCalledWith('task-1', { stageId: null });
+    fixture.detectChanges();
+    TestBed.tick();
+    expect(debug).toHaveBeenCalledWith(jasmine.stringMatching(/^\[tablero\] soltar→repintado: [\d.]+ ms$/));
   });
-
+  it('offers a keyboard alternative to change the status', () => {
+    taskService.changeStatus.calls.reset();
+    taskService.changeStatus.and.returnValue(of(task('task-1', 'Colocar encofrado', 'stage-1', 'En revisión')));
+    component.onTaskStatusChange('en revisión', task('task-1', 'Colocar encofrado', 'stage-1'));
+    expect(taskService.changeStatus).toHaveBeenCalledWith('task-1', { statusId: 'status-2' });
+  });
+  it('surfaces a rejected move through actionError and restores the card', fakeAsync(() => {
+    taskService.changeStatus.and.returnValue(throwError(() => new HttpErrorResponse({ status: 409 })));
+    component.onTaskStatusChange('en revisión', task('task-1', 'Colocar encofrado', 'stage-1'));
+    tick();
+    fixture.detectChanges();
+    expect(component.actionError()).toBeTruthy();
+    expect(component.board().tasks.find(t => t.id === 'task-1')!.status.id).toBe('status-1');
+  }));
   it('offers a keyboard alternative to move a task', () => {
-    component.onTaskStageChange(
-      { target: { value: component.noStageKey } } as unknown as Event,
-      task('task-1', 'Colocar encofrado', 'stage-1')
-    );
+    component.onTaskStageChange(component.noStageKey, task('task-1', 'Colocar encofrado', 'stage-1'));
     expect(taskService.moveToStage).toHaveBeenCalledWith('task-1', { stageId: null });
   });
 
@@ -279,15 +345,16 @@ describe('TaskBoardComponent', () => {
     expect(taskService.getBoard).toHaveBeenCalled();
   });
 
-  it('agrupa varios avisos de etapa en una sola recarga', fakeAsync(() => {
-    taskService.getBoard.calls.reset();
+  it('agrupa varios avisos en un solo lote', fakeAsync(() => {
+    const handleBatch = spyOn(fixture.debugElement.injector.get(TaskBoardSync), 'handleBatch');
     const handler = realtimeService.changes.calls.mostRecent().args[0] as (event: ProjectChangeEvent) => void;
 
     handler(stageChanged('project-1'));
     handler(stageChanged('project-2'));
     tick(150);
 
-    expect(taskService.getBoard).toHaveBeenCalledTimes(1);
+    expect(handleBatch).toHaveBeenCalledTimes(1);
+    expect(handleBatch.calls.mostRecent().args[0].length).toBe(2);
   }));
 
   it('recarga el tablero cuando el canal SSE se reconecta', fakeAsync(() => {
@@ -310,6 +377,72 @@ describe('TaskBoardComponent', () => {
 
     expect(stop).toHaveBeenCalled();
   });
+  it('does not request the catalog after a confirmed move', fakeAsync(() => {
+    taskService.changeStatus.and.returnValue(of(task('task-1', 'Colocar encofrado', 'stage-1', 'En revisión')));
+    taskService.listStatuses.calls.reset();
+    taskService.getBoard.calls.reset();
+    const target = component.statusColumns().find(column => column.name === 'En revisión')!;
+    component.onDrop(
+      { preventDefault: () => undefined, dataTransfer: { getData: () => 'task-1' } } as unknown as DragEvent,
+      target
+    );
+    flushMicrotasks();
+    expect(component.isMovePending('task-1')).toBeFalse();
+    expect(taskService.getBoard).not.toHaveBeenCalled();
+    expect(taskService.listStatuses).not.toHaveBeenCalled();
+  }));
+  it('keeps the board visible and skips the loading state when a STAGE notice reloads it', fakeAsync(() => {
+    const reload = new Subject<TaskBoard>();
+    taskService.getBoard.calls.reset();
+    taskService.listStatuses.calls.reset();
+    taskService.getBoard.and.returnValue(reload);
+    const handler = realtimeService.changes.calls.mostRecent().args[0] as (event: ProjectChangeEvent) => void;
+    handler(stageChanged('project-1'));
+    tick(150);
+    expect(taskService.getBoard).toHaveBeenCalledTimes(1);
+    expect(component.loading()).toBeFalse();
+    expect(component.columns().length).toBe(3);
+    reload.next(board);
+    reload.complete();
+    expect(component.loading()).toBeFalse();
+    expect(taskService.listStatuses).not.toHaveBeenCalled();
+  }));
+  it('shows the stale notice while the channel is disconnected and removes it on reconnect', () => {
+    const notice = () => fixture.nativeElement.querySelector('.board-stale-notice') as HTMLElement | null;
+    expect(notice()).toBeNull();
+    connected.set(false);
+    fixture.detectChanges();
+    expect(notice()?.textContent).toContain('El tablero puede estar desactualizado');
+    connected.set(true);
+    fixture.detectChanges();
+    expect(notice()).toBeNull();
+  });
+  it('marks a pending card and blocks its drag until the server answers', () => {
+    taskService.changeStatus.and.returnValue(new Subject<Task>());
+    const target = component.statusColumns().find(column => column.name === 'En revisión')!;
+    component.onDrop(
+      { preventDefault: () => undefined, dataTransfer: { getData: () => 'task-1' } } as unknown as DragEvent,
+      target
+    );
+    fixture.detectChanges();
+    const card = fixture.nativeElement.querySelector('.task-card--pending') as HTMLElement;
+    expect(card).not.toBeNull();
+    expect(card.getAttribute('draggable')).toBe('false');
+    expect(card.getAttribute('aria-busy')).toBe('true');
+    expect(card.querySelector('.task-pending-badge')?.textContent).toContain('Guardando');
+    const preventDefault = jasmine.createSpy('preventDefault');
+    component.onDragStart({ preventDefault } as unknown as DragEvent, 'task-1');
+    expect(preventDefault).toHaveBeenCalled();
+    expect(component.draggedTaskId()).toBeNull();
+  });
+  it('cancels the pending batch timer when the component is destroyed', fakeAsync(() => {
+    taskService.getBoard.calls.reset();
+    const handler = realtimeService.changes.calls.mostRecent().args[0] as (event: ProjectChangeEvent) => void;
+    handler(stageChanged('project-1'));
+    fixture.destroy();
+    tick(150);
+    expect(taskService.getBoard).not.toHaveBeenCalled();
+  }));
   it('validates attachments before creating and never recreates a task after an upload failure', () => {
     component.openAdd(component.emptyColumn);
     component.newTitle.set('Nueva tarea');

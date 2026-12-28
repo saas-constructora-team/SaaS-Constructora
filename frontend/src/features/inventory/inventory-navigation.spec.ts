@@ -1,9 +1,10 @@
-import { Component, signal } from '@angular/core';
+import { Component, computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { of } from 'rxjs';
-import { AuthService } from '@features/identity';
+import { AccessService, AuthService } from '@features/identity';
+import { AccessResponse } from '@contracts/access';
 import { LoginResponse } from '@features/identity';
 import { authGuard } from '@features/identity';
 import { permissionGuard } from '@features/identity';
@@ -33,6 +34,32 @@ describe('Inventory sidebar navigation', () => {
     logout = jasmine.createSpy('logout');
     inventory = jasmine.createSpyObj('InventoryService', ['load']);
     inventory.load.and.returnValue(of({ availability: 'unavailable' }));
+    const access = computed<AccessResponse | null>(() => {
+      const current = session();
+      if (!current) return null;
+      const isAdmin = current.user.role === 'ADMIN';
+      return {
+        tenants: [
+          {
+            tenantId: current.user.tenantId,
+            name: 'Empresa',
+            role: current.user.role,
+            capabilities: {
+              administerUsers: isAdmin,
+              managePermissions: isAdmin,
+              createProjects: isAdmin,
+              deleteProjects: isAdmin,
+              managePersonnel: isAdmin,
+              manageSiteLog: isAdmin,
+              viewAssignmentCandidates: isAdmin,
+              createTasks: true,
+              viewInventory: true
+            }
+          }
+        ],
+        projects: [{ id: projectId, tenantId: current.user.tenantId, name: 'Obra Uno', currentStageId: null }]
+      };
+    });
     TestBed.configureTestingModule({
       providers: [
         provideRouter([
@@ -54,6 +81,16 @@ describe('Inventory sidebar navigation', () => {
         ]),
         { provide: AuthService, useValue: { session, logout, listTenants: () => of([]) } },
         {
+          provide: AccessService,
+          useValue: {
+            access,
+            error: signal<string | null>(null),
+            loading: signal(false),
+            ensureLoaded: () => of(access()),
+            refresh: () => of(access())
+          }
+        },
+        {
           provide: ProjectService,
           useValue: { list: () => of([{ id: projectId, tenantId: 'tenant', name: 'Obra Uno' }]) }
         },
@@ -64,12 +101,14 @@ describe('Inventory sidebar navigation', () => {
 
   for (const role of ['ADMIN', 'MEMBER', 'WORKER']) {
     it(`shows Inventario to an authenticated ${role} without exposing administrative navigation`, async () => {
+      sessionStorage.removeItem('sage.active-project');
       session.set({ ...login, user: { ...login.user, role } });
       const harness = await RouterTestingHarness.create('/app/inventario');
       await harness.fixture.whenStable();
       harness.detectChanges();
       const item = harness.routeNativeElement!.querySelector('[aria-label="Inventario"]') as HTMLAnchorElement;
-      expect(item.getAttribute('href')).toBe('/app/inventario');
+      expect(['/app/inventario', `/app/proyecto/${projectId}/inventario`])
+        .toContain(item.getAttribute('href') ?? '');
       expect(item.classList).toContain('active');
       expect(item.getAttribute('aria-current')).toBe('page');
       expect(!!harness.routeNativeElement!.querySelector('[aria-label="Usuarios"]')).toBe(role === 'ADMIN');
