@@ -1,12 +1,16 @@
 import { CommonModule } from '@angular/common';
 import { LucideChevronDown } from '@lucide/angular';
-import { Component, EventEmitter, Input, OnChanges, Output, inject, signal } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, Output, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { CreateProjectRequest, LotOwnership, Project, ProjectType } from '@contracts/project';
+import { AccessService, AuthService } from '@features/identity';
 import { ProjectService, projectErrorMessage } from './project.service';
+import { StyledSelectComponent, StyledSelectOption } from '@shared/components/styled-select.component';
+import { SageAlertService } from '@shared/components/sage-alert.service';
 
 type FieldName =
   | 'name'
+  | 'targetTenantId'
   | 'clientName'
   | 'contactEmail'
   | 'contactPhone'
@@ -24,7 +28,7 @@ type FieldName =
 @Component({
   selector: 'app-project-form',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, LucideChevronDown],
+  imports: [CommonModule, ReactiveFormsModule, LucideChevronDown, StyledSelectComponent],
   template: `
     <section class="sage-panel">
       <header class="panel-header">
@@ -39,10 +43,6 @@ type FieldName =
         <button class="sage-button sage-button--ghost" type="button" (click)="cancelled.emit()">Cerrar</button>
       </header>
 
-      @if (error()) {
-        <div class="alert alert-error" role="alert">{{ error() }}</div>
-      }
-
       <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
         <details class="form-section" open>
           <summary class="form-section-summary">
@@ -51,6 +51,19 @@ type FieldName =
           </summary>
           <div class="form-section-body">
             <div class="form-grid">
+              @if (!isEdit) {
+                <div class="form-field field--wide">
+                  <label class="field-label" for="project-tenant">Empresa *</label>
+                  <app-styled-select
+                    inputId="project-tenant"
+                    formControlName="targetTenantId"
+                    [options]="tenantOptions()"
+                  />
+                  @if (errorFor('targetTenantId'); as message) {
+                    <span class="form-error">{{ message }}</span>
+                  }
+                </div>
+              }
               <div class="form-field field--wide">
                 <label class="field-label" for="project-name">Nombre del proyecto *</label>
                 <input
@@ -83,12 +96,11 @@ type FieldName =
 
               <div class="form-field">
                 <label class="field-label" for="project-lot">Propiedad del lote / inmueble</label>
-                <select class="sage-input" id="project-lot" formControlName="lotOwnership">
-                  <option value="">Selecciona una opción</option>
-                  @for (option of lotOwnerships; track option.value) {
-                    <option [value]="option.value">{{ option.label }}</option>
-                  }
-                </select>
+                <app-styled-select
+                  inputId="project-lot"
+                  formControlName="lotOwnership"
+                  [options]="lotOwnershipOptions"
+                />
               </div>
             </div>
           </div>
@@ -158,22 +170,12 @@ type FieldName =
             <div class="form-grid">
               <div class="form-field">
                 <label class="field-label" for="project-type">Tipo de obra</label>
-                <select class="sage-input" id="project-type" formControlName="projectType">
-                  <option value="">Selecciona una opción</option>
-                  @for (type of projectTypes; track type.value) {
-                    <option [value]="type.value">{{ type.label }}</option>
-                  }
-                </select>
+                <app-styled-select inputId="project-type" formControlName="projectType" [options]="typeOptions" />
               </div>
 
               <div class="form-field">
                 <label class="field-label" for="project-use">Uso del inmueble</label>
-                <select class="sage-input" id="project-use" formControlName="propertyUse">
-                  <option value="">Selecciona una opción</option>
-                  @for (type of projectTypes; track type.value) {
-                    <option [value]="type.value">{{ type.label }}</option>
-                  }
-                </select>
+                <app-styled-select inputId="project-use" formControlName="propertyUse" [options]="typeOptions" />
               </div>
 
               <div class="form-field">
@@ -319,9 +321,19 @@ export class ProjectFormComponent implements OnChanges {
   @Output() readonly saved = new EventEmitter<void>();
   @Output() readonly cancelled = new EventEmitter<void>();
 
+  private readonly access = inject(AccessService);
+  private readonly auth = inject(AuthService);
+  /** Empresas donde la cuenta tiene permiso para crear proyectos. */
+  readonly creatableTenants = computed(
+    () => this.access.access()?.tenants.filter(tenant => tenant.capabilities.createProjects) ?? []
+  );
+  readonly tenantOptions = computed<StyledSelectOption[]>(() =>
+    this.creatableTenants().map(tenant => ({ value: tenant.tenantId, label: tenant.name }))
+  );
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
-
+  private readonly alerts = inject(SageAlertService);
+  private readonly errorToast = this.alerts.toastOnMessage(this.error, 'error', 'No se pudo guardar el proyecto');
   readonly projectTypes: ReadonlyArray<{ value: ProjectType; label: string }> = [
     { value: 'RESIDENTIAL', label: 'Residencial (casa/apto)' },
     { value: 'COMMERCIAL', label: 'Comercial (local/oficina)' },
@@ -335,7 +347,18 @@ export class ProjectFormComponent implements OnChanges {
     { value: 'RENTED', label: 'En arriendo' }
   ];
 
+  readonly typeOptions: ReadonlyArray<StyledSelectOption> = [
+    { value: '', label: 'Selecciona una opción' },
+    ...this.projectTypes
+  ];
+
+  readonly lotOwnershipOptions: ReadonlyArray<StyledSelectOption> = [
+    { value: '', label: 'Selecciona una opción' },
+    ...this.lotOwnerships
+  ];
+
   readonly form = this.fb.group({
+    targetTenantId: this.fb.nonNullable.control(''),
     name: this.fb.nonNullable.control('', [Validators.required, Validators.maxLength(200)]),
     clientName: this.fb.nonNullable.control('', [Validators.maxLength(200)]),
     contactEmail: this.fb.nonNullable.control('', [Validators.email, Validators.maxLength(200)]),
@@ -364,6 +387,7 @@ export class ProjectFormComponent implements OnChanges {
   ngOnChanges(): void {
     this.error.set(null);
     this.form.reset({
+      targetTenantId: this.defaultTenantId(),
       name: this.project?.name ?? '',
       clientName: this.project?.clientName ?? '',
       contactEmail: this.project?.contactEmail ?? '',
@@ -386,6 +410,11 @@ export class ProjectFormComponent implements OnChanges {
     });
   }
 
+  private defaultTenantId(): string {
+    const tenants = this.creatableTenants();
+    const activeId = this.auth.session()?.user.tenantId;
+    return (tenants.find(tenant => tenant.tenantId === activeId) ?? tenants[0])?.tenantId ?? '';
+  }
   errorFor(controlName: FieldName): string | null {
     const control = this.form.controls[controlName];
     if (!control.invalid || (!control.dirty && !control.touched)) {
@@ -438,7 +467,8 @@ export class ProjectFormComponent implements OnChanges {
       hasDeeds: value.hasDeeds,
       hasTopographicSurvey: value.hasTopographicSurvey,
       hasPreviousPlans: value.hasPreviousPlans,
-      hasSitePhotos: value.hasSitePhotos
+      hasSitePhotos: value.hasSitePhotos,
+      ...(this.project || !value.targetTenantId ? {} : { targetTenantId: value.targetTenantId })
     };
 
     this.saving.set(true);

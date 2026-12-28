@@ -112,4 +112,38 @@ describe('RealtimeService', () => {
 
     expect(fetchSpy).toHaveBeenCalledTimes(1);
   }));
+
+  it('connected cambia con la apertura del canal y con su cierre', fakeAsync(() => {
+    let finish: () => void = () => undefined;
+    const reader = {
+      read: () =>
+        new Promise<{ done: boolean; value: Uint8Array | undefined }>(resolve => {
+          finish = () => resolve({ done: true, value: undefined });
+        })
+    };
+    fetchSpy.and.returnValue(
+      Promise.resolve({ ok: true, status: 200, body: { getReader: () => reader } } as unknown as Response)
+    );
+    expect(service.connected()).toBeFalse();
+    const stop = service.changes(() => undefined);
+    flushStream();
+    expect(service.connected()).toBeTrue();
+    finish();
+    flushStream();
+    expect(service.connected()).toBeFalse();
+    stop();
+    tick(5000);
+  }));
+
+  it('connected vuelve a false al detener la última suscripción', fakeAsync(() => {
+    const reader = { read: () => new Promise<never>(() => undefined) };
+    fetchSpy.and.returnValue(
+      Promise.resolve({ ok: true, status: 200, body: { getReader: () => reader } } as unknown as Response)
+    );
+    const stop = service.changes(() => undefined);
+    flushStream();
+    expect(service.connected()).toBeTrue();
+    stop();
+    expect(service.connected()).toBeFalse();
+  }));
 });

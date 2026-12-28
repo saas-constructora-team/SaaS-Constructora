@@ -1,6 +1,9 @@
-import { Component, computed, HostListener, inject, signal } from '@angular/core';
+import { Component, computed, effect, HostListener, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { AuthService } from '@features/identity';
+import { AppSection } from '@contracts/authorization';
+import { AuthService, SectionAccessService } from '@features/identity';
+import { ActiveProjectService } from '@features/projects';
+import { SageAlertService } from '@shared/components/sage-alert.service';
 import {
   LucideBookOpen,
   LucideBoxes,
@@ -13,10 +16,8 @@ import {
   LucideUsers
 } from '@lucide/angular';
 import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { catchError, filter, of, switchMap } from 'rxjs';
-import { ActiveProjectService } from '@features/projects';
-import { PermissionService } from '@features/identity';
-import { TenantOption } from '@features/identity';
+import { filter } from 'rxjs';
+import { AccessService } from '@features/identity';
 
 @Component({
   selector: 'app-private-shell',
@@ -44,47 +45,59 @@ import { TenantOption } from '@features/identity';
           <nav class="sidebar-nav" aria-label="Secciones principales">
             <a
               class="nav-tab"
-              title="Estadísticas"
-              aria-label="Estadísticas"
-              routerLink="/app/dashboard"
+              [class.is-disabled]="!canSection('dashboard')"
+              [routerLink]="canSection('dashboard') ? '/app/dashboard' : null"
               routerLinkActive="active"
               ariaCurrentWhenActive="page"
-              (click)="onNavigate('/app/dashboard')"
+              [attr.aria-disabled]="canSection('dashboard') ? null : 'true'"
+              [attr.tabindex]="canSection('dashboard') ? null : -1"
+              [attr.title]="sectionHint('dashboard', 'Estadísticas')"
+              aria-label="Estadísticas"
+              (click)="onNavigate('/app/dashboard', 'dashboard')"
             >
               <svg lucideChartColumn [size]="22" [strokeWidth]="1.6" aria-hidden="true"></svg>
               <span class="nav-label">Estadísticas</span>
             </a>
             <a
               class="nav-tab"
-              title="Tablero"
-              aria-label="Tablero"
-              routerLink="/app/tablero"
+              [class.is-disabled]="!canSection('tablero')"
+              [routerLink]="canSection('tablero') ? '/app/tablero' : null"
               routerLinkActive="active"
               ariaCurrentWhenActive="page"
-              (click)="onNavigate('/app/tablero')"
+              [attr.aria-disabled]="canSection('tablero') ? null : 'true'"
+              [attr.tabindex]="canSection('tablero') ? null : -1"
+              [attr.title]="sectionHint('tablero', 'Tablero')"
+              aria-label="Tablero"
+              (click)="onNavigate('/app/tablero', 'tablero')"
             >
               <svg lucideColumns3 [size]="22" [strokeWidth]="1.6" aria-hidden="true"></svg>
               <span class="nav-label">Tablero</span>
             </a>
             <a
               class="nav-tab"
-              title="Bitácora"
-              aria-label="Bitácora"
-              routerLink="/app/bitacora"
+              [class.is-disabled]="!canSection('bitacora')"
+              [routerLink]="canSection('bitacora') ? '/app/bitacora' : null"
               routerLinkActive="active"
               ariaCurrentWhenActive="page"
-              (click)="onNavigate('/app/bitacora')"
+              [attr.aria-disabled]="canSection('bitacora') ? null : 'true'"
+              [attr.tabindex]="canSection('bitacora') ? null : -1"
+              [attr.title]="sectionHint('bitacora', 'Bitácora')"
+              aria-label="Bitácora"
+              (click)="onNavigate('/app/bitacora', 'bitacora')"
             >
               <svg lucideBookOpen [size]="22" [strokeWidth]="1.6" aria-hidden="true"></svg>
               <span class="nav-label">Bitácora</span>
             </a>
             <a
               class="nav-tab"
-              title="Inventario"
+              [class.is-disabled]="!canSection('inventario')"
+              [routerLink]="canSection('inventario') ? inventoryLink() : null"
+              [class.active]="canSection('inventario') && inventoryActive()"
+              [attr.aria-current]="canSection('inventario') && inventoryActive() ? 'page' : null"
+              [attr.aria-disabled]="canSection('inventario') ? null : 'true'"
+              [attr.tabindex]="canSection('inventario') ? null : -1"
+              [attr.title]="sectionHint('inventario', 'Inventario')"
               aria-label="Inventario"
-              [routerLink]="inventoryLink()"
-              [class.active]="inventoryActive()"
-              [attr.aria-current]="inventoryActive() ? 'page' : null"
               (click)="onNavigateInventory()"
             >
               <svg lucideBoxes [size]="22" [strokeWidth]="1.6" aria-hidden="true"></svg>
@@ -97,12 +110,12 @@ import { TenantOption } from '@features/identity';
               routerLink="/app/proyectos"
               routerLinkActive="active"
               ariaCurrentWhenActive="page"
-              (click)="onNavigate('/app/proyectos')"
+              (click)="onNavigate('/app/proyectos', 'proyectos')"
             >
               <svg lucideLayoutGrid [size]="22" [strokeWidth]="1.6" aria-hidden="true"></svg>
               <span class="nav-label">Proyectos</span>
             </a>
-            @if (permissions.capabilities().administerUsers === 'granted') {
+            @if (canSection('usuarios')) {
               <a
                 class="nav-tab"
                 title="Usuarios"
@@ -110,7 +123,7 @@ import { TenantOption } from '@features/identity';
                 routerLink="/app/usuarios"
                 routerLinkActive="active"
                 ariaCurrentWhenActive="page"
-                (click)="onNavigate('/app/usuarios')"
+                (click)="onNavigate('/app/usuarios', 'usuarios')"
               >
                 <svg lucideUsers [size]="22" [strokeWidth]="1.6" aria-hidden="true"></svg>
                 <span class="nav-label">Usuarios</span>
@@ -157,63 +170,6 @@ import { TenantOption } from '@features/identity';
             </div>
             <div class="header-context">
               <div class="header-project">
-                <span class="header-project-label" id="header-tenant-label">Empresa</span>
-                <div class="header-project-select-wrap">
-                  <button
-                    type="button"
-                    class="header-project-trigger"
-                    [class.is-open]="tenantMenuOpen"
-                    aria-haspopup="listbox"
-                    [attr.aria-expanded]="tenantMenuOpen"
-                    aria-labelledby="header-tenant-label"
-                    (click)="toggleTenantMenu($event)"
-                    (keydown)="onTenantTriggerKeydown($event)"
-                  >
-                    <span class="header-project-current"> {{ currentTenantName() }} · {{ session.user.role }} </span>
-                    <svg
-                      lucideChevronDown
-                      class="header-project-chevron"
-                      [size]="16"
-                      [strokeWidth]="1.8"
-                      aria-hidden="true"
-                    ></svg>
-                  </button>
-                  @if (tenantMenuOpen) {
-                    <div
-                      class="header-project-menu"
-                      role="listbox"
-                      aria-labelledby="header-tenant-label"
-                      (keydown.escape)="closeTenantMenu()"
-                    >
-                      @for (tenant of tenants(); track tenant.tenantId) {
-                        <button
-                          type="button"
-                          class="header-project-option"
-                          role="option"
-                          [attr.aria-selected]="tenant.tenantId === session.user.tenantId"
-                          [class.is-selected]="tenant.tenantId === session.user.tenantId"
-                          [disabled]="switchingTenant()"
-                          (click)="selectTenant(tenant)"
-                        >
-                          <span class="header-project-option-label"> {{ tenant.name }} · {{ tenant.role }} </span>
-                          @if (tenant.tenantId === session.user.tenantId) {
-                            <svg
-                              lucideCheck
-                              class="header-project-option-check"
-                              [size]="16"
-                              [strokeWidth]="2"
-                              aria-hidden="true"
-                            ></svg>
-                          }
-                        </button>
-                      } @empty {
-                        <p class="header-project-empty">No hay empresas disponibles.</p>
-                      }
-                    </div>
-                  }
-                </div>
-              </div>
-              <div class="header-project">
                 <span class="header-project-label" id="header-project-label">Proyecto</span>
                 <div class="header-project-select-wrap">
                   <button
@@ -253,7 +209,9 @@ import { TenantOption } from '@features/identity';
                           [class.is-selected]="project.id === activeProject.projectId()"
                           (click)="selectProject(project.id)"
                         >
-                          <span class="header-project-option-label">{{ project.name }}</span>
+                          <span class="header-project-option-label">
+                            {{ project.name }} · {{ tenantNameFor(project.tenantId) }}
+                          </span>
                           @if (project.id === activeProject.projectId()) {
                             <svg
                               lucideCheck
@@ -275,9 +233,6 @@ import { TenantOption } from '@features/identity';
           </header>
 
           <main class="app-content">
-            @if (route.snapshot.queryParamMap.get('access') === 'denied') {
-              <div class="alert alert-error" role="alert">No tienes autorización para acceder a esa sección.</div>
-            }
             <router-outlet />
           </main>
         </div>
@@ -290,15 +245,30 @@ export class PrivateShellComponent {
   readonly auth = inject(AuthService);
   readonly router = inject(Router);
   readonly route = inject(ActivatedRoute);
-  readonly permissions = inject(PermissionService);
+  readonly access = inject(AccessService);
+  private readonly alerts = inject(SageAlertService);
+  private readonly accessErrorAlert = effect(() => {
+    const message = this.access.error();
+    if (!message) return;
+    untracked(() => {
+      void this.alerts
+        .confirm({
+          title: 'No pudimos cargar tus proyectos',
+          text: message,
+          confirmText: 'Reintentar',
+          cancelText: 'Cerrar'
+        })
+        .then(retry => {
+          if (retry) this.retryAccess();
+        });
+    });
+  });
+  readonly sections = inject(SectionAccessService);
   readonly activeProject = inject(ActiveProjectService);
 
   sidebarExpanded = false;
   accountMenuOpen = false;
   projectMenuOpen = false;
-  tenantMenuOpen = false;
-  readonly switchingTenant = signal(false);
-  readonly tenants = signal<TenantOption[]>([]);
   readonly inventoryActive = signal(this.isInventoryUrl(this.router.url));
   readonly sectionTitle = signal(this.titleFor(this.router.url));
   readonly sectionSubtitle = signal(this.subtitleFor(this.router.url));
@@ -306,36 +276,42 @@ export class PrivateShellComponent {
     const projectId = this.activeProject.projectId();
     return projectId ? ['/app/proyecto', projectId, 'inventario'] : ['/app/inventario'];
   });
-  readonly currentTenantName = computed(() => {
-    const session = this.auth.session();
-    if (!session) return '';
-    return this.tenants().find(t => t.tenantId === session.user.tenantId)?.name ?? 'Empresa actual';
-  });
 
   constructor() {
-    this.loadTenants();
-    this.activeProject.loadProjects();
-    let lastTenantId = this.auth.session()?.user.tenantId ?? null;
+    this.retryAccess();
+    let lastSession = this.auth.session();
     this.router.events
       .pipe(
         filter((event): event is NavigationEnd => event instanceof NavigationEnd),
         takeUntilDestroyed()
       )
       .subscribe(event => {
-        const currentTenantId = this.auth.session()?.user.tenantId ?? null;
-        if (currentTenantId !== lastTenantId) {
-          lastTenantId = currentTenantId;
-          this.loadTenants();
-          this.activeProject.loadProjects();
+        const session = this.auth.session();
+        if (session !== lastSession) {
+          lastSession = session;
+          this.retryAccess();
         }
         this.inventoryActive.set(this.isInventoryUrl(event.urlAfterRedirects));
         this.sectionTitle.set(this.titleFor(event.urlAfterRedirects));
         this.sectionSubtitle.set(this.subtitleFor(event.urlAfterRedirects));
         const projectId = this.projectIdFromUrl(event.urlAfterRedirects);
         if (projectId && projectId !== this.activeProject.projectId()) {
-          this.activeProject.setProject(projectId);
+          const project = this.activeProject.projects().find(item => item.id === projectId);
+          if (project) this.activeProject.selectProject(project.id).subscribe();
         }
       });
+  }
+
+  canSection(section: AppSection): boolean {
+    return this.sections.sectionState(section, this.activeProject.projectId() || null) === 'granted';
+  }
+
+  sectionHint(section: AppSection, fallbackTitle: string): string {
+    return this.sections.sectionReason(section, this.activeProject.projectId() || null) ?? fallbackTitle;
+  }
+
+  tenantNameFor(tenantId: string): string {
+    return this.access.access()?.tenants.find(tenant => tenant.tenantId === tenantId)?.name ?? 'Empresa';
   }
 
   /** El título de la sección vive aquí; las vistas no repiten el `<h1>`. */
@@ -380,7 +356,7 @@ export class PrivateShellComponent {
     if (url.startsWith('/app/cuenta')) {
       return 'Administra tu información personal y, si eres dueño del tenant, los datos visibles de la empresa.';
     }
-    return this.permissions.tenantRole() === 'ADMIN'
+    return this.activeProject.currentTenant()?.role === 'ADMIN'
       ? 'Todos los proyectos vinculados a tu empresa.'
       : 'Proyectos asignados a ti dentro de tu empresa.';
   }
@@ -390,47 +366,23 @@ export class PrivateShellComponent {
     return path === '/app/inventario' || /^\/app\/proyecto\/[^/]+\/inventario$/.test(path);
   }
 
-  onNavigate(path: string): void {
+  onNavigate(path: string, section: AppSection): void {
+    if (!this.canSection(section)) return;
     this.accountMenuOpen = false;
     this.sidebarExpanded = this.router.url.startsWith(path) ? !this.sidebarExpanded : true;
   }
 
   /** Inventario abre directamente el proyecto activo; sin proyecto, la lista general. */
   onNavigateInventory(): void {
+    if (!this.canSection('inventario')) return;
     this.accountMenuOpen = false;
     const target = this.inventoryLink().join('/');
     this.sidebarExpanded = this.router.url.startsWith(target) ? !this.sidebarExpanded : true;
   }
 
-  /**
-   * Selección desde la barra superior: persiste el proyecto y mantiene la sección actual.
-   */
-  toggleTenantMenu(event: MouseEvent): void {
-    event.stopPropagation();
-    this.accountMenuOpen = false;
-    this.projectMenuOpen = false;
-    this.tenantMenuOpen = !this.tenantMenuOpen;
-  }
-
-  onTenantTriggerKeydown(event: KeyboardEvent): void {
-    if (event.key === 'Escape') {
-      this.closeTenantMenu();
-      return;
-    }
-    if (event.key === 'ArrowDown' && !this.tenantMenuOpen) {
-      event.preventDefault();
-      this.tenantMenuOpen = true;
-    }
-  }
-
-  closeTenantMenu(): void {
-    this.tenantMenuOpen = false;
-  }
-
   toggleProjectMenu(event: MouseEvent): void {
     event.stopPropagation();
     this.accountMenuOpen = false;
-    this.tenantMenuOpen = false;
     this.projectMenuOpen = !this.projectMenuOpen;
   }
 
@@ -449,56 +401,30 @@ export class PrivateShellComponent {
     this.projectMenuOpen = false;
   }
 
+  /** Selección desde la barra superior: alinea la empresa y mantiene la sección. */
   selectProject(projectId: string): void {
     this.projectMenuOpen = false;
     this.accountMenuOpen = false;
-    this.activeProject.setProject(projectId);
-
-    const path = this.router.url.split(/[?#]/)[0].replace(/\/$/, '');
-    const inventoryMatch = path.match(/^\/app\/proyecto\/[^/]+\/inventario$/);
-    if (inventoryMatch) {
-      void this.router.navigate(['/app/proyecto', projectId, 'inventario']);
-      return;
-    }
-    const projectMatch = path.match(/^\/app\/proyecto\/([^/]+)$/);
-    if (projectMatch) {
-      void this.router.navigate(['/app/proyecto', projectId]);
-      return;
-    }
+    this.activeProject.selectProject(projectId).subscribe(effectiveId => {
+      if (!effectiveId) return;
+      const path = this.router.url.split(/[?#]/)[0].replace(/\/$/, '');
+      const inventoryMatch = path.match(/^\/app\/proyecto\/[^/]+\/inventario$/);
+      if (inventoryMatch) {
+        void this.router.navigate(['/app/proyecto', effectiveId, 'inventario']);
+        return;
+      }
+      const projectMatch = path.match(/^\/app\/proyecto\/([^/]+)$/);
+      if (projectMatch) {
+        void this.router.navigate(['/app/proyecto', effectiveId]);
+      }
+    });
   }
 
-  selectTenant(tenant: TenantOption): void {
-    const session = this.auth.session();
-    this.closeTenantMenu();
-    this.accountMenuOpen = false;
-    if (!session || tenant.tenantId === session.user.tenantId || this.switchingTenant()) {
-      return;
-    }
-    this.switchingTenant.set(true);
-    this.auth
-      .switchTenant(tenant.tenantId)
-      .pipe(
-        switchMap(() => this.auth.listTenants().pipe(catchError(() => of(this.tenants())))),
-        catchError(() => {
-          this.switchingTenant.set(false);
-          return of(null);
-        })
-      )
-      .subscribe(result => {
-        this.switchingTenant.set(false);
-        if (!result) return;
-        this.tenants.set(result);
-        this.activeProject.setProject('');
-        this.activeProject.loadProjects();
-        void this.router.navigateByUrl('/app/proyectos');
-      });
-  }
-
-  private loadTenants(): void {
-    this.auth
-      .listTenants()
-      .pipe(catchError(() => of([] as TenantOption[])))
-      .subscribe(tenants => this.tenants.set(tenants));
+  retryAccess(): void {
+    this.access.refresh().subscribe({
+      next: () => this.activeProject.autoSelect().subscribe(),
+      error: () => undefined
+    });
   }
 
   private projectIdFromUrl(url: string): string | null {
@@ -522,9 +448,6 @@ export class PrivateShellComponent {
     if (!target?.closest?.('.header-project') && this.projectMenuOpen) {
       this.projectMenuOpen = false;
     }
-    if (!target?.closest?.('.header-project') && this.tenantMenuOpen) {
-      this.tenantMenuOpen = false;
-    }
   }
 
   userInitials(fullName: string): string {
@@ -542,7 +465,6 @@ export class PrivateShellComponent {
     this.accountMenuOpen = false;
     this.sidebarExpanded = false;
     this.projectMenuOpen = false;
-    this.tenantMenuOpen = false;
     this.logout();
   }
 

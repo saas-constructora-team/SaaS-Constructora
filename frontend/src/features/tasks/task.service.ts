@@ -2,7 +2,15 @@ import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http'
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { TaskAttachment } from './task-attachment.model';
-import { CreateTaskRequest, MoveTaskRequest, Task, TaskArea, TaskBoard, TaskStatusInfo } from './task.model';
+import {
+  ChangeTaskStatusRequest,
+  CreateTaskRequest,
+  MoveTaskRequest,
+  Task,
+  TaskArea,
+  TaskBoard,
+  TaskStatusInfo
+} from './task.model';
 
 @Injectable({ providedIn: 'root' })
 export class TaskService {
@@ -42,6 +50,16 @@ export class TaskService {
   /** Edita una tarea existente sin cambiar su proyecto. */
   update(taskId: string, request: CreateTaskRequest): Observable<Task> {
     return this.http.put<Task>(`${this.apiUrl}/${taskId}`, request);
+  }
+
+  /** Lee una tarea por id; el backend valida tenant y acceso al proyecto. */
+  get(taskId: string): Observable<Task> {
+    return this.http.get<Task>(`${this.apiUrl}/${taskId}`);
+  }
+
+  /** Cambia solo el estado de la tarea, sin reenviar el resto de sus campos. */
+  changeStatus(taskId: string, request: ChangeTaskStatusRequest): Observable<Task> {
+    return this.http.patch<Task>(`${this.apiUrl}/${taskId}/status`, request);
   }
 
   /** Catálogo de estados del proyecto para el formulario de alta. */

@@ -1,7 +1,17 @@
 import { applyValidationErrors } from '@shared/api/api-error';
 import { CommonModule } from '@angular/common';
 import { LucideChevronDown, LucideSend, LucideX } from '@lucide/angular';
-import { Component, DestroyRef, EventEmitter, Output, computed, inject, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  EventEmitter,
+  Output,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked
+} from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '../auth/auth.service';
@@ -10,11 +20,13 @@ import { DocumentType, InviteWorkerResponse } from '../auth/invitation.model';
 import { PermissionService } from '../application/permission.service';
 import { ProjectService } from '@features/projects';
 import { ActiveProjectService } from '@features/projects';
+import { FeedbackAlertComponent } from '@shared/components/feedback-alert.component';
+import { SageAlertService } from '@shared/components/sage-alert.service';
 
 @Component({
   selector: 'app-invite-worker-form',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, LucideChevronDown, LucideSend, LucideX],
+  imports: [CommonModule, ReactiveFormsModule, LucideChevronDown, LucideSend, LucideX, FeedbackAlertComponent],
   template: ` <section class="invite-card" aria-labelledby="invite-title">
     <header class="invite-header">
       <div class="invite-header-copy">
@@ -28,21 +40,12 @@ import { ActiveProjectService } from '@features/projects';
     </header>
 
     @if (!allowed()) {
-      <div class="alert alert-error" role="alert">No tienes autorización para enviar esta invitación.</div>
+      <app-feedback-alert
+        tone="error"
+        title="Invitación no autorizada"
+        message="No tienes autorización para enviar esta invitación."
+      />
     } @else {
-      @if (error()) {
-        <div class="alert alert-error" role="alert">{{ error() }}</div>
-      }
-      @if (success()) {
-        <div
-          class="alert"
-          [class.alert-success]="lastInvitation()?.emailSent === true"
-          [class.alert-error]="lastInvitation()?.emailSent !== true"
-          role="status"
-        >
-          {{ success() }}
-        </div>
-      }
       @if (canResend()) {
         <div class="invite-actions">
           <button
@@ -146,7 +149,6 @@ import { ActiveProjectService } from '@features/projects';
         border: 1px solid var(--sage-separator);
         border-radius: var(--sage-radius-card);
         background: var(--sage-surface);
-        box-shadow: 0 6px 18px rgba(32, 31, 35, 0.06);
       }
       .invite-header {
         display: flex;
@@ -349,6 +351,17 @@ export class InviteWorkerFormComponent {
   readonly sent = signal(false);
   readonly error = signal<string | null>(null);
   readonly success = signal<string | null>(null);
+  private readonly alerts = inject(SageAlertService);
+  private readonly errorToast = this.alerts.toastOnMessage(this.error, 'error', 'No se pudo enviar la invitación');
+  private readonly successToast = effect(() => {
+    const message = this.success();
+    if (!message) return;
+    untracked(() => {
+      const invitation = this.lastInvitation();
+      const delivered = invitation?.emailSent === true || invitation?.status === 'ACTIVE';
+      this.alerts.toast(delivered ? 'success' : 'warning', message);
+    });
+  });
   readonly projects = signal<{ id: string; name: string }[]>([]);
   readonly projectError = signal<string | null>(null);
   readonly fields = [

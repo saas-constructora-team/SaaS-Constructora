@@ -9,10 +9,11 @@ import { distinctUntilChanged, map, switchMap, of, catchError, filter, takeUntil
 import { AuthService } from './auth.service';
 import { InvitationService } from './invitation.service';
 import { InvitationPreview } from './invitation.model';
+import { FeedbackAlertComponent } from '@shared/components/feedback-alert.component';
 
 @Component({
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink, FeedbackAlertComponent],
   template: `<main class="page-shell">
     <section class="panel invitation-card" aria-labelledby="accept-title">
       <p class="brand">SaaS Constructora</p>
@@ -20,8 +21,8 @@ import { InvitationPreview } from './invitation.model';
       @if (loading()) {
         <p role="status">Consultando invitación…</p>
       }
-      @if (error()) {
-        <div class="alert alert-error" role="alert">{{ error() }}</div>
+      @if (error(); as message) {
+        <app-feedback-alert tone="error" title="No se pudo aceptar la invitación" [message]="message" />
       }
       @if (preview(); as invitation) {
         <dl>

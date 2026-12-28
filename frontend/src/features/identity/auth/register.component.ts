@@ -4,6 +4,7 @@ import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Output, inject, signal } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { AuthService, authErrorMessage } from './auth.service';
+import { FeedbackAlertComponent } from '@shared/components/feedback-alert.component';
 
 /**
  * HU-01: alta de una empresa (tenant) con su usuario administrador.
@@ -12,7 +13,7 @@ import { AuthService, authErrorMessage } from './auth.service';
 @Component({
   selector: 'app-register',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, FeedbackAlertComponent],
   template: `
     <div class="auth-form-heading">
       <p class="auth-brand">SaaS Constructora</p>
@@ -20,8 +21,8 @@ import { AuthService, authErrorMessage } from './auth.service';
       <p class="auth-subtitle">Crea la cuenta de tu empresa y designa a su administrador.</p>
     </div>
 
-    @if (error()) {
-      <div class="auth-alert auth-alert-error" role="alert">{{ error() }}</div>
+    @if (error(); as message) {
+      <app-feedback-alert tone="error" title="No se pudo registrar la constructora" [message]="message" />
     }
 
     <form class="auth-form" [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>

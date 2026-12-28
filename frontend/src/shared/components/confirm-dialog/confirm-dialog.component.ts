@@ -96,16 +96,16 @@ import { UiDialogComponent } from '../ui-dialog.component';
         color: var(--sage-text-primary);
       }
       .confirm-btn--secondary:hover:not(:disabled) {
-        background: var(--sage-surface-alt, #f6f6f4);
+        background: var(--sage-surface-alt);
       }
       .confirm-btn--danger {
-        background: #b42318;
-        border-color: #b42318;
-        color: #fff;
+        background: var(--sage-status-negative);
+        border-color: var(--sage-status-negative);
+        color: var(--sage-surface);
       }
       .confirm-btn--danger:hover:not(:disabled) {
-        background: #912018;
-        border-color: #912018;
+        background: var(--sage-status-negative);
+        border-color: var(--sage-status-negative);
       }
     `
   ]

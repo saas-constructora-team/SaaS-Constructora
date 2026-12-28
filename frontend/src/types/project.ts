@@ -52,6 +52,8 @@ export interface CreateProjectRequest {
   hasTopographicSurvey: boolean;
   hasPreviousPlans: boolean;
   hasSitePhotos: boolean;
+  /** Empresa destino al crear; el backend valida el permiso en esa empresa. */
+  targetTenantId?: string;
 }
 
 export type UpdateProjectRequest = CreateProjectRequest;
@@ -118,7 +120,7 @@ export interface ProjectChangeEvent {
   eventId: string;
   tenantId: string;
   projectId: string;
-  section: 'PROJECT' | 'STAGE' | 'PROGRESS' | 'ASSIGNMENT' | 'SITE_LOG' | 'DOCUMENT';
+  section: 'PROJECT' | 'STAGE' | 'PROGRESS' | 'ASSIGNMENT' | 'SITE_LOG' | 'DOCUMENT' | 'TASK';
   entityId: string | null;
   actorUserId: string | null;
   occurredAt: string;
@@ -138,7 +140,7 @@ export interface ProjectChangeEvent {
   eventId: string;
   tenantId: string;
   projectId: string;
-  section: 'PROJECT' | 'STAGE' | 'PROGRESS' | 'ASSIGNMENT' | 'SITE_LOG' | 'DOCUMENT';
+  section: 'PROJECT' | 'STAGE' | 'PROGRESS' | 'ASSIGNMENT' | 'SITE_LOG' | 'DOCUMENT' | 'TASK';
   entityId: string | null;
   actorUserId: string | null;
   occurredAt: string;
@@ -158,7 +160,7 @@ export interface ProjectChangeEvent {
   eventId: string;
   tenantId: string;
   projectId: string;
-  section: 'PROJECT' | 'STAGE' | 'PROGRESS' | 'ASSIGNMENT' | 'SITE_LOG' | 'DOCUMENT';
+  section: 'PROJECT' | 'STAGE' | 'PROGRESS' | 'ASSIGNMENT' | 'SITE_LOG' | 'DOCUMENT' | 'TASK';
   entityId: string | null;
   actorUserId: string | null;
   occurredAt: string;

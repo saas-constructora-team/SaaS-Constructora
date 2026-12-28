@@ -23,6 +23,7 @@ import { PermissionService } from '../application/permission.service';
 import { LoginResponse } from '@contracts/session';
 import { AuthService } from '../auth/auth.service';
 import { ActiveProjectService } from '@features/projects';
+import { SageAlertService } from '@shared/components/sage-alert.service';
 
 type PermissionAction =
   | 'promote'
@@ -411,7 +412,7 @@ function normalize(value: string | null | undefined): string {
         border: 1px solid var(--sage-separator);
         border-radius: var(--sage-radius-compact);
         background: var(--sage-surface);
-        box-shadow: 0 8px 24px rgba(32, 31, 35, 0.12);
+        box-shadow: 0 4px 12px rgba(32, 31, 35, 0.08);
       }
       .permission-menu__item {
         display: flex;
@@ -579,7 +580,9 @@ export class UserManagementComponent implements OnInit {
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
   readonly notice = signal<string | null>(null);
-
+  private readonly alerts = inject(SageAlertService);
+  private readonly errorToast = this.alerts.toastOnMessage(this.error, 'error', 'Error en la gestión de usuarios');
+  private readonly noticeToast = this.alerts.toastOnMessage(this.notice, 'success');
   @Input() role = '';
 
   get session() {
@@ -710,7 +713,7 @@ export class UserManagementComponent implements OnInit {
     }));
   }
 
-  changePermission(user: UserDirectoryRecord, action: PermissionAction): void {
+  async changePermission(user: UserDirectoryRecord, action: PermissionAction): Promise<void> {
     const session = this.auth.session();
     if (!session || !this.canManagePermissions() || this.saving() || this.loading()) return;
     const current = this.users().find(item => item.id === user.id);
@@ -737,13 +740,11 @@ export class UserManagementComponent implements OnInit {
       revokeSiteLog: 'revocar la gestión de la bitácora de'
     };
     const selfDemotion = action === 'demote' && current.id === session.user.id;
-    if (
-      !window.confirm(
-        `¿Deseas ${descriptions[action]} ${current.fullName}?` +
-          (selfDemotion ? ' Tu sesión se cerrará para actualizar tu acceso.' : '')
-      )
-    )
-      return;
+    const confirmed = await this.alerts.confirm({
+      title: `¿Deseas ${descriptions[action]} ${current.fullName}?`,
+      text: selfDemotion ? 'Tu sesión se cerrará para actualizar tu acceso.' : undefined
+    });
+    if (!confirmed) return;
     if (this.auth.session() !== session || !this.canManagePermissions()) return;
 
     this.saving.set(true);

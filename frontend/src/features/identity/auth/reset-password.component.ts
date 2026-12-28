@@ -4,19 +4,20 @@ import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Input, Output, inject, signal } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { AuthService, authErrorMessage } from './auth.service';
+import { FeedbackAlertComponent } from '@shared/components/feedback-alert.component';
 
 /** HU-13: consumo del token del correo y fijado de la nueva contraseña. */
 @Component({
   selector: 'app-reset-password',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, FeedbackAlertComponent],
   template: `
     <p class="auth-brand">Constructora</p>
     <h1 class="auth-title">Nueva contraseña</h1>
     <p class="auth-subtitle">Define una contraseña nueva para tu cuenta.</p>
 
-    @if (error()) {
-      <div class="auth-alert auth-alert-error" role="alert">{{ error() }}</div>
+    @if (error(); as message) {
+      <app-feedback-alert tone="error" title="No se pudo cambiar la contraseña" [message]="message" />
     }
 
     @if (result(); as message) {

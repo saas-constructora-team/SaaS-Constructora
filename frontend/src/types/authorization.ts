@@ -3,6 +3,10 @@ export type TenantRole = 'ADMIN' | 'MEMBER';
 export type ProjectRole = 'MEMBER' | 'LEAD';
 export type CapabilityState = 'granted' | 'denied' | 'unknown';
 
+/** Secciones de navegación evaluadas contra el proyecto activo. */
+export type AppSection =
+  'dashboard' | 'tablero' | 'bitacora' | 'inventario' | 'proyecto' | 'proyectos' | 'usuarios' | 'cuenta';
+
 /** UI capabilities derived from backend rules; these are not JWT claims. */
 export interface KnownCapabilities {
   administerUsers: CapabilityState;

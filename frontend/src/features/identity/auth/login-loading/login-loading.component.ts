@@ -66,13 +66,7 @@ const STAGES = ['Verificando credenciales', 'Abriendo tu espacio de trabajo', 'S
         padding: clamp(2.5rem, 8vh, 5.5rem) 1.5rem clamp(1.5rem, 4vh, 2.5rem);
         color: var(--auth-text);
         background: var(--auth-white);
-        font-family:
-          'Inter',
-          -apple-system,
-          BlinkMacSystemFont,
-          'Segoe UI',
-          Roboto,
-          sans-serif;
+        font-family: var(--sage-font-display);
       }
 
       .loading-bg {
@@ -180,7 +174,6 @@ const STAGES = ['Verificando credenciales', 'Abriendo tu espacio de trabajo', 'S
         height: 0.4rem;
         border-radius: 50%;
         background: var(--auth-orange);
-        box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.12);
       }
 
       .loading-copy h1 {
@@ -224,7 +217,7 @@ const STAGES = ['Verificando credenciales', 'Abriendo tu espacio de trabajo', 'S
         position: relative;
         width: 4%;
         height: 100%;
-        background: linear-gradient(90deg, var(--auth-blue), #93c5fd);
+        background: linear-gradient(90deg, var(--auth-blue), var(--sage-chart-sage));
         animation: loading-progress 3.6s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
       }
 

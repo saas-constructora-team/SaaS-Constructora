@@ -2,19 +2,20 @@ import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Output, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AuthService, authErrorMessage } from './auth.service';
+import { FeedbackAlertComponent } from '@shared/components/feedback-alert.component';
 
 /** HU-13: solicitud de recuperación de contraseña por correo. */
 @Component({
   selector: 'app-forgot-password',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, FeedbackAlertComponent],
   template: `
     <p class="auth-brand">Constructora</p>
     <h1 class="auth-title">Recuperar contraseña</h1>
     <p class="auth-subtitle">Escribe tu correo y te enviaremos un enlace para restablecer tu contraseña.</p>
 
-    @if (error()) {
-      <div class="auth-alert auth-alert-error" role="alert">{{ error() }}</div>
+    @if (error(); as message) {
+      <app-feedback-alert tone="error" title="No se pudo enviar el enlace" [message]="message" />
     }
 
     @if (sent(); as message) {

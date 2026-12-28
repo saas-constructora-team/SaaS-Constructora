@@ -1,22 +1,30 @@
+import { TaskBoardSync } from './application/task-board-sync';
 import { TaskResourcesComponent } from './task-resources.component';
 import { taskFileError } from './task-attachment.model';
 import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
 import {
-  LucideChevronDown,
-  LucideGripVertical,
-  LucidePalette,
-  LucidePlus,
-  LucideSearch,
-  LucideSquarePen,
-  LucideX
-} from '@lucide/angular';
+  Component,
+  Injector,
+  OnDestroy,
+  OnInit,
+  WritableSignal,
+  computed,
+  effect,
+  afterNextRender,
+  inject,
+  isDevMode,
+  signal,
+  untracked
+} from '@angular/core';
+import { LucideGripVertical, LucidePalette, LucidePlus, LucideSearch, LucideSquarePen, LucideX } from '@lucide/angular';
 import { watchProjectChanges } from '@features/projects';
+import { AuthService } from '@features/identity';
 import { RealtimeService } from '@shared/api/realtime.service';
 import { ActiveProjectService } from '@features/projects';
 import { Project, ProjectAssignment, StageColor, UpdateStageColorsRequest } from '@contracts/project';
 import { ProjectService, projectErrorMessage } from '@features/projects';
 import { STAGE_COLORS, stageColorToken as resolveStageColorToken, stageNameKey } from '@features/projects';
+import { ProjectStagesComponent } from '@features/projects';
 import {
   AreaDetails,
   AreaTipo,
@@ -34,6 +42,9 @@ import {
   UnidadMedida
 } from './task.model';
 import { TaskService, taskErrorMessage } from './task.service';
+import { StyledSelectComponent, StyledSelectOption } from '@shared/components/styled-select.component';
+import { catchError, forkJoin, of } from 'rxjs';
+import { SageAlertService } from '@shared/components/sage-alert.service';
 
 interface BoardColumn {
   key: string;
@@ -41,6 +52,15 @@ interface BoardColumn {
   order: number;
   color: StageColor;
   stages: BoardStage[];
+  tasks: Task[];
+}
+
+/** Columna de estado dentro de la etapa seleccionada; agrupa estados de igual nombre entre proyectos. */
+interface StatusColumn {
+  key: string;
+  name: string;
+  order: number;
+  token: string;
   tasks: Task[];
 }
 
@@ -171,6 +191,15 @@ function emptyExtras(): TaskFormExtras {
   };
 }
 
+/** Traduce el nombre del estado a un token de la paleta Sage. */
+function statusToneToken(name: string): string {
+  const key = name.toLowerCase();
+  if (/hecho|terminad|complet|finaliz|aprobad/.test(key)) return '--sage-accent';
+  if (/curso|proceso|revisi/.test(key)) return '--sage-chart-lavender';
+  if (/pendiente|por hacer|bloquead/.test(key)) return '--sage-chart-sand';
+  return '--sage-chart-sage';
+}
+
 function inputValue(event: Event): string {
   return (event.target as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement).value;
 }
@@ -190,35 +219,33 @@ function inputChecked(event: Event): boolean {
   imports: [
     CommonModule,
     TaskResourcesComponent,
-    LucideChevronDown,
+    ProjectStagesComponent,
     LucideGripVertical,
     LucidePalette,
     LucidePlus,
     LucideSearch,
     LucideSquarePen,
-    LucideX
+    LucideX,
+    StyledSelectComponent
   ],
+  providers: [TaskBoardSync],
   template: `
     <div class="page-shell board-page">
       <header class="topbar">
         <div class="topbar-actions">
-          <button type="button" class="sage-button sage-button--primary" (click)="openAdd(emptyColumn)">
+          <button
+            type="button"
+            class="sage-button sage-button--primary"
+            (click)="openAdd(selectedColumn() ?? emptyColumn)"
+          >
             <svg lucidePlus [size]="18" [strokeWidth]="1.8" aria-hidden="true"></svg>
             Nueva tarea
           </button>
         </div>
       </header>
 
-      @if (error()) {
-        <div class="alert alert-error" role="alert">{{ error() }}</div>
-      }
-      @if (actionError() && !addingIn()) {
-        <div class="alert alert-error" role="alert">{{ actionError() }}</div>
-      }
-      @if (board().truncated) {
-        <div class="alert board-truncated" role="status">
-          Mostrando las tareas más recientes. Filtra por proyecto para ver el resto.
-        </div>
+      @if (stale()) {
+        <p class="muted board-stale-notice" role="status">El tablero puede estar desactualizado</p>
       }
       @if (loading()) {
         <p class="muted" role="status">Cargando tablero…</p>
@@ -244,157 +271,129 @@ function inputChecked(event: Event): boolean {
         <div class="empty-state" role="status">
           <h2 class="board-empty-title">Todavía no hay tareas para mostrar</h2>
           <p class="muted">Cuando los proyectos tengan etapas y tareas, aparecerán aquí.</p>
-          <button type="button" class="sage-button sage-button--primary" (click)="openAdd(emptyColumn)">
-            <svg lucidePlus [size]="18" [strokeWidth]="1.8" aria-hidden="true"></svg>
-            Agregar tarea
-          </button>
         </div>
       } @else {
-        <div class="board-scroll">
-          <div class="board-grid" role="list" aria-label="Columnas del tablero">
-            @for (column of columns(); track column.key) {
-              <section
-                class="board-column"
-                [class.board-column--over]="dropTarget() === column.key"
-                [style.--stage-color]="'var(' + stageColorToken(column.color) + ')'"
-                role="listitem"
-                [attr.aria-label]="column.name"
-                (dragover)="onDragOver($event, column)"
-                (dragleave)="onDragLeave($event, column)"
-                (drop)="onDrop($event, column)"
-              >
-                <header class="board-column-header">
-                  <span class="stage-color-dot" aria-hidden="true"></span>
-                  <h2>{{ column.name }}</h2>
-                  <span class="board-count" [attr.aria-label]="column.tasks.length + ' tareas'">
-                    {{ column.tasks.length }}
-                  </span>
-                  <button
-                    type="button"
-                    class="stage-color-trigger"
-                    [attr.aria-label]="'Configurar color de ' + column.name"
-                    [attr.aria-expanded]="colorPickerFor() === column.key"
-                    [disabled]="column.stages.length === 0 || colorSaving() === column.key"
-                    (click)="toggleColorPicker(column)"
+        <div class="board-field stage-selector">
+          <span class="field-label">Etapa</span>
+          <app-styled-select
+            ariaLabel="Etapas del tablero"
+            [options]="stageTabOptions()"
+            [selectedValue]="selectedColumn()?.key ?? ''"
+            (valueChange)="selectStage($event)"
+          />
+        </div>
+
+        @if (selectedColumn(); as stage) {
+          <section
+            class="stage-panel"
+            role="tabpanel"
+            [attr.aria-label]="'Tareas de la etapa ' + stage.name"
+            [style.--stage-color]="'var(' + stageColorToken(stage.color) + ')'"
+          >
+            <header class="stage-panel-header">
+              <span class="stage-color-dot" aria-hidden="true"></span>
+              <h2>{{ stage.name }}</h2>
+              @if (stage.stages.length > 1) {
+                <span class="board-column-meta">{{ stage.stages.length }} etapas de proyectos</span>
+              }
+              <span class="stage-panel-actions">
+                <button
+                  type="button"
+                  class="stage-color-trigger"
+                  [attr.aria-label]="'Editar etapas de ' + stage.name"
+                  [disabled]="stage.stages.length === 0"
+                  (click)="editProjectStages(stage)"
+                >
+                  <svg lucidePalette [size]="16" [strokeWidth]="1.8" aria-hidden="true"></svg>
+                </button>
+
+                @if (addProjects(stage).length === 0) {
+                  <span class="board-column-closed">Etapa cerrada: no permite nuevas tareas.</span>
+                }
+              </span>
+            </header>
+
+            <div class="board-scroll">
+              <div class="board-grid" role="list" aria-label="Estados de la etapa">
+                @for (column of statusColumns(); track column.key) {
+                  <section
+                    class="board-column"
+                    [class.board-column--over]="dropTarget() === column.key"
+                    [style.--stage-color]="'var(' + column.token + ')'"
+                    role="listitem"
+                    [attr.aria-label]="column.name"
+                    (dragover)="onDragOver($event, column)"
+                    (dragleave)="onDragLeave($event, column)"
+                    (drop)="onDrop($event, column)"
                   >
-                    <svg lucidePalette [size]="16" [strokeWidth]="1.8" aria-hidden="true"></svg>
-                  </button>
-                  @if (colorPickerFor() === column.key) {
-                    <div class="stage-color-menu" role="group" [attr.aria-label]="'Color de ' + column.name">
-                      @for (option of stageColors; track option.value) {
-                        <button
-                          type="button"
-                          class="stage-color-option"
-                          [class.stage-color-option--active]="column.color === option.value"
-                          [style.--swatch]="'var(' + option.token + ')'"
-                          [attr.aria-label]="'Usar color ' + option.label"
-                          [disabled]="colorSaving() === column.key"
-                          (click)="setStageColor(column, option.value)"
+                    <header class="board-column-header">
+                      <span class="stage-color-dot" aria-hidden="true"></span>
+                      <h2>{{ column.name }}</h2>
+                      <span class="board-count" [attr.aria-label]="column.tasks.length + ' tareas'">
+                        {{ column.tasks.length }}
+                      </span>
+                    </header>
+                    <div class="board-cards">
+                      @for (task of column.tasks; track task.id) {
+                        <article
+                          class="task-card"
+                          [class.task-card--dragging]="draggedTaskId() === task.id"
+                          [class.task-card--pending]="isMovePending(task.id)"
+                          [attr.aria-busy]="isMovePending(task.id)"
+                          [attr.draggable]="isMovePending(task.id) ? 'false' : 'true'"
+                          (click)="openEdit(task)"
+                          (dragstart)="onDragStart($event, task.id)"
+                          (dragend)="onDragEnd()"
                         >
-                          <span class="stage-color-swatch" aria-hidden="true"></span>
-                          <span>{{ option.label }}</span>
-                        </button>
+                          <div class="task-card-head">
+                            <h3 class="task-title">
+                              <button
+                                type="button"
+                                class="task-detail-trigger"
+                                [attr.aria-label]="'Ver y editar ' + task.title"
+                              >
+                                {{ task.title }}
+                              </button>
+                            </h3>
+                            <div class="task-card-actions">
+                              @if (isMovePending(task.id)) {
+                                <span class="task-pending-badge" role="status">Guardando…</span>
+                              }
+                              <svg
+                                lucideGripVertical
+                                class="drag-handle"
+                                [size]="16"
+                                [strokeWidth]="1.8"
+                                aria-hidden="true"
+                              ></svg>
+                            </div>
+                          </div>
+                          <div class="task-meta">
+                            <span class="area-pill">
+                              <span class="area-dot" aria-hidden="true"></span>Área: {{ task.area?.name ?? 'Sin área' }}
+                            </span>
+                          </div>
+                          <div class="task-stage-field" (click)="$event.stopPropagation()">
+                            <span class="field-label">Etapa</span>
+                            <app-styled-select
+                              [ariaLabel]="'Mover ' + task.title + ' a otra etapa'"
+                              [options]="stageOptionsFor(task)"
+                              [selectedValue]="stageColumnKeyFor(task)"
+                              [disabled]="movingTaskId() === task.id"
+                              (valueChange)="onTaskStageChange($event, task)"
+                            />
+                          </div>
+                        </article>
+                      } @empty {
+                        <p class="board-empty-column">Sin tareas en este estado.</p>
                       }
                     </div>
-                  }
-                </header>
-                @if (column.stages.length > 1) {
-                  <p class="board-column-meta">{{ column.stages.length }} etapas de proyectos</p>
+                  </section>
                 }
-                <div class="board-cards">
-                  @for (task of column.tasks; track task.id) {
-                    <article
-                      class="task-card"
-                      [class.task-card--dragging]="draggedTaskId() === task.id"
-                      draggable="true"
-                      (dragstart)="onDragStart($event, task.id)"
-                      (dragend)="onDragEnd()"
-                    >
-                      <div class="task-card-head">
-                        <h3 class="task-title">
-                          <button
-                            type="button"
-                            class="task-detail-trigger"
-                            [attr.aria-label]="'Ver detalle de ' + task.title"
-                            (click)="showResources(task)"
-                          >
-                            {{ task.title }}
-                          </button>
-                        </h3>
-                        <div class="task-card-actions">
-                          <button
-                            type="button"
-                            class="task-edit-button"
-                            [attr.aria-label]="'Editar ' + task.title"
-                            [attr.title]="'Editar ' + task.title"
-                            (click)="openEdit(task)"
-                          >
-                            <svg lucideSquarePen [size]="18" [strokeWidth]="1.8" aria-hidden="true"></svg>
-                          </button>
-                          <svg
-                            lucideGripVertical
-                            class="drag-handle"
-                            [size]="16"
-                            [strokeWidth]="1.8"
-                            aria-hidden="true"
-                          ></svg>
-                        </div>
-                      </div>
-                      <p class="project-chip">{{ projectName(task.projectId) }}</p>
-                      @if (task.description) {
-                        <p class="task-description">{{ task.description }}</p>
-                      }
-                      <div class="task-meta">
-                        <span class="area-pill">
-                          <span class="area-dot" aria-hidden="true"></span>Área: {{ task.area?.name ?? 'Sin área' }}
-                        </span>
-                        @if (task.fechaFinPrevista) {
-                          <time class="task-due" [attr.datetime]="task.fechaFinPrevista">
-                            Entrega {{ task.fechaFinPrevista }}
-                          </time>
-                        }
-                      </div>
-                      <label class="task-stage-field">
-                        <span class="field-label">Mover a</span>
-                        <span class="select-wrap">
-                          <svg
-                            lucideChevronDown
-                            class="select-chevron"
-                            [size]="16"
-                            [strokeWidth]="1.8"
-                            aria-hidden="true"
-                          ></svg>
-                          <select
-                            class="sage-select task-stage-select"
-                            [value]="stageColumnKeyFor(task)"
-                            [disabled]="movingTaskId() === task.id"
-                            [attr.aria-label]="'Mover ' + task.title + ' a otra etapa'"
-                            (change)="onTaskStageChange($event, task)"
-                          >
-                            @for (option of stageOptionsFor(task); track option.key) {
-                              <option [value]="option.key">{{ option.label }}</option>
-                            }
-                          </select>
-                        </span>
-                      </label>
-                    </article>
-                  } @empty {
-                    <p class="board-empty-column">Sin tareas en esta etapa.</p>
-                  }
-                </div>
-
-                @if (addProjects(column).length > 0) {
-                  <button type="button" class="board-add-button" (click)="openAdd(column)">
-                    <svg lucidePlus [size]="18" [strokeWidth]="1.8" aria-hidden="true"></svg>
-                    Agregar tarea
-                  </button>
-                } @else {
-                  <p class="board-column-closed">Etapa cerrada: no permite nuevas tareas.</p>
-                }
-              </section>
-            }
-          </div>
-        </div>
+              </div>
+            </div>
+          </section>
+        }
       }
 
       @if (addingIn()) {
@@ -428,60 +427,29 @@ function inputChecked(event: Event): boolean {
             </header>
 
             <form class="task-add-form" (submit)="submitAdd(emptyColumn, $event)">
-              @if (actionError()) {
-                <div class="alert alert-error" role="alert">{{ actionError() }}</div>
-              }
               <div class="form-section">
                 <h3>Datos de la tarea</h3>
                 <div class="form-grid">
                   <label class="board-field">
                     <span class="field-label">Proyecto <span aria-hidden="true">*</span></span>
-                    <span class="select-wrap">
-                      <svg
-                        lucideChevronDown
-                        class="select-chevron"
-                        [size]="16"
-                        [strokeWidth]="1.8"
-                        aria-hidden="true"
-                      ></svg>
-                      <select
-                        class="sage-select"
-                        [value]="editingTaskId() ? newProjectId() : activeProject.projectId() || newProjectId()"
-                        [disabled]="saving() || !!editingTaskId() || !!activeProject.projectId()"
-                        required
-                        (change)="onNewProjectChange($event)"
-                      >
-                        <option value="" disabled>Selecciona un proyecto</option>
-                        @if (projectsList().length === 0 && activeProject.selectedProject(); as selectedProject) {
-                          <option [value]="selectedProject.id">{{ selectedProject.name }}</option>
-                        }
-                        @for (project of projectsList(); track project.id) {
-                          <option [value]="project.id">{{ project.name }}</option>
-                        }
-                      </select>
-                    </span>
+                    <app-styled-select
+                      ariaLabel="Proyecto"
+                      placeholder="Selecciona un proyecto"
+                      [options]="projectSelectOptions()"
+                      [selectedValue]="editingTaskId() ? newProjectId() : activeProject.projectId() || newProjectId()"
+                      [disabled]="saving() || !!editingTaskId() || !!activeProject.projectId()"
+                      (valueChange)="onNewProjectChange($event)"
+                    />
                   </label>
                   <label class="board-field">
                     <span class="field-label">Etapa</span>
-                    <span class="select-wrap">
-                      <svg
-                        lucideChevronDown
-                        class="select-chevron"
-                        [size]="16"
-                        [strokeWidth]="1.8"
-                        aria-hidden="true"
-                      ></svg>
-                      <select
-                        class="sage-select"
-                        [value]="extras().stageId"
-                        [disabled]="saving()"
-                        (change)="patchExtras('stageId', inputValue($event))"
-                      >
-                        @for (option of stageOptions(); track option.key) {
-                          <option [value]="option.key">{{ option.label }}</option>
-                        }
-                      </select>
-                    </span>
+                    <app-styled-select
+                      ariaLabel="Etapa"
+                      [options]="stageSelectOptions()"
+                      [selectedValue]="extras().stageId"
+                      [disabled]="saving()"
+                      (valueChange)="patchExtras('stageId', $event)"
+                    />
                   </label>
                   <label class="board-field field--wide">
                     <span class="field-label">Título <span aria-hidden="true">*</span></span>
@@ -516,99 +484,43 @@ function inputChecked(event: Event): boolean {
                 <div class="form-grid">
                   <label class="board-field">
                     <span class="field-label">Estado</span>
-                    <span class="select-wrap">
-                      <svg
-                        lucideChevronDown
-                        class="select-chevron"
-                        [size]="16"
-                        [strokeWidth]="1.8"
-                        aria-hidden="true"
-                      ></svg>
-                      <select
-                        class="sage-select"
-                        [value]="extras().statusId"
-                        [disabled]="saving()"
-                        (change)="patchExtras('statusId', inputValue($event))"
-                      >
-                        <option value="">Estado por defecto del proyecto</option>
-                        @for (status of statuses(); track status.id) {
-                          <option [value]="status.id">{{ status.name }}</option>
-                        }
-                      </select>
-                    </span>
+                    <app-styled-select
+                      ariaLabel="Estado"
+                      [options]="statusSelectOptions()"
+                      [selectedValue]="extras().statusId"
+                      [disabled]="saving()"
+                      (valueChange)="patchExtras('statusId', $event)"
+                    />
                   </label>
                   <label class="board-field">
                     <span class="field-label">Área</span>
-                    <span class="select-wrap">
-                      <svg
-                        lucideChevronDown
-                        class="select-chevron"
-                        [size]="16"
-                        [strokeWidth]="1.8"
-                        aria-hidden="true"
-                      ></svg>
-                      <select
-                        class="sage-select"
-                        [value]="extras().areaId"
-                        [disabled]="saving()"
-                        (change)="onNewAreaChange($event)"
-                      >
-                        <option value="">Sin área</option>
-                        @for (area of areas(); track area.id) {
-                          <option [value]="area.id">{{ area.name }}</option>
-                        }
-                      </select>
-                    </span>
+                    <app-styled-select
+                      ariaLabel="Área"
+                      [options]="areaSelectOptions()"
+                      [selectedValue]="extras().areaId"
+                      [disabled]="saving()"
+                      (valueChange)="onNewAreaChange($event)"
+                    />
                   </label>
                   <label class="board-field">
                     <span class="field-label">Responsable</span>
-                    <span class="select-wrap">
-                      <svg
-                        lucideChevronDown
-                        class="select-chevron"
-                        [size]="16"
-                        [strokeWidth]="1.8"
-                        aria-hidden="true"
-                      ></svg>
-                      <select
-                        class="sage-select"
-                        [value]="extras().assigneeUserId"
-                        [disabled]="saving()"
-                        (change)="patchExtras('assigneeUserId', inputValue($event))"
-                      >
-                        <option value="">Sin asignar</option>
-                        @for (person of assignments(); track person.userId) {
-                          <option [value]="person.userId">
-                            {{ person.userFullName || person.userEmail || person.userId }}
-                          </option>
-                        }
-                      </select>
-                    </span>
+                    <app-styled-select
+                      ariaLabel="Responsable"
+                      [options]="personSelectOptions()"
+                      [selectedValue]="extras().assigneeUserId"
+                      [disabled]="saving()"
+                      (valueChange)="patchExtras('assigneeUserId', $event)"
+                    />
                   </label>
                   <label class="board-field">
                     <span class="field-label">Validador</span>
-                    <span class="select-wrap">
-                      <svg
-                        lucideChevronDown
-                        class="select-chevron"
-                        [size]="16"
-                        [strokeWidth]="1.8"
-                        aria-hidden="true"
-                      ></svg>
-                      <select
-                        class="sage-select"
-                        [value]="extras().validatorUserId"
-                        [disabled]="saving()"
-                        (change)="patchExtras('validatorUserId', inputValue($event))"
-                      >
-                        <option value="">Sin asignar</option>
-                        @for (person of assignments(); track person.userId) {
-                          <option [value]="person.userId">
-                            {{ person.userFullName || person.userEmail || person.userId }}
-                          </option>
-                        }
-                      </select>
-                    </span>
+                    <app-styled-select
+                      ariaLabel="Validador"
+                      [options]="personSelectOptions()"
+                      [selectedValue]="extras().validatorUserId"
+                      [disabled]="saving()"
+                      (valueChange)="patchExtras('validatorUserId', $event)"
+                    />
                   </label>
                   <label class="board-field">
                     <span class="field-label">Fecha fin prevista</span>
@@ -640,47 +552,21 @@ function inputChecked(event: Event): boolean {
                       </label>
                       <label class="board-field">
                         <span class="field-label">Capítulo presupuestal</span>
-                        <span class="select-wrap">
-                          <svg
-                            lucideChevronDown
-                            class="select-chevron"
-                            [size]="16"
-                            [strokeWidth]="1.8"
-                            aria-hidden="true"
-                          ></svg>
-                          <select
-                            class="sage-select"
-                            [value]="extras().details.capituloPresupuestal"
-                            (change)="patchDetail('capituloPresupuestal', inputValue($event))"
-                          >
-                            <option value="">Sin seleccionar</option>
-                            @for (item of capitulos; track item) {
-                              <option [value]="item">{{ formatEnum(item) }}</option>
-                            }
-                          </select>
-                        </span>
+                        <app-styled-select
+                          ariaLabel="Capítulo presupuestal"
+                          [options]="capituloOptions"
+                          [selectedValue]="extras().details.capituloPresupuestal"
+                          (valueChange)="patchDetail('capituloPresupuestal', $event)"
+                        />
                       </label>
                       <label class="board-field">
                         <span class="field-label">Unidad de medida</span>
-                        <span class="select-wrap">
-                          <svg
-                            lucideChevronDown
-                            class="select-chevron"
-                            [size]="16"
-                            [strokeWidth]="1.8"
-                            aria-hidden="true"
-                          ></svg>
-                          <select
-                            class="sage-select"
-                            [value]="extras().details.unidadMedida"
-                            (change)="patchDetail('unidadMedida', inputValue($event))"
-                          >
-                            <option value="">Sin seleccionar</option>
-                            @for (item of unidades; track item) {
-                              <option [value]="item">{{ formatEnum(item) }}</option>
-                            }
-                          </select>
-                        </span>
+                        <app-styled-select
+                          ariaLabel="Unidad de medida"
+                          [options]="unidadOptions"
+                          [selectedValue]="extras().details.unidadMedida"
+                          (valueChange)="patchDetail('unidadMedida', $event)"
+                        />
                       </label>
                       <label class="board-field">
                         <span class="field-label">Cantidad programada</span>
@@ -749,25 +635,12 @@ function inputChecked(event: Event): boolean {
                       </label>
                       <label class="board-field">
                         <span class="field-label">Categoría de insumo</span>
-                        <span class="select-wrap">
-                          <svg
-                            lucideChevronDown
-                            class="select-chevron"
-                            [size]="16"
-                            [strokeWidth]="1.8"
-                            aria-hidden="true"
-                          ></svg>
-                          <select
-                            class="sage-select"
-                            [value]="extras().details.categoriaInsumo"
-                            (change)="patchDetail('categoriaInsumo', inputValue($event))"
-                          >
-                            <option value="">Sin seleccionar</option>
-                            @for (item of categoriasInsumo; track item) {
-                              <option [value]="item">{{ formatEnum(item) }}</option>
-                            }
-                          </select>
-                        </span>
+                        <app-styled-select
+                          ariaLabel="Categoría de insumo"
+                          [options]="categoriaInsumoOptions"
+                          [selectedValue]="extras().details.categoriaInsumo"
+                          (valueChange)="patchDetail('categoriaInsumo', $event)"
+                        />
                       </label>
                       <label class="board-field">
                         <span class="field-label">Presupuesto estimado</span>
@@ -794,25 +667,12 @@ function inputChecked(event: Event): boolean {
                     @if (selectedAreaTipo() === 'DISENO_ARQUITECTURA') {
                       <label class="board-field">
                         <span class="field-label">Disciplina</span>
-                        <span class="select-wrap">
-                          <svg
-                            lucideChevronDown
-                            class="select-chevron"
-                            [size]="16"
-                            [strokeWidth]="1.8"
-                            aria-hidden="true"
-                          ></svg>
-                          <select
-                            class="sage-select"
-                            [value]="extras().details.disciplina"
-                            (change)="patchDetail('disciplina', inputValue($event))"
-                          >
-                            <option value="">Sin seleccionar</option>
-                            @for (item of disciplinas; track item) {
-                              <option [value]="item">{{ formatEnum(item) }}</option>
-                            }
-                          </select>
-                        </span>
+                        <app-styled-select
+                          ariaLabel="Disciplina"
+                          [options]="disciplinaOptions"
+                          [selectedValue]="extras().details.disciplina"
+                          (valueChange)="patchDetail('disciplina', $event)"
+                        />
                       </label>
                       <label class="board-field">
                         <span class="field-label">Código de plano</span>
@@ -860,25 +720,12 @@ function inputChecked(event: Event): boolean {
                     @if (selectedAreaTipo() === 'CONTABILIDAD_FINANZAS') {
                       <label class="board-field">
                         <span class="field-label">Tipo de documento</span>
-                        <span class="select-wrap">
-                          <svg
-                            lucideChevronDown
-                            class="select-chevron"
-                            [size]="16"
-                            [strokeWidth]="1.8"
-                            aria-hidden="true"
-                          ></svg>
-                          <select
-                            class="sage-select"
-                            [value]="extras().details.tipoDocumento"
-                            (change)="patchDetail('tipoDocumento', inputValue($event))"
-                          >
-                            <option value="">Sin seleccionar</option>
-                            @for (item of tiposDocumento; track item) {
-                              <option [value]="item">{{ formatEnum(item) }}</option>
-                            }
-                          </select>
-                        </span>
+                        <app-styled-select
+                          ariaLabel="Tipo de documento"
+                          [options]="tipoDocumentoOptions"
+                          [selectedValue]="extras().details.tipoDocumento"
+                          (valueChange)="patchDetail('tipoDocumento', $event)"
+                        />
                       </label>
                       <label class="board-field">
                         <span class="field-label">Número de documento</span>
@@ -944,6 +791,21 @@ function inputChecked(event: Event): boolean {
           </section>
         </div>
       }
+      @if (stageEditorOpen() && editingProject(); as project) {
+        <div class="stage-editor-backdrop" (click)="closeStageEditor()">
+          <section
+            class="stage-editor-modal projects-page"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Editar etapas del proyecto"
+            tabindex="-1"
+            (click)="$event.stopPropagation()"
+            (keydown.escape)="closeStageEditor()"
+          >
+            <app-project-stages [projectId]="project.id" [projectName]="project.name" (closed)="closeStageEditor()" />
+          </section>
+        </div>
+      }
       @if (resourceTask(); as task) {
         <app-task-resources
           [task]="task"
@@ -965,6 +827,15 @@ function inputChecked(event: Event): boolean {
         font: inherit;
         cursor: pointer;
       }
+      .task-card--pending {
+        opacity: 0.7;
+        cursor: progress;
+      }
+      .task-pending-badge {
+        font-size: 0.75rem;
+        color: var(--sage-accent);
+        white-space: nowrap;
+      }
       .task-detail-trigger:hover {
         text-decoration: underline;
       }
@@ -979,9 +850,16 @@ export class TaskBoardComponent implements OnInit, OnDestroy {
   private readonly tasks = inject(TaskService);
   private readonly projects = inject(ProjectService);
   private readonly realtime = inject(RealtimeService);
+  private readonly sync = inject(TaskBoardSync);
+  private readonly auth = inject(AuthService);
+  /** `true` mientras el canal en tiempo real está caído. */
+  readonly stale = this.sync.stale;
+  private readonly injector = inject(Injector);
   readonly activeProject = inject(ActiveProjectService);
   private stopWatchingChanges: (() => void) | null = null;
 
+  readonly stageEditorOpen = signal(false);
+  readonly editingProject = signal<{ id: string; name: string } | null>(null);
   readonly resourceTask = signal<Task | null>(null);
   readonly resourceFiles = signal<File[]>([]);
   readonly resourcesCreatedNow = signal(false);
@@ -1022,6 +900,19 @@ export class TaskBoardComponent implements OnInit, OnDestroy {
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
   readonly actionError = signal<string | null>(null);
+  private readonly alerts = inject(SageAlertService);
+  private readonly errorToast = this.alerts.toastOnMessage(this.error, 'error', 'No se pudo cargar el tablero');
+  private readonly actionErrorToast = this.alerts.toastOnMessage(
+    this.actionError,
+    'error',
+    'No se pudo completar la acción'
+  );
+  private readonly truncatedToast = this.alerts.toastOnMessage(
+    computed(() =>
+      this.board().truncated ? 'Mostrando las tareas más recientes. Filtra por proyecto para ver el resto.' : null
+    ),
+    'info'
+  );
   readonly search = signal('');
 
   readonly statuses = signal<TaskStatusInfo[]>([]);
@@ -1040,6 +931,8 @@ export class TaskBoardComponent implements OnInit, OnDestroy {
   readonly dropTarget = signal<string | null>(null);
   readonly colorPickerFor = signal<string | null>(null);
   readonly colorSaving = signal<string | null>(null);
+  readonly selectedStageKey = signal<string | null>(null);
+  readonly statusesByProject = signal<Record<string, TaskStatusInfo[]>>({});
 
   readonly selectedAreaTipo = computed<AreaTipo | null>(
     () => this.areas().find(area => area.id === this.extras().areaId)?.tipo ?? null
@@ -1048,6 +941,89 @@ export class TaskBoardComponent implements OnInit, OnDestroy {
   readonly selectedAreaTipoLabel = computed(() => {
     const tipo = this.selectedAreaTipo();
     return tipo ? this.formatEnum(tipo) : '';
+  });
+
+  readonly capituloOptions = this.enumOptions(CAPITULOS);
+  readonly unidadOptions = this.enumOptions(UNIDADES);
+  readonly categoriaInsumoOptions = this.enumOptions(CATEGORIAS_INSUMO);
+  readonly disciplinaOptions = this.enumOptions(DISCIPLINAS);
+  readonly tipoDocumentoOptions = this.enumOptions(TIPOS_DOCUMENTO);
+
+  readonly projectSelectOptions = computed<StyledSelectOption[]>(() => {
+    const options = this.projectsList().map(project => ({ value: project.id, label: project.name }));
+    const selected = this.activeProject.selectedProject();
+    if (options.length === 0 && selected) options.push({ value: selected.id, label: selected.name });
+    return options;
+  });
+
+  readonly stageTabOptions = computed<StyledSelectOption[]>(() =>
+    this.columns().map(column => ({ value: column.key, label: `${column.name} (${column.tasks.length})` }))
+  );
+  readonly stageSelectOptions = computed<StyledSelectOption[]>(() =>
+    this.stageOptions().map(option => ({ value: option.key, label: option.label }))
+  );
+
+  readonly statusSelectOptions = computed<StyledSelectOption[]>(() => [
+    { value: '', label: 'Estado por defecto del proyecto' },
+    ...this.statuses().map(status => ({ value: status.id, label: status.name }))
+  ]);
+
+  readonly areaSelectOptions = computed<StyledSelectOption[]>(() => [
+    { value: '', label: 'Sin área' },
+    ...this.areas().map(area => ({ value: area.id, label: area.name }))
+  ]);
+
+  readonly personSelectOptions = computed<StyledSelectOption[]>(() => [
+    { value: '', label: 'Sin asignar' },
+    ...this.assignments().map(person => ({
+      value: person.userId,
+      label: person.userFullName || person.userEmail || person.userId
+    }))
+  ]);
+
+  /** Etapa elegida en las pestañas; si no existe (o aún no se eligió) se usa la primera. */
+  readonly selectedColumn = computed<BoardColumn | null>(() => {
+    const columns = this.columns();
+    return columns.find(column => column.key === this.selectedStageKey()) ?? columns[0] ?? null;
+  });
+
+  /**
+   * Columnas por estado de la etapa seleccionada. Se agrupan por nombre porque
+   * cada proyecto tiene su propio catálogo; el catálogo cargado aporta los estados vacíos.
+   */
+  readonly statusColumns = computed<StatusColumn[]>(() => {
+    const stage = this.selectedColumn();
+    if (!stage) return [];
+    const byKey = new Map<string, StatusColumn>();
+    const ensure = (status: TaskStatusInfo): StatusColumn => {
+      const key = stageNameKey(status.name);
+      const existing = byKey.get(key);
+      if (existing) {
+        existing.order = Math.min(existing.order, status.order);
+        return existing;
+      }
+      const column: StatusColumn = {
+        key,
+        name: status.name,
+        order: status.order,
+        token: statusToneToken(status.name),
+        tasks: []
+      };
+      byKey.set(key, column);
+      return column;
+    };
+    const projectIds = new Set(stage.stages.map(candidate => candidate.projectId));
+    if (stage.key === NO_STAGE_KEY) {
+      this.projectsList().forEach(project => projectIds.add(project.id));
+    }
+    const catalogs = this.statusesByProject();
+    for (const projectId of projectIds) {
+      (catalogs[projectId] ?? []).forEach(ensure);
+    }
+    for (const task of stage.tasks) {
+      ensure(task.status).tasks.push(task);
+    }
+    return [...byKey.values()].sort((a, b) => a.order - b.order || a.name.localeCompare(b.name, 'es'));
   });
 
   readonly stageOptions = computed<StageOption[]>(() => {
@@ -1114,6 +1090,18 @@ export class TaskBoardComponent implements OnInit, OnDestroy {
   });
 
   constructor() {
+    this.sync.configure({
+      // `TaskBoardSync` solo escribe tableros no nulos, por eso el tipo del componente es compatible.
+      board: this.board as unknown as WritableSignal<TaskBoard | null>,
+      draggedTaskId: this.draggedTaskId,
+      reloadBoard: () => this.load({ silent: true }),
+      currentUserId: () => this.auth.session()?.user.id ?? null,
+      onStatusCatalogStale: () => this.refreshStatusCatalogs()
+    });
+    effect(() => {
+      const message = this.sync.error();
+      if (message) untracked(() => this.actionError.set(message));
+    });
     effect(() => {
       // Se lee para que el effect se reejecute al cambiar de proyecto; el valor no se usa aquí.
       void this.activeProject.projectId();
@@ -1135,6 +1123,7 @@ export class TaskBoardComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.stopWatchingChanges?.();
     this.stopWatchingChanges = null;
+    this.sync.destroy();
   }
 
   /** El tablero se actualiza solo: el backend avisa y aquí se vuelve a consultar. */
@@ -1142,8 +1131,8 @@ export class TaskBoardComponent implements OnInit, OnDestroy {
     this.stopWatchingChanges?.();
     this.stopWatchingChanges = watchProjectChanges(this.realtime, {
       projectId: this.activeProject.projectId() || undefined,
-      sections: ['STAGE'],
-      onReload: () => this.load()
+      sections: ['STAGE', 'TASK'],
+      onBatch: (events, reconnected) => this.sync.handleBatch(events, reconnected)
     });
   }
 
@@ -1261,6 +1250,19 @@ export class TaskBoardComponent implements OnInit, OnDestroy {
     this.editingTaskId.set(null);
   }
 
+  closeStageEditor(): void {
+    this.stageEditorOpen.set(false);
+    this.load();
+  }
+
+  editProjectStages(column: BoardColumn | null): void {
+    if (!column || column.stages.length === 0) return;
+    const projectId = column.stages[0].projectId;
+    const projectName = this.projectName(projectId);
+    this.editingProject.set({ id: projectId, name: projectName });
+    this.stageEditorOpen.set(true);
+  }
+
   onNewTitle(event: Event): void {
     this.newTitle.set(inputValue(event));
   }
@@ -1269,8 +1271,7 @@ export class TaskBoardComponent implements OnInit, OnDestroy {
     this.newDescription.set(inputValue(event));
   }
 
-  onNewProjectChange(event: Event): void {
-    const projectId = inputValue(event);
+  onNewProjectChange(projectId: string): void {
     this.newProjectId.set(projectId);
     this.extras.update(current => ({
       ...current,
@@ -1284,8 +1285,7 @@ export class TaskBoardComponent implements OnInit, OnDestroy {
     this.loadCatalogs(projectId);
   }
 
-  onNewAreaChange(event: Event): void {
-    const areaId = inputValue(event);
+  onNewAreaChange(areaId: string): void {
     this.extras.update(current => ({ ...current, areaId, details: emptyDetails() }));
   }
 
@@ -1423,7 +1423,15 @@ export class TaskBoardComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** `true` mientras la tarea espera la confirmación de su último movimiento. */
+  isMovePending(taskId: string): boolean {
+    return this.sync.pendingTaskIds().has(taskId);
+  }
   onDragStart(event: DragEvent, taskId: string): void {
+    if (this.isMovePending(taskId)) {
+      event.preventDefault();
+      return;
+    }
     this.draggedTaskId.set(taskId);
     event.dataTransfer?.setData('text/plain', taskId);
     if (event.dataTransfer) {
@@ -1436,7 +1444,12 @@ export class TaskBoardComponent implements OnInit, OnDestroy {
     this.dropTarget.set(null);
   }
 
-  onDragOver(event: DragEvent, column: BoardColumn): void {
+  selectStage(key: string): void {
+    this.selectedStageKey.set(key);
+    this.colorPickerFor.set(null);
+  }
+
+  onDragOver(event: DragEvent, column: StatusColumn): void {
     const taskId = this.draggedTaskId();
     if (!taskId || !this.canDropInto(taskId, column)) return;
     event.preventDefault();
@@ -1446,7 +1459,7 @@ export class TaskBoardComponent implements OnInit, OnDestroy {
     this.dropTarget.set(column.key);
   }
 
-  onDragLeave(event: DragEvent, column: BoardColumn): void {
+  onDragLeave(event: DragEvent, column: StatusColumn): void {
     const current = event.currentTarget as HTMLElement | null;
     const next = event.relatedTarget as Node | null;
     if (this.dropTarget() === column.key && (!current || !next || !current.contains(next))) {
@@ -1454,20 +1467,49 @@ export class TaskBoardComponent implements OnInit, OnDestroy {
     }
   }
 
-  onDrop(event: DragEvent, column: BoardColumn): void {
+  onDrop(event: DragEvent, column: StatusColumn): void {
     event.preventDefault();
     const taskId = event.dataTransfer?.getData('text/plain') || this.draggedTaskId();
     this.draggedTaskId.set(null);
     this.dropTarget.set(null);
     if (!taskId || !this.canDropInto(taskId, column)) return;
-    this.move(taskId, this.stageIdFor(taskId, column));
+    const dropStart = isDevMode() ? performance.now() : null;
+    this.changeStatus(taskId, column.key);
+    if (dropStart !== null) this.logDropRepaint(dropStart);
   }
 
-  stageOptionsFor(task: Task): StageOption[] {
+  /** Solo en desarrollo: registra el tiempo entre soltar y el repintado de la columna destino. */
+  private logDropRepaint(dropStart: number): void {
+    afterNextRender(
+      () => console.debug(`[tablero] soltar→repintado: ${(performance.now() - dropStart).toFixed(1)} ms`),
+      { injector: this.injector }
+    );
+  }
+
+  /** Etapas a las que se puede mover la tarea: la actual y las abiertas de su proyecto. */
+  stageOptionsFor(task: Task): StyledSelectOption[] {
     const currentKey = this.stageColumnKeyFor(task);
     return this.columns()
-      .filter(column => column.key === currentKey || this.canDropInto(task.id, column))
-      .map(column => ({ key: column.key, label: column.name }));
+      .filter(column => column.key === currentKey || this.canMoveToStage(task, column))
+      .map(column => ({ value: column.key, label: column.name }));
+  }
+
+  /** Estados del catálogo del proyecto de la tarea; si aún no cargó, solo el actual. */
+  statusOptionsFor(task: Task): StyledSelectOption[] {
+    const catalog = this.statusesByProject()[task.projectId] ?? [];
+    const statuses = catalog.some(status => status.id === task.status.id) ? catalog : [...catalog, task.status];
+    return [...statuses]
+      .sort((a, b) => a.order - b.order)
+      .map(status => ({ value: stageNameKey(status.name), label: status.name }));
+  }
+
+  statusKeyFor(task: Task): string {
+    return stageNameKey(task.status.name);
+  }
+
+  onTaskStatusChange(statusKey: string, task: Task): void {
+    if (statusKey === this.statusKeyFor(task)) return;
+    this.changeStatus(task.id, statusKey);
   }
 
   stageColumnKeyFor(task: Task): string {
@@ -1476,18 +1518,47 @@ export class TaskBoardComponent implements OnInit, OnDestroy {
     return stage ? this.stageKey(stage.name) : NO_STAGE_KEY;
   }
 
-  onTaskStageChange(event: Event, task: Task): void {
-    const key = inputValue(event);
+  onTaskStageChange(key: string, task: Task): void {
     const column = this.columns().find(candidate => candidate.key === key);
-    if (!column || !this.canDropInto(task.id, column)) return;
+    if (!column || !this.canMoveToStage(task, column)) return;
     this.move(task.id, this.stageIdFor(task.id, column));
   }
 
-  private canDropInto(taskId: string, column: BoardColumn): boolean {
-    const task = this.board().tasks.find(candidate => candidate.id === taskId);
-    if (!task || this.movingTaskId()) return false;
+  private canMoveToStage(task: Task, column: BoardColumn): boolean {
+    if (this.movingTaskId()) return false;
     if (column.key === NO_STAGE_KEY) return true;
     return column.stages.some(stage => stage.projectId === task.projectId && !stage.closed);
+  }
+
+  /** Una tarea solo cambia a estados que existan en el catálogo de su proyecto. */
+  private canDropInto(taskId: string, column: StatusColumn): boolean {
+    const task = this.board().tasks.find(candidate => candidate.id === taskId);
+    if (!task || this.movingTaskId()) return false;
+    return this.statusFor(task, column.key) !== null;
+  }
+
+  private statusFor(task: Task, statusKey: string): TaskStatusInfo | null {
+    const catalog = this.statusesByProject()[task.projectId] ?? [];
+    return [...catalog, task.status].find(status => stageNameKey(status.name) === statusKey) ?? null;
+  }
+
+  /** Cambia el estado de forma optimista; `TaskBoardSync` confirma, revierte y expone el error. */
+  private changeStatus(taskId: string, statusKey: string): void {
+    if (this.movingTaskId() || this.sync.isPending(taskId)) return;
+    const task = this.board().tasks.find(candidate => candidate.id === taskId);
+    const status = task ? this.statusFor(task, statusKey) : null;
+    if (!task || !status) {
+      this.actionError.set('El proyecto de esta tarea no tiene ese estado.');
+      return;
+    }
+    this.actionError.set(null);
+    this.sync.move(task.id, status);
+  }
+  private enumOptions(values: readonly string[]): StyledSelectOption[] {
+    return [
+      { value: '', label: 'Sin seleccionar' },
+      ...values.map(value => ({ value, label: this.formatEnum(value) }))
+    ];
   }
 
   private stageIdFor(taskId: string, column: BoardColumn): string | null {
@@ -1516,21 +1587,51 @@ export class TaskBoardComponent implements OnInit, OnDestroy {
     return stageNameKey(name);
   }
 
-  private load(): void {
-    this.loading.set(true);
-    this.error.set(null);
+  /** Con `silent` no se muestra «Cargando» ni se limpia el error: el tablero actual sigue visible. */
+  private load(options: { silent: boolean } = { silent: false }): void {
+    if (!options.silent) {
+      this.loading.set(true);
+      this.error.set(null);
+    }
     this.tasks.getBoard(this.activeProject.projectId() || null).subscribe({
       next: board => {
         this.board.set(board);
-        this.loading.set(false);
+        if (!options.silent) this.loading.set(false);
+        this.loadStatusCatalogs(board);
       },
       error: err => {
-        this.loading.set(false);
+        if (!options.silent) this.loading.set(false);
         this.error.set(taskErrorMessage(err));
       }
     });
   }
-
+  /** Fuerza volver a pedir el catálogo de estados (p. ej. tras un aviso de cambio de estados). */
+  private refreshStatusCatalogs(): void {
+    this.loadStatusCatalogs(this.board(), true);
+  }
+  /**
+   * Catálogo de estados de cada proyecto del tablero, para mostrar columnas aunque estén vacías.
+   * Solo se vuelve a pedir si cambia el conjunto de proyectos, falta algún catálogo o `force` es true.
+   */
+  private loadStatusCatalogs(board: TaskBoard, force = false): void {
+    const projectIds = [
+      ...new Set([...board.stages.map(stage => stage.projectId), ...board.tasks.map(task => task.projectId)])
+    ];
+    if (projectIds.length === 0) {
+      this.statusesByProject.set({});
+      return;
+    }
+    const cached = this.statusesByProject();
+    const cachedIds = Object.keys(cached);
+    const unchanged =
+      cachedIds.length === projectIds.length && projectIds.every(projectId => (cached[projectId]?.length ?? 0) > 0);
+    if (!force && unchanged) return;
+    forkJoin(
+      projectIds.map(projectId => this.tasks.listStatuses(projectId).pipe(catchError(() => of([] as TaskStatusInfo[]))))
+    ).subscribe(lists => {
+      this.statusesByProject.set(Object.fromEntries(projectIds.map((id, index) => [id, lists[index]])));
+    });
+  }
   private loadCatalogs(projectId: string): void {
     if (!projectId) {
       this.statuses.set([]);

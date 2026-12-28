@@ -10,7 +10,7 @@ import { AuthService } from '../auth/auth.service';
 import { LoginResponse } from '@contracts/session';
 import { UserDirectoryRecord } from './user.model';
 import { ActiveProjectService } from '@features/projects';
-
+import { SageAlertService } from '@shared/components/sage-alert.service';
 const admin: UserDirectoryRecord = {
   id: '1',
   email: 'admin@example.com',
@@ -107,14 +107,16 @@ describe('UserManagementComponent', () => {
     projectsApi = jasmine.createSpyObj<ProjectService>('ProjectService', ['list', 'listAssignments']);
     projectsApi.list.and.returnValue(of([defaultProject]));
     projectsApi.listAssignments.and.returnValue(of(defaultAssignments));
-    confirm = spyOn(window, 'confirm').and.returnValue(true);
+    const alerts = jasmine.createSpyObj<SageAlertService>('SageAlertService', ['confirm', 'toast', 'toastOnMessage']);
+    confirm = alerts.confirm.and.resolveTo(true);
     TestBed.configureTestingModule({
       imports: [UserManagementComponent],
       providers: [
         { provide: UserService, useValue: api },
         { provide: ProjectService, useValue: projectsApi },
         { provide: ActiveProjectService, useValue: { projectId: activeProjectId } },
-        { provide: AuthService, useValue: { session, logout } }
+        { provide: AuthService, useValue: { session, logout } },
+        { provide: SageAlertService, useValue: alerts }
       ]
     });
     fixture = TestBed.createComponent(UserManagementComponent);
@@ -200,28 +202,29 @@ describe('UserManagementComponent', () => {
   });
 
   for (const role of ['MEMBER', 'UNRECOGNIZED']) {
-    it(`does not load or mutate users for ${role}`, () => {
+    it(`does not load or mutate users for ${role}`, async () => {
       session.set({ ...initialSession, user: { ...initialSession.user, role } });
       fixture.detectChanges();
-      component.changePermission(member, 'promote');
+      await component.changePermission(member, 'promote');
       expect(api.list).not.toHaveBeenCalled();
       expect(api.enablePermissions).not.toHaveBeenCalled();
       expect(fixture.nativeElement.querySelector('.permission-trigger')).toBeNull();
     });
   }
 
-  it('denies operations without a session', () => {
+  it('denies operations without a session', async () => {
     session.set(null);
     fixture.detectChanges();
-    component.changePermission(member, 'promote');
+    await component.changePermission(member, 'promote');
     expect(api.list).not.toHaveBeenCalled();
     expect(confirm).not.toHaveBeenCalled();
   });
 
-  it('promotes to ADMIN after confirmation and refreshes the row from the response', () => {
+  it('promotes to ADMIN after confirmation and refreshes the row from the response', async () => {
     fixture.detectChanges();
     openPermissionMenu(1);
     menuItem('Convertir en ADMIN').click();
+    await fixture.whenStable();
     fixture.detectChanges();
     expect(confirm).toHaveBeenCalled();
     expect(api.enablePermissions).toHaveBeenCalledOnceWith('2');
@@ -232,61 +235,61 @@ describe('UserManagementComponent', () => {
     expect(component.notice()).toContain('Permisos actualizados');
   });
 
-  it('changes another ADMIN to MEMBER without deactivating the account', () => {
+  it('changes another ADMIN to MEMBER without deactivating the account', async () => {
     const other = { ...admin, id: '3', fullName: 'Other Admin' };
     api.list.and.returnValue(of([admin, other]));
     api.disablePermissions.and.returnValue(of({ ...other, role: 'MEMBER' }));
     fixture.detectChanges();
-    component.changePermission(other, 'demote');
+    await component.changePermission(other, 'demote');
     expect(api.disablePermissions).toHaveBeenCalledOnceWith('3');
     expect(component.users()[1].role).toBe('MEMBER');
     expect(component.users()[1].active).toBeTrue();
     expect(logout).not.toHaveBeenCalled();
   });
 
-  it('grants personnel management', () => {
+  it('grants personnel management', async () => {
     fixture.detectChanges();
-    component.changePermission(member, 'grantPersonnel');
+    await component.changePermission(member, 'grantPersonnel');
     expect(api.enablePersonnelCreation).toHaveBeenCalledOnceWith('2');
     expect(component.users()[1].canCreatePersonnel).toBeTrue();
   });
 
-  it('revokes personnel management using the returned effective capability', () => {
+  it('revokes personnel management using the returned effective capability', async () => {
     const allowed = { ...member, canCreatePersonnel: true };
     api.list.and.returnValue(of([admin, allowed]));
     fixture.detectChanges();
-    component.changePermission(allowed, 'revokePersonnel');
+    await component.changePermission(allowed, 'revokePersonnel');
     expect(api.disablePersonnelCreation).toHaveBeenCalledOnceWith('2');
     expect(component.users()[1].canCreatePersonnel).toBeFalse();
   });
 
-  it('grants and revokes assignment candidate viewing and task creation', () => {
+  it('grants and revokes assignment candidate viewing and task creation', async () => {
     fixture.detectChanges();
-    component.changePermission(member, 'grantAssignmentCandidates');
+    await component.changePermission(member, 'grantAssignmentCandidates');
     expect(api.enableAssignmentCandidatesView).toHaveBeenCalledOnceWith('2');
     expect(component.users()[1].canViewAssignmentCandidates).toBeTrue();
-    component.changePermission(component.users()[1], 'grantTaskCreation');
+    await component.changePermission(component.users()[1], 'grantTaskCreation');
     expect(api.enableTaskCreation).toHaveBeenCalledOnceWith('2');
     expect(component.users()[1].canCreateTasks).toBeTrue();
   });
 
-  it('grants site-log management', () => {
+  it('grants site-log management', async () => {
     fixture.detectChanges();
-    component.changePermission(member, 'grantSiteLog');
+    await component.changePermission(member, 'grantSiteLog');
     expect(api.enableSiteLogManagement).toHaveBeenCalledOnceWith('2');
     expect(component.users()[1].canManageSiteLog).toBeTrue();
   });
 
-  it('revokes site-log management using the returned effective capability', () => {
+  it('revokes site-log management using the returned effective capability', async () => {
     const allowed = { ...member, canManageSiteLog: true };
     api.list.and.returnValue(of([admin, allowed]));
     fixture.detectChanges();
-    component.changePermission(allowed, 'revokeSiteLog');
+    await component.changePermission(allowed, 'revokeSiteLog');
     expect(api.disableSiteLogManagement).toHaveBeenCalledOnceWith('2');
     expect(component.users()[1].canManageSiteLog).toBeFalse();
   });
 
-  it('does not offer ineffective permission changes for ADMIN', () => {
+  it('does not offer ineffective permission changes for ADMIN', async () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelectorAll('tbody tr')[0].querySelectorAll('button').length).toBe(1);
     openPermissionMenu(0);
@@ -294,33 +297,33 @@ describe('UserManagementComponent', () => {
       button => button.textContent ?? ''
     );
     expect(labels).toEqual(['Cambiar a miembro']);
-    component.changePermission(admin, 'revokeSiteLog');
-    component.changePermission(admin, 'revokePersonnel');
-    component.changePermission(admin, 'revokeTaskCreation');
+    await component.changePermission(admin, 'revokeSiteLog');
+    await component.changePermission(admin, 'revokePersonnel');
+    await component.changePermission(admin, 'revokeTaskCreation');
     expect(api.disableSiteLogManagement).not.toHaveBeenCalled();
     expect(api.disablePersonnelCreation).not.toHaveBeenCalled();
     expect(api.disableTaskCreation).not.toHaveBeenCalled();
   });
 
-  it('cancels without a request', () => {
+  it('cancels without a request', async () => {
     fixture.detectChanges();
-    confirm.and.returnValue(false);
-    component.changePermission(member, 'promote');
+    confirm.and.resolveTo(false);
+    await component.changePermission(member, 'promote');
     expect(api.enablePermissions).not.toHaveBeenCalled();
     expect(component.users()[1]).toEqual(member);
   });
 
-  it('disables the cell trigger during a request and prevents duplicate requests', () => {
+  it('disables the cell trigger during a request and prevents duplicate requests', async () => {
     const pending = new Subject<UserDirectoryRecord>();
     api.enablePermissions.and.returnValue(pending);
     fixture.detectChanges();
-    component.changePermission(member, 'promote');
+    await component.changePermission(member, 'promote');
     fixture.detectChanges();
     const buttons = fixture.nativeElement.querySelectorAll(
       '.user-permission-actions button'
     ) as NodeListOf<HTMLButtonElement>;
     expect(Array.from(buttons).every(button => button.disabled)).toBeTrue();
-    component.changePermission(member, 'promote');
+    await component.changePermission(member, 'promote');
     expect(api.enablePermissions).toHaveBeenCalledTimes(1);
     pending.next({ ...member, role: 'ADMIN', canCreatePersonnel: true });
     pending.complete();
@@ -328,7 +331,7 @@ describe('UserManagementComponent', () => {
   });
 
   for (const status of [401, 403, 404, 409, 500, 0]) {
-    it(`handles mutation HTTP ${status} without exposing internal messages`, () => {
+    it(`handles mutation HTTP ${status} without exposing internal messages`, async () => {
       fixture.detectChanges();
       api.enablePermissions.and.returnValue(
         throwError(
@@ -339,7 +342,7 @@ describe('UserManagementComponent', () => {
             })
         )
       );
-      component.changePermission(member, 'promote');
+      await component.changePermission(member, 'promote');
       expect(component.error()).toBeTruthy();
       expect(component.error()).not.toContain('SQL INTERNAL');
       expect(component.saving()).toBeFalse();
@@ -356,19 +359,19 @@ describe('UserManagementComponent', () => {
     expect(component.error()).toContain('No tienes permisos');
   });
 
-  it('closes the existing session after self-demotion, without rewriting its token', () => {
+  it('closes the existing session after self-demotion, without rewriting its token', async () => {
     fixture.detectChanges();
-    component.changePermission(admin, 'demote');
-    expect(confirm.calls.mostRecent().args[0]).toContain('Tu sesión se cerrará');
+    await component.changePermission(admin, 'demote');
+    expect(confirm.calls.mostRecent().args[0].text).toContain('Tu sesión se cerrará');
     expect(logout).toHaveBeenCalled();
     expect(session()).toBeNull();
   });
 
-  it('ignores a response from a previous tenant session', () => {
+  it('ignores a response from a previous tenant session', async () => {
     const pending = new Subject<UserDirectoryRecord>();
     api.enablePermissions.and.returnValue(pending);
     fixture.detectChanges();
-    component.changePermission(member, 'promote');
+    await component.changePermission(member, 'promote');
     session.set({ ...initialSession, accessToken: 'new', user: { ...initialSession.user, tenantId: 'other' } });
     pending.next({ ...member, role: 'ADMIN', canCreatePersonnel: true });
     expect(component.users()).toEqual([]);

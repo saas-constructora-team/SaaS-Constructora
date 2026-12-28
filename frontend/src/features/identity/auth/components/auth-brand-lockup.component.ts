@@ -34,10 +34,10 @@ import { Component, Input } from '@angular/core';
         --lockup-mark-icon: 2rem;
         --lockup-wordmark-size: 1rem;
         --lockup-meta-size: 0.58rem;
-        --lockup-ink: #ffffff;
-        --lockup-accent: #bfdbfe;
-        --lockup-meta: #94a3b8;
-        --lockup-mark-ink: #bfdbfe;
+        --lockup-ink: var(--sage-surface);
+        --lockup-accent: var(--sage-chart-sage);
+        --lockup-meta: var(--sage-text-faint);
+        --lockup-mark-ink: var(--sage-chart-sage);
         --lockup-mark-border: rgba(255, 255, 255, 0.26);
         --lockup-mark-bg: rgba(255, 255, 255, 0.08);
 

@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -9,6 +9,7 @@ import { LoginResponse } from '@features/identity';
 import { safeHttpError } from '@shared/api/api-error';
 import { Project } from '@contracts/project';
 import { ProjectService } from '@features/projects';
+import { SageAlertService } from '@shared/components/sage-alert.service';
 
 @Component({
   selector: 'app-inventory-project-list',
@@ -24,6 +25,23 @@ export class InventoryProjectListComponent {
   private readonly loaded = signal<{ session: LoginResponse; items: Project[] } | null>(null);
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
+  private readonly alerts = inject(SageAlertService);
+  private readonly errorAlert = effect(() => {
+    const message = this.error();
+    if (!message) return;
+    untracked(() => {
+      void this.alerts
+        .confirm({
+          title: 'No pudimos consultar los proyectos',
+          text: message,
+          confirmText: 'Reintentar',
+          cancelText: 'Cerrar'
+        })
+        .then(retry => {
+          if (retry) this.retry();
+        });
+    });
+  });
   readonly search = new FormControl('', { nonNullable: true });
   private readonly query = toSignal(this.search.valueChanges, { initialValue: '' });
   // A session change immediately hides the previous response, even before the next load starts.

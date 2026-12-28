@@ -1,4 +1,5 @@
-import { HttpContextToken, HttpInterceptorFn } from '@angular/common/http';
+import { HttpContextToken, HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
+import { catchError, throwError } from 'rxjs';
 import { apiUrl } from './api-url';
 
 export const SKIP_AUTH = new HttpContextToken<boolean>(() => false);
@@ -22,6 +23,14 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
     token
       ? req.clone({ url: apiUrl(req.url), setHeaders: { Authorization: `Bearer ${token}` } })
       : req.clone({ url: apiUrl(req.url) })
+  ).pipe(
+    catchError(error => {
+      // Token rechazado por el servidor: se descarta la sesión para que al recargar el guard redirija al login.
+      if (token && error instanceof HttpErrorResponse && error.status === 401) {
+        localStorage.removeItem(SESSION_KEY);
+      }
+      return throwError(() => error);
+    })
   );
 };
 

@@ -6,6 +6,7 @@ import { ProjectAssignment } from '@contracts/project';
 import { ProjectService, projectErrorMessage } from './project.service';
 import { UserSummary } from '@features/identity';
 import { UserService } from '@features/identity';
+import { SageAlertService } from '@shared/components/sage-alert.service';
 
 /**
  * Gestión de los usuarios asignados a un proyecto. Solo se muestra a ADMIN,
@@ -24,10 +25,6 @@ import { UserService } from '@features/identity';
         </div>
         <button class="sage-button sage-button--ghost" type="button" (click)="closed.emit()">Cerrar</button>
       </header>
-
-      @if (error()) {
-        <div class="alert alert-error" role="alert">{{ error() }}</div>
-      }
 
       @if (loading()) {
         <p class="muted">Cargando personal…</p>
@@ -141,7 +138,8 @@ export class ProjectAssignmentsComponent implements OnInit {
   readonly loading = signal(true);
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
-
+  private readonly alerts = inject(SageAlertService);
+  private readonly errorToast = this.alerts.toastOnMessage(this.error, 'error', 'Error en el personal asignado');
   readonly availableUsers = computed(() => {
     const assignedIds = new Set(this.assignments().map(a => a.userId));
     return this.users().filter(user => user.active && !assignedIds.has(user.id));
