@@ -61,7 +61,7 @@ describe('InventoryProjectListComponent', () => {
     inventory.load.and.returnValue(
       of({ availability: 'available', materials: [], movements: [], expenses: [], incomes: [], summary: null })
     );
-    alerts = jasmine.createSpyObj<SageAlertService>('SageAlertService', ['confirm']);
+    alerts = jasmine.createSpyObj<SageAlertService>('SageAlertService', ['confirm', 'toast', 'toastOnMessage']);
     alerts.confirm.and.resolveTo(false);
     TestBed.configureTestingModule({
       providers: [
