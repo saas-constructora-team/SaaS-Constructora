@@ -16,7 +16,7 @@ import {
   signal,
   untracked
 } from '@angular/core';
-import { LucideGripVertical, LucidePalette, LucidePlus, LucideSearch, LucideSquarePen, LucideX } from '@lucide/angular';
+import { LucideGripVertical, LucidePalette, LucidePlus, LucideSearch, LucideX } from '@lucide/angular';
 import { watchProjectChanges } from '@features/projects';
 import { AuthService } from '@features/identity';
 import { RealtimeService } from '@shared/api/realtime.service';
@@ -224,7 +224,6 @@ function inputChecked(event: Event): boolean {
     LucidePalette,
     LucidePlus,
     LucideSearch,
-    LucideSquarePen,
     LucideX,
     StyledSelectComponent
   ],
