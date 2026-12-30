@@ -67,7 +67,7 @@ import { ResetPasswordComponent } from './reset-password.component';
               <app-login
                 (forgot)="navigate('/recuperar-password')"
                 (register)="navigate('/registro')"
-                (authenticatingChange)="loginBusy.set($event)"
+                (authenticatingChange)="onAuthenticatingChange($event)"
               ></app-login>
             }
             @case ('register') {
@@ -106,10 +106,27 @@ export class AuthComponent {
 
   constructor() {
     effect(() => {
-      if (this.auth.session() && (this.view === 'login' || this.view === 'register')) {
-        void this.router.navigateByUrl(safeReturnUrl(this.query().get('returnUrl')), { replaceUrl: true });
+      const session = this.auth.session();
+      const busy = this.loginBusy();
+      if (!session || (this.view !== 'login' && this.view !== 'register') || busy) {
+        return;
       }
+      // For login, defer so login.component can mark the loading flow active
+      // (session is set by AuthService before the component's next() runs).
+      if (this.view === 'login') {
+        queueMicrotask(() => {
+          if (!this.loginBusy() && this.auth.session() && this.view === 'login') {
+            void this.router.navigateByUrl(safeReturnUrl(this.query().get('returnUrl')), { replaceUrl: true });
+          }
+        });
+        return;
+      }
+      void this.router.navigateByUrl(safeReturnUrl(this.query().get('returnUrl')), { replaceUrl: true });
     });
+  }
+
+  onAuthenticatingChange(busy: boolean): void {
+    this.loginBusy.set(busy);
   }
 
   navigate(path: string): void {

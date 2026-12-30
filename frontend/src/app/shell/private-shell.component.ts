@@ -4,6 +4,7 @@ import { AppSection } from '@contracts/authorization';
 import { AuthService, SectionAccessService } from '@features/identity';
 import { ActiveProjectService } from '@features/projects';
 import { SageAlertService } from '@shared/components/sage-alert.service';
+import { ConfirmDialogComponent } from '@shared/components/confirm-dialog/confirm-dialog.component';
 import {
   LucideBookOpen,
   LucideBoxes,
@@ -26,6 +27,7 @@ import { AccessService } from '@features/identity';
     RouterOutlet,
     RouterLink,
     RouterLinkActive,
+    ConfirmDialogComponent,
     LucideBookOpen,
     LucideBoxes,
     LucideCheck,
@@ -237,6 +239,17 @@ import { AccessService } from '@features/identity';
           </main>
         </div>
       </div>
+
+      @if (logoutConfirmOpen) {
+        <app-confirm-dialog
+          title="Cerrar sesión"
+          message="¿Deseas cerrar tu sesión? Se cerrará tu acceso actual en este dispositivo."
+          confirmLabel="Cerrar sesión"
+          cancelLabel="Cancelar"
+          (confirm)="confirmLogout()"
+          (cancelled)="closeLogoutConfirm()"
+        />
+      }
     }
   `,
   styles: []
@@ -269,6 +282,7 @@ export class PrivateShellComponent {
   sidebarExpanded = false;
   accountMenuOpen = false;
   projectMenuOpen = false;
+  logoutConfirmOpen = false;
   readonly inventoryActive = signal(this.isInventoryUrl(this.router.url));
   readonly sectionTitle = signal(this.titleFor(this.router.url));
   readonly sectionSubtitle = signal(this.subtitleFor(this.router.url));
@@ -460,11 +474,20 @@ export class PrivateShellComponent {
       .toUpperCase();
   }
 
-  /** Solicita cierre de sesión y navega inmediatamente al login. */
+  /** Solicita cierre de sesión y muestra confirmación antes de salir. */
   requestLogout(): void {
     this.accountMenuOpen = false;
     this.sidebarExpanded = false;
     this.projectMenuOpen = false;
+    this.logoutConfirmOpen = true;
+  }
+
+  closeLogoutConfirm(): void {
+    this.logoutConfirmOpen = false;
+  }
+
+  confirmLogout(): void {
+    this.logoutConfirmOpen = false;
     this.logout();
   }
 
