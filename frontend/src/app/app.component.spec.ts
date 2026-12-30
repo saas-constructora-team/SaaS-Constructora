@@ -6,7 +6,7 @@ import { NavigationEnd, provideRouter, Router, withComponentInputBinding } from 
 import { RouterTestingHarness } from '@angular/router/testing';
 import { filter, firstValueFrom, NEVER, of, tap } from 'rxjs';
 import { routes } from './app.routes';
-import { AccessService, AuthService } from '@features/identity';
+import { AccessService, AuthService, LOGIN_LOADING_MIN_MS } from '@features/identity';
 import { AccessResponse } from '@contracts/access';
 import { AUTH_ACCESS_TOKEN } from '@shared/api/auth-token.port';
 import { AuthComponent } from '@features/identity/auth/auth.component';
@@ -90,7 +90,8 @@ describe('Application routes', () => {
         { provide: ProjectService, useValue: { list: () => of([]) } },
         { provide: StatsService, useValue: { get: () => NEVER } },
         { provide: UserService, useValue: { list: () => of([]) } },
-        { provide: AUTH_ACCESS_TOKEN, useValue: () => session()?.accessToken ?? null }
+        { provide: AUTH_ACCESS_TOKEN, useValue: () => session()?.accessToken ?? null },
+        { provide: LOGIN_LOADING_MIN_MS, useValue: 0 }
       ]
     });
     router = TestBed.inject(Router);
@@ -185,13 +186,33 @@ describe('Application routes', () => {
     expect(harness.routeNativeElement!.querySelector('app-user-management')).toBeTruthy();
   });
 
-  it('routes to login after logout from the extracted shell', async () => {
+  it('asks for confirmation before logging out from the extracted shell', async () => {
     session.set(loggedIn);
     const harness = await RouterTestingHarness.create('/app/proyectos');
-    // Subscribe before clicking: clearing the session triggers an effect-driven
+    (harness.routeNativeElement!.querySelector('.sidebar-logout') as HTMLButtonElement).click();
+    harness.detectChanges();
+
+    expect(harness.routeNativeElement!.querySelector('app-confirm-dialog')).not.toBeNull();
+    expect(session()).not.toBeNull();
+    expect(router.url).toBe('/app/proyectos');
+
+    (harness.routeNativeElement!.querySelector('.confirm-btn--secondary') as HTMLButtonElement).click();
+    harness.detectChanges();
+    expect(harness.routeNativeElement!.querySelector('app-confirm-dialog')).toBeNull();
+    expect(session()).not.toBeNull();
+  });
+
+  it('routes to login after confirming logout from the extracted shell', async () => {
+    session.set(loggedIn);
+    const harness = await RouterTestingHarness.create('/app/proyectos');
+    (harness.routeNativeElement!.querySelector('.sidebar-logout') as HTMLButtonElement).click();
+    harness.detectChanges();
+    expect(harness.routeNativeElement!.querySelector('app-confirm-dialog')).not.toBeNull();
+
+    // Subscribe before confirming: clearing the session triggers an effect-driven
     // navigation to /login during Angular synchronization, not during whenStable().
     const navigation = firstValueFrom(router.events.pipe(filter(event => event instanceof NavigationEnd)));
-    (harness.routeNativeElement!.querySelector('.sidebar-logout') as HTMLButtonElement).click();
+    (harness.routeNativeElement!.querySelector('.confirm-btn--danger') as HTMLButtonElement).click();
     harness.detectChanges();
     await navigation;
     await harness.fixture.whenStable();

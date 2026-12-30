@@ -132,6 +132,7 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
   private readonly auth = inject(AuthService);
   private readonly zone = inject(NgZone);
   private readonly googleConfig = inject(GoogleClientIdService);
+  private readonly loginLoadingMinMs = inject(LOGIN_LOADING_MIN_MS);
 
   @Output() readonly forgot = new EventEmitter<void>();
   @Output() readonly register = new EventEmitter<void>();
@@ -220,7 +221,7 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
     if (this.loadingTimer) {
       clearTimeout(this.loadingTimer);
     }
-    if (LOGIN_LOADING_MIN_MS <= 0) {
+    if (this.loginLoadingMinMs <= 0) {
       return;
     }
     this.showLoading.set(true);
@@ -229,7 +230,7 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
     this.loadingTimer = setTimeout(() => {
       this.showLoading.set(false);
       this.authenticatingChange.emit(false);
-    }, LOGIN_LOADING_MIN_MS);
+    }, this.loginLoadingMinMs);
   }
 
   /**
