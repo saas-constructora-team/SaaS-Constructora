@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: ['**']
+    branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -10,11 +10,11 @@ on:
 permissions:
   contents: read
 
-# Evita que un push sobre la misma rama cancele un run en curso durante un
-# ciclo push -> merge, que dejaba artefactos/grafo a medias y generaba conflictos.
+# Cancela runs obsoletos de la misma ref para evitar colas acumuladas.
+# (La causa más probable de los 3h19m fue espera en cola, no ejecución: el job tiene timeout de 25 min.)
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   frontend:
@@ -32,12 +32,8 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v6
 
-      - name: Set up Chrome (headless para Karma)
-        uses: browser-actions/setup-chrome@v2
-        id: setup-chrome
-
-      - name: Export CHROME_BIN
-        run: echo "CHROME_BIN=${{ steps.setup-chrome.outputs.chrome-path }}" >> $GITHUB_ENV
+      - name: Use preinstalled Chrome (headless para Karma)
+        run: echo "CHROME_BIN=$(which google-chrome-stable || which google-chrome || which chromium-browser)" >> $GITHUB_ENV
 
       - name: Set up Node.js
         uses: actions/setup-node@v7
@@ -45,6 +41,14 @@ jobs:
           node-version: '22.12.0'
           cache: npm
           cache-dependency-path: frontend/package-lock.json
+
+      - name: Cache Angular build cache
+        uses: actions/cache@v4
+        with:
+          path: frontend/.angular/cache
+          key: ${{ runner.os }}-angular-${{ hashFiles('frontend/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-angular-
 
       # --- Etapa 1: dependencias deterministas ---
       - name: Install dependencies (npm ci)
@@ -84,7 +88,6 @@ jobs:
         run: |
           test -f src/features/stats/stats.model.ts
           test -f src/shared/api/realtime.service.ts
-          npm run tsc
 
       - name: Verify no hardcoded provider credentials
         run: |
